@@ -8,6 +8,7 @@ import { keepsCallingCodeInInput } from '../utils/calling-code-in-input';
 import { subscribeToField } from '../utils/field-channel';
 import { listAttribute } from '../utils/list-attribute';
 import { isRegionCode } from '../utils/region-code';
+import { upgradeProperties } from '../utils/upgrade-properties';
 import {
   ANCHOR_ATTRIBUTE,
   AUTO_FOCUS_ATTRIBUTE,
@@ -28,6 +29,7 @@ import { DEFAULT_POPUP_OFFSET, POPUP_OFFSET_X_PROPERTY, POPUP_OFFSET_Y_PROPERTY 
 import { ACTIVE_ROW_SELECTOR } from './constants/rows';
 import { ALPHABETICAL_SORT } from './constants/sort';
 import { REGION_PICKER_STYLESHEET } from './constants/stylesheet';
+import { UPGRADABLE_PROPERTIES } from './constants/upgradable-properties';
 import type { TelixonPopupOffset, TelixonRenderOption, TelixonRenderTrigger } from './models';
 import { adoptStylesheet } from './utils/adopt-stylesheet';
 import { changedTemplateSlots } from './utils/changed-template-slots';
@@ -105,6 +107,7 @@ export class TelixonRegionPickerElement extends HTMLElement {
     this.root = this.attachShadow({ mode: 'open' });
     this.markup = buildPickerMarkup(this.root);
     this.presenter = createPopupPresenter({ popup: this.markup.popup, host: this });
+    upgradeProperties(this, UPGRADABLE_PROPERTIES);
   }
 
   /** The phone field the picker belongs to, as an element. `null` leaves it to the `for` attribute. */

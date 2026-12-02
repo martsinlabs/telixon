@@ -6,6 +6,14 @@ All notable changes to `@telixon/web-components` are documented in this file. Th
 
 ## [Unreleased]
 
+### Fixed
+
+- Clicking `<telixon-phone-field>`, or a `<label>` pointing at it, moves focus into the input.
+- Properties set on any of the three elements before `defineTelixonElements()` runs now reach their
+  setters on upgrade.
+- The form now stores the region together with the text. After navigating back, the phone field
+  restores both, where it used to show the text under the default region.
+
 ## [1.0.0] - 2026-10-20
 
 ### Added

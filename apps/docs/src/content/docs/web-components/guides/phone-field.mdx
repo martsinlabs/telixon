@@ -122,8 +122,9 @@ The picker takes `::part()` rules and the `--tlx-picker-*` custom properties, as
 
 ## The input element
 
-A `<label for>` points at the input, which takes focus. `type="tel"` shows the phone keypad on iOS
-and Android. `autocomplete="tel"` lets the browser fill the number from the user's profile, which the
+A `<label for>` points at the input, which takes focus. A label pointed at the element, or wrapped
+around it, moves focus into the input as well. `type="tel"` shows the phone keypad on iOS and
+Android. `autocomplete="tel"` lets the browser fill the number from the user's profile, which the
 field reads against its region. Keep the input's font size at 16 px or larger, because iOS Safari
 zooms into a smaller field on focus.
 

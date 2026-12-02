@@ -4,6 +4,7 @@ import { defineTelixonElements } from '../../define';
 import { CHANGE_EVENT } from '../constants/events';
 import type { TelixonPhoneChangeDetail } from '../models';
 import { TelixonPhoneFieldElement } from '../telixon-phone-field-element';
+import { toFormState } from '../utils/form-state';
 
 beforeAll(() => defineTelixonElements());
 afterEach(() => document.body.replaceChildren());
@@ -95,6 +96,25 @@ describe('telixon-phone-field: the input inside it', () => {
     const field = fieldOf(form);
     await live(field);
     expect(inputOf(field).placeholder).not.toBe('');
+  });
+
+  it('focuses the input when a label for the element, or one around it, is clicked', async () => {
+    const form = mount(
+      '<label for="phone">Phone</label><telixon-phone-field id="phone" default-region="US"><input /></telixon-phone-field>' +
+        '<label>Mobile <telixon-phone-field default-region="US"><input /></telixon-phone-field></label>',
+    );
+    const [pointing, around] = form.querySelectorAll('label');
+    const [field, wrapped] = form.querySelectorAll('telixon-phone-field');
+    if (pointing === undefined || around === undefined || field === undefined || wrapped === undefined)
+      throw new Error('No labels.');
+    await live(field);
+    await live(wrapped);
+
+    await userEvent.click(pointing);
+    expect(document.activeElement).toBe(inputOf(field));
+
+    await userEvent.click(around);
+    expect(document.activeElement).toBe(inputOf(wrapped));
   });
 });
 
@@ -232,6 +252,47 @@ describe('telixon-phone-field: the form', () => {
     const field = fieldOf(form);
     await live(field);
     expect(inputOf(field).readOnly).toBe(true);
+  });
+
+  it('restores text under its region, whether the field is live yet or not', async () => {
+    const markup: string =
+      '<telixon-phone-field name="phone" default-region="US" calling-code-in-input="false"><input /></telixon-phone-field>';
+    const early = fieldOf(mount(markup));
+    early.formStateRestoreCallback(toFormState({ region: 'GB', text: '20 7183 8750' }));
+    expect(early.value).toBeNull();
+    await live(early);
+    expect(early.state?.region).toBe('GB');
+    expect(inputOf(early).value).toBe('20 7183 8750');
+    expect(early.value).toBe('+442071838750');
+
+    const late = fieldOf(mount(markup));
+    await live(late);
+    const values = changes(late);
+    late.formStateRestoreCallback(toFormState({ region: 'CA', text: '604 555 01' }));
+    expect(late.state?.region).toBe('CA');
+    expect(inputOf(late).value).toBe('604-555-01');
+    expect(late.value).toBeNull();
+    expect(values).toEqual([]);
+  });
+
+  it('restores a region even when the text is empty', async () => {
+    const field = fieldOf(
+      mount('<telixon-phone-field default-region="US" calling-code-in-input="false"><input /></telixon-phone-field>'),
+    );
+    field.formStateRestoreCallback(toFormState({ region: 'GB', text: '' }));
+    await live(field);
+    expect(field.state?.region).toBe('GB');
+    expect(inputOf(field).value).toBe('');
+  });
+
+  it('treats a string handed back by autofill as a written value', async () => {
+    const field = fieldOf(
+      mount('<telixon-phone-field default-region="US" calling-code-in-input="false"><input /></telixon-phone-field>'),
+    );
+    await live(field);
+    field.formStateRestoreCallback('+442071838750');
+    expect(field.state?.region).toBe('GB');
+    expect(field.value).toBe('+442071838750');
   });
 });
 

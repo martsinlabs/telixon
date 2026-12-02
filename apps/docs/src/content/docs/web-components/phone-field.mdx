@@ -53,7 +53,9 @@ markup.
 | `name`, `required`, `disabled`, `readOnly`                        |                               | Reflected to the attributes of the same name.                                                                                              |
 | `form`, `validity`, `validationMessage`, `willValidate`, `labels` |                               | The form association, as on a native field. `checkValidity()` and `reportValidity()` work the same way.                                    |
 
-`focus()` moves focus into the input.
+`focus()` moves focus into the input. Clicking the element does the same, as does clicking a
+`<label>` pointed at it. Properties set on the element before `defineTelixonElements()` runs reach
+their setters on upgrade.
 
 ## Events
 
@@ -78,6 +80,13 @@ in `addEventListener` on the element and on any ancestor.
 `valid` and `invalid` follow every state the widget reports. Focus leaving the input touches the
 field. A blocked submission does the same. A form reset forgets the touch. The states match through
 `:state()`.
+
+## Form state
+
+The form stores the text in the input together with its region, next to the value. After navigating
+back to the page, the browser hands both to the element, which restores the text under its region,
+whether the engine has loaded by then or not. Text filled in by the browser's autofill arrives as a
+plain string and is read like a written value.
 
 ## Validation
 

@@ -2,6 +2,8 @@ import type { ValidationError } from '@telixon/core';
 import { INVALID_STATE, USER_INVALID_STATE, USER_VALID_STATE, VALID_STATE } from '../constants/custom-states';
 import { EMPTY_FAULT } from '../constants/empty-fault';
 import type { TelixonPhoneMessage } from '../models';
+import { toFormState } from './form-state';
+import type { WidgetWrite } from './widget-write';
 
 export type FormAssociationOptions = {
   internals: ElementInternals;
@@ -12,8 +14,8 @@ export type FormAssociationOptions = {
 /** The submission value, the fault, and the message the element hands its form. */
 export type FormReport = {
   readonly value: string | null;
-  /** The text shown in the input, restored after navigation. */
-  readonly text: string;
+  /** The text in the input and its region. The form stores them next to the value and hands them back after navigation. */
+  readonly state: WidgetWrite;
   readonly fault: ValidationError | null;
   /** Whether the field must hold a number. Without digits it then reports `valueMissing`. */
   readonly required: boolean;
@@ -51,10 +53,10 @@ export function createFormAssociation(options: FormAssociationOptions): FormAsso
 
   return {
     report(report: FormReport): void {
-      const { value, text, fault, required, message } = report;
+      const { value, state, fault, required, message } = report;
       // A field with a fault holds digits. Without a fault and without a value it holds none.
       const isMissing: boolean = required && fault === null && value === null;
-      internals.setFormValue(value, text);
+      internals.setFormValue(value, toFormState(state));
       if (fault !== null) internals.setValidity({ customError: true }, message(fault), anchor() ?? undefined);
       else if (isMissing) internals.setValidity({ valueMissing: true }, message(EMPTY_FAULT), anchor() ?? undefined);
       else internals.setValidity({});
