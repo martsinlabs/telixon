@@ -396,6 +396,29 @@ describe('TelixonPhoneInput: writing a value', () => {
     expect(fixture.componentInstance.control.value).toBe('+14155550132');
   });
 
+  it('keeps text typed before hydration when the control binds with no value', async () => {
+    configure();
+    const fixture = TestBed.createComponent(ReactiveHost);
+    inputOf(fixture).value = '+14155550132';
+    fixture.detectChanges();
+    await settle(fixture);
+
+    expect(inputOf(fixture).value).toBe('1 415-555-0132');
+    expect(fixture.componentInstance.control.value).toBe('+14155550132');
+  });
+
+  it('lets a control with a value overwrite text typed before it binds', async () => {
+    configure();
+    const fixture = TestBed.createComponent(ReactiveHost);
+    inputOf(fixture).value = '+14155550132';
+    fixture.componentInstance.control.setValue('+12015550123');
+    fixture.detectChanges();
+    await settle(fixture);
+
+    expect(fixture.componentInstance.control.value).toBe('+12015550123');
+    expect(inputOf(fixture).value).toBe('1 201-555-0123');
+  });
+
   it('emits a written value once', async () => {
     configure();
     const fixture = await mount(ReactiveHost);

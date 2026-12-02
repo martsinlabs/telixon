@@ -175,6 +175,8 @@ export function createFormControlBridge(options: FormControlBridgeOptions): Form
       const shown: string = text ?? '';
       const widget: PhoneInput | null = phone();
       if (widget === null) {
+        // A control starting without a value writes null before the widget exists. Any text in the input at that point came from the user before hydration, since the form has written nothing yet. Leave it in place, which lets attach() read it as an edit and hand the number to the form.
+        if (text === null && writtenText === null && element.value !== '') return;
         writtenText = shown;
         renderer.setProperty(element, 'value', shown);
         return;
