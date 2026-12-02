@@ -43,7 +43,7 @@ test('typing before hydration reaches the form after it', async ({ page }) => {
     });
     await route.continue();
   });
-  await page.goto('/');
+  await page.goto('/', { waitUntil: 'commit' });
   await page.getByTestId('outside-input').pressSequentially('4155550132');
 
   await expect(page.getByTestId('outside-value')).toHaveText('+14155550132');

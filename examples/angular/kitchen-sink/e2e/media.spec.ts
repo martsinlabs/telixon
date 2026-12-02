@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, trigger } from './helpers';
+import { open, popup, trigger } from './helpers';
 
 test('the row under the cursor keeps an outline in forced colors', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright emulates forced colors in Chromium only');
@@ -56,6 +56,7 @@ test('the page has no horizontal scroll at 320 pixels', async ({ page }) => {
 test('the list mirrors under right-to-left text', async ({ page }) => {
   await open(page);
   await trigger(page, 'rtl').click();
+  await expect(popup(page, 'rtl')).toBeVisible();
 
   const [triggerBox, popupBox] = await Promise.all([
     trigger(page, 'rtl').boundingBox(),

@@ -6,6 +6,11 @@ Angular major, with minor and patch versions for the package's own changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- `TelixonPhoneInput` keeps text typed before hydration when a control with no value binds. The widget
+  reads it as an edit and hands the number to the form.
+
 ## [22.0.1] - 2026-10-13
 
 ### Fixed
