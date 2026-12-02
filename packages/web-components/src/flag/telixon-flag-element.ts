@@ -2,7 +2,9 @@ import type { RegionCode } from '@telixon/core';
 import { flagTransform } from '@telixon/web-sdk/flags';
 import { ARIA_HIDDEN_ATTRIBUTE, ARIA_HIDDEN_VALUE } from '../constants/aria';
 import { isRegionCode } from '../utils/region-code';
+import { upgradeProperties } from '../utils/upgrade-properties';
 import { FLAG_REGION_ATTRIBUTE, TRANSFORM_PROPERTY } from './constants/flag';
+import { UPGRADABLE_PROPERTIES } from './constants/upgradable-properties';
 
 /**
  * The flag of a region, cut from the web-sdk sprite sheet and painted on the element's own box. The
@@ -16,6 +18,11 @@ import { FLAG_REGION_ATTRIBUTE, TRANSFORM_PROPERTY } from './constants/flag';
  */
 export class TelixonFlagElement extends HTMLElement {
   static readonly observedAttributes: readonly string[] = [FLAG_REGION_ATTRIBUTE];
+
+  constructor() {
+    super();
+    upgradeProperties(this, UPGRADABLE_PROPERTIES);
+  }
 
   /** The region whose flag shows, `null` for the neutral flag. Reflected to the `region` attribute. */
   get region(): RegionCode | null {

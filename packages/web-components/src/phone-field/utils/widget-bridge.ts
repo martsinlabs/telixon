@@ -4,7 +4,7 @@ import type { TelixonPhoneFieldOptions } from '../models';
 import { formError } from './form-error';
 import { formValue } from './form-value';
 import { requiresRebuild } from './requires-rebuild';
-import { toWidgetWrite, type WidgetWrite } from './widget-write';
+import { toWidgetWrite, valueWrite, type WidgetWrite } from './widget-write';
 
 /** What the widget reports after a change, read together by the element. */
 export type WidgetReport = {
@@ -39,8 +39,8 @@ export type WidgetBridge = {
   attach(options: TelixonPhoneFieldOptions): void;
   /** Apply new options, through the widget's setters where it has them and with a new widget otherwise. */
   update(options: TelixonPhoneFieldOptions): void;
-  /** Show text the form or the page holds. */
-  write(text: string | null): void;
+  /** Show a value from the page, or text and region restored by the form. */
+  write(write: WidgetWrite): void;
   /** Destroy the widget. Idempotent. */
   destroy(): void;
 };
@@ -57,7 +57,7 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
   let appliedOptions: TelixonPhoneFieldOptions | null = null;
   let heldValue: string | null = null;
   let heldFault: ValidationError | null = null;
-  let writtenText: string | null = null;
+  let written: WidgetWrite | null = null;
   let reporting: Reporting = 'edit';
   let isDestroyed: boolean = false;
 
@@ -85,10 +85,10 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
     return widget;
   }
 
-  function show(widget: PhoneInput, text: string, widgetOptions: TelixonPhoneFieldOptions): void {
-    const write: WidgetWrite = toWidgetWrite(text, widgetOptions);
-    if (write.region !== null) widget.setRegion(write.region);
-    widget.setValue(write.text);
+  function show(widget: PhoneInput, write: WidgetWrite, widgetOptions: TelixonPhoneFieldOptions): void {
+    const read: WidgetWrite = toWidgetWrite(write, widgetOptions);
+    if (read.region !== null) widget.setRegion(read.region);
+    widget.setValue(read.text);
   }
 
   function teardown(): void {
@@ -112,12 +112,12 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
   }
 
   // Several widget calls reach the element as their sum, reported once under `mode`.
-  function build(mode: Reporting, nextOptions: TelixonPhoneFieldOptions, text: string | null): void {
+  function build(mode: Reporting, nextOptions: TelixonPhoneFieldOptions, write: WidgetWrite | null): void {
     const held = { value: heldValue, fault: heldFault };
     withReporting('write', () => {
       const widget: PhoneInput = create(nextOptions);
-      if (text === null) return;
-      show(widget, text, nextOptions);
+      if (write === null) return;
+      show(widget, write, nextOptions);
       widget.clearHistory();
     });
     heldValue = held.value;
@@ -135,7 +135,7 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
     const startsOver: boolean = carried !== null || phoneNumber.getNationalNumber() === '';
     teardown();
     if (startsOver) element.value = '';
-    build('options', nextOptions, carried);
+    build('options', nextOptions, carried === null ? null : valueWrite(carried));
   }
 
   return {
@@ -147,15 +147,15 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
     attach(nextOptions: TelixonPhoneFieldOptions): void {
       if (isDestroyed || phone !== null) return;
       // A field still holding exactly what was written tells the element nothing new about its value.
-      const written: string | null = writtenText !== null && element.value === writtenText ? writtenText : null;
-      writtenText = null;
-      if (written === null) {
+      const seed: WidgetWrite | null = written !== null && element.value === written.text ? written : null;
+      written = null;
+      if (seed === null) {
         build('edit', nextOptions, null);
         return;
       }
-      // The widget takes the written number through `show`, the same way as a later write.
+      // The written number goes in through `show`, the same way a later write would. An empty write without a region has nothing to show, while one with a region still moves the widget to that region.
       element.value = '';
-      build('seed', nextOptions, written === '' ? null : written);
+      build('seed', nextOptions, seed.region === null && seed.text === '' ? null : seed);
     },
 
     update(nextOptions: TelixonPhoneFieldOptions): void {
@@ -174,16 +174,15 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
       });
     },
 
-    write(text: string | null): void {
-      const shown: string = text ?? '';
+    write(write: WidgetWrite): void {
       const widget: PhoneInput | null = phone;
       if (widget === null) {
-        writtenText = shown;
-        element.value = shown;
+        written = write;
+        element.value = write.text;
         return;
       }
       const widgetOptions: TelixonPhoneFieldOptions | null = appliedOptions;
-      if (widgetOptions !== null) withReporting('write', () => show(widget, shown, widgetOptions));
+      if (widgetOptions !== null) withReporting('write', () => show(widget, write, widgetOptions));
     },
 
     destroy(): void {

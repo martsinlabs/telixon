@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import angular from 'angular-eslint';
 import prettier from 'eslint-config-prettier';
+import vue from 'eslint-plugin-vue';
 import tseslint from 'typescript-eslint';
 
 export default [
@@ -45,6 +46,19 @@ export default [
     ...config,
     files: ['packages/angular/**/*.html', 'examples/angular/**/*.html'],
   })),
+  // The .vue files of the examples take the Vue rules. Their <script lang="ts"> blocks go through the TypeScript parser, with the core rules TypeScript already checks turned off the same way as for .ts files.
+  ...vue.configs['flat/recommended'],
+  { ...tseslint.configs.eslintRecommended, files: ['**/*.vue'] },
+  {
+    files: ['**/*.vue'],
+    languageOptions: {
+      parserOptions: {
+        parser: tseslint.parser,
+        sourceType: 'module',
+        ecmaVersion: 'latest',
+      },
+    },
+  },
   {
     // Client-side demo scripts shipped by the docs app run in the browser.
     files: ['apps/docs/src/components/demos/**/*.js'],

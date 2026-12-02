@@ -64,3 +64,19 @@ for (const { title, path } of pages) {
     });
   });
 }
+
+test('restores the region and the text after navigating back', async ({ page }) => {
+  await open(page, '/');
+  await pick(page, 'United Kingdom');
+  await input(page).pressSequentially('2071838750');
+  await expect(input(page)).toHaveValue('20 7183 8750');
+
+  await page.goto('/react/');
+  await page.goBack();
+
+  await expect(trigger(page)).toBeEnabled();
+  await expect(trigger(page)).toHaveText('+44');
+  await expect(input(page)).toHaveValue('20 7183 8750');
+  await save(page);
+  await expect(submitted(page)).toHaveText('+442071838750');
+});

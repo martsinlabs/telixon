@@ -1,6 +1,8 @@
 import { ensureEngineReady, type ValidationError } from '@telixon/core';
 import type { PhoneInput, PhoneInputState } from '@telixon/web-sdk';
 import { announceFieldChange } from '../utils/field-channel';
+import { upgradeProperties } from '../utils/upgrade-properties';
+import { ACTIVATION_EVENT } from './constants/activation-event';
 import {
   AUTO_PLACEHOLDER_ATTRIBUTE,
   DISABLED_ATTRIBUTE,
@@ -18,6 +20,7 @@ import { DEFAULT_PHONE_FIELD_OPTIONS } from './constants/default-options';
 import { CHANGE_EVENT, STATE_EVENT } from './constants/events';
 import { HOST_INPUT_SELECTOR } from './constants/host-input';
 import { INVALID_EVENT, TOUCH_EVENT } from './constants/touch-events';
+import { UPGRADABLE_PROPERTIES } from './constants/upgradable-properties';
 import type {
   TelixonPhoneChangeDetail,
   TelixonPhoneFieldOptions,
@@ -27,14 +30,24 @@ import type {
 import { attributeOptions } from './utils/attribute-options';
 import { defaultPhoneMessage } from './utils/default-phone-message';
 import { createFormAssociation, type FormAssociation, type FormReport } from './utils/form-association';
+import { fromFormState } from './utils/form-state';
 import { validateOptions } from './utils/validate-options';
 import { createWidgetBridge, type WidgetBridge, type WidgetReport } from './utils/widget-bridge';
+import { valueWrite, type WidgetWrite } from './utils/widget-write';
 
 /** The flags the page put on the input itself. The host's own flags join them. */
 type AuthoredFlags = {
   readonly readOnly: boolean;
   readonly disabled: boolean;
 };
+
+/**
+ * Something written into the field before it went live. It gets shown as soon as the widget exists.
+ * Until then `value` echoes a value the page set, while a state restored by the form stays hidden,
+ * since only the widget can read it.
+ */
+type PendingWrite =
+  { readonly kind: 'value'; readonly value: string | null } | { readonly kind: 'state'; readonly write: WidgetWrite };
 
 /**
  * Turns the `<input>` inside it into a phone field that takes part in its form.
@@ -70,8 +83,7 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   // The attribute options, parsed once per attribute change and reused for every state.
   private parsedAttributeOptions: TelixonPhoneFieldOptions | null = null;
   private messageFunction: TelixonPhoneMessage | null = null;
-  private pendingValue: string | null = null;
-  private hasPendingValue: boolean = false;
+  private pendingWrite: PendingWrite | null = null;
 
   constructor() {
     super();
@@ -79,6 +91,11 @@ export class TelixonPhoneFieldElement extends HTMLElement {
       if (event.target === this.attachedInput) this.association.touch();
     });
     this.addEventListener(INVALID_EVENT, (): void => this.association.touch());
+    // A <label for> pointed at this element delivers its click to the element itself, which cannot take focus. Forward the focus to the input the user is after. Clicks on children keep their own target and are left alone.
+    this.addEventListener(ACTIVATION_EVENT, (event: Event): void => {
+      if (event.target === this) this.focus();
+    });
+    upgradeProperties(this, UPGRADABLE_PROPERTIES);
   }
 
   /** The input the element runs on, the first `<input>` inside it. `null` while there is none. */
@@ -105,17 +122,17 @@ export class TelixonPhoneFieldElement extends HTMLElement {
    */
   get value(): string | null {
     if (this.bridge !== null) return this.bridge.value();
-    return this.hasPendingValue ? this.pendingValue : null;
+    const pending: PendingWrite | null = this.pendingWrite;
+    return pending !== null && pending.kind === 'value' ? pending.value : null;
   }
 
   set value(value: string | null) {
     if (this.bridge === null) {
-      this.pendingValue = value;
-      this.hasPendingValue = true;
+      this.pendingWrite = { kind: 'value', value };
       return;
     }
     if (value === this.bridge.value()) return;
-    this.bridge.write(value);
+    this.bridge.write(valueWrite(value));
   }
 
   /** The widget's latest state, `null` until the field is live. */
@@ -263,7 +280,15 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   }
 
   formStateRestoreCallback(state: unknown): void {
-    if (typeof state === 'string') this.value = state;
+    // On a navigation back the browser hands over the FormData the association stored beside the value, holding the text and its region. Autofill calls this with a plain string instead, which goes through the value setter like any written value.
+    if (typeof state === 'string') {
+      this.value = state;
+      return;
+    }
+    const write: WidgetWrite | null = fromFormState(state);
+    if (write === null) return;
+    if (this.bridge === null) this.pendingWrite = { kind: 'state', write };
+    else this.bridge.write(write);
   }
 
   private attributeOptions(): TelixonPhoneFieldOptions {
@@ -311,16 +336,21 @@ export class TelixonPhoneFieldElement extends HTMLElement {
       onWidget: (): void => announceFieldChange(this),
     });
     this.bridge = bridge;
-    // A value set on the element wins. The attribute only fills an input that holds nothing yet.
-    const initialValue: string | null = this.hasPendingValue
-      ? this.pendingValue
-      : input.value === ''
-        ? this.getAttribute(VALUE_ATTRIBUTE)
-        : null;
-    this.pendingValue = null;
-    this.hasPendingValue = false;
-    if (initialValue !== null) bridge.write(initialValue);
+    const seed: WidgetWrite | null = this.seedWrite(input);
+    if (seed !== null) bridge.write(seed);
     bridge.attach(options);
+  }
+
+  // Decides what seeds the new widget. Anything written before the field went live wins, a value set by the page or a state restored by the form. Otherwise the value attribute fills the input, but only while the input holds nothing, since text already there is the user's.
+  private seedWrite(input: HTMLInputElement): WidgetWrite | null {
+    const pending: PendingWrite | null = this.pendingWrite;
+    this.pendingWrite = null;
+    if (pending !== null) {
+      if (pending.kind === 'state') return pending.write;
+      return pending.value === null ? null : valueWrite(pending.value);
+    }
+    const attribute: string | null = input.value === '' ? this.getAttribute(VALUE_ATTRIBUTE) : null;
+    return attribute === null ? null : valueWrite(attribute);
   }
 
   private detachFromInput(): void {
@@ -372,7 +402,7 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   private toFormReport(report: WidgetReport): FormReport {
     return {
       value: report.value,
-      text: report.state.value,
+      state: { region: report.state.region, text: report.state.value },
       fault: report.fault,
       required: this.hasAttribute(REQUIRED_ATTRIBUTE),
       message: this.currentMessage(),
