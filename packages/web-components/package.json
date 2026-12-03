@@ -69,10 +69,10 @@
     "@telixon/web-sdk": "workspace:^"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@vitest/browser": "^4.1.11",
     "@vitest/browser-playwright": "^4.1.11",
-    "vue": "^3.5.0"
+    "vue": "^3.5.46"
   },
   "engines": {
     "node": ">=18"
