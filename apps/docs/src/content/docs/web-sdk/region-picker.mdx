@@ -7,11 +7,11 @@ description: The headless widget behind a region picker's trigger and list.
 state, the keyboard cursor, and the selected option. Every change emits a
 [`RegionPickerState`](#regionpickerstate) snapshot. Bound to a
 [`PhoneInput`](/web-sdk/phone-input/), the phone owns the selected region and the picker follows
-it. No emit fires at construction. Read the initial state with [`getState`](#getstate).
+it. No emit fires at construction, where [`getState`](#getstate) reads the initial state.
 
-Two functions connect the widget to the DOM. [`bindRegionPicker`](#bindregionpicker) wires the events
-and leaves the rendering to the caller, and [`attachRegionPicker`](#attachregionpicker) renders the
-rows as well.
+Two functions connect the widget to the DOM. [`bindRegionPicker`](#bindregionpicker) wires the
+events and leaves the rendering to the caller, while [`attachRegionPicker`](#attachregionpicker)
+renders the rows as well.
 
 ## createRegionPicker
 
@@ -32,10 +32,10 @@ picker.close();
 
 ## RegionPickerOptions
 
-| Field     | Type            | Meaning                                                                                               |
-| --------- | --------------- | ----------------------------------------------------------------------------------------------------- |
-| `regions` | `RegionList<T>` | The list the picker reads its rows from. The picker never destroys it.                                |
-| `phone`   | `PhoneInput`    | The phone input that owns the selected region. See [Bound to a phone input](#bound-to-a-phone-input). |
+| Field     | Type            | Meaning                                                                                                     |
+| --------- | --------------- | ----------------------------------------------------------------------------------------------------------- |
+| `regions` | `RegionList<T>` | The list the picker reads its rows from. The picker never destroys it.                                      |
+| `phone`   | `PhoneInput`    | The phone input owning the selected region, as [Bound to a phone input](#bound-to-a-phone-input) describes. |
 
 ## RegionPickerState
 
@@ -50,17 +50,17 @@ type RegionPickerState<T = undefined> = {
 ```
 
 `selected` is `null` until a region is selected. It is the option from the list's base set, the same
-object the list renders. It follows [`localize`](/web-sdk/region-list/#localize) and
-[`refresh`](/web-sdk/region-list/#refresh). `active` is the row under the keyboard cursor, `null`
-when there is none. `options` and `searchQuery` mirror the list's state.
+object the list renders, replaced together with it on [`localize`](/web-sdk/region-list/#localize)
+and [`refresh`](/web-sdk/region-list/#refresh). `active` is the row under the keyboard cursor,
+`null` when there is none. `options` and `searchQuery` mirror the list's state.
 
 ## Bound to a phone input
 
 With a `phone`, the phone input is the single source of the selected region. The picker subscribes
 to it and takes `selected` from the phone's resolved region, keeping the last region while the phone
 reports `null`. [`select`](#select) hands the region to
-[`setRegion`](/web-sdk/phone-input/#setregion) instead of storing it. Undo on the phone therefore
-moves the picker as well. A `select` that round-trips through the phone emits once.
+[`setRegion`](/web-sdk/phone-input/#setregion). Undo on the phone therefore moves the picker as
+well, while a `select` round-tripping through the phone emits once.
 
 The picker writes only the search query to `regions` and never touches its filters. Give the list
 and the phone the same `regionFilter` and `numberTypeFilter` when the rows must match what the
@@ -91,8 +91,8 @@ The current state, without subscribing.
 open(): void;
 ```
 
-Shows the list with an empty query and the cursor on the selected row, or on the first row when
-the selection is filtered out. A no-op while open.
+Shows the list with an empty query and the cursor on the selected row. Without a selection, or with
+the selection filtered out, the cursor lands on the first row. While open it is a no-op.
 
 ### close
 
@@ -100,7 +100,7 @@ the selection is filtered out. A no-op while open.
 close(): void;
 ```
 
-Hides the list and clears the cursor. A no-op while closed.
+Hides the list and clears the cursor, a no-op while closed.
 
 ### toggle
 
@@ -116,8 +116,8 @@ toggle(): void;
 search(query: string): void;
 ```
 
-Updates the query on `regions`. A new row set moves the cursor to the first row, which lets Enter
-pick the top match. An unchanged query is a no-op.
+Updates the query on `regions`, a no-op for an unchanged query. While the list is open, a new row
+set moves the cursor to the first row, which lets Enter pick the top match.
 
 ### setActive
 
@@ -125,7 +125,7 @@ pick the top match. An unchanged query is a no-op.
 setActive(region: RegionCode | null): void;
 ```
 
-Puts the cursor on a row, or clears it with `null`. A region outside `options` clears it.
+Puts the cursor on a row, or clears it with `null` or with a region outside `options`.
 
 ### moveActive
 
@@ -142,9 +142,8 @@ the first row and a negative one at the last.
 select(region: RegionCode): void;
 ```
 
-Selects a region. Bound to a phone, the phone receives the region; on its own, the picker keeps
-it. A region the engine does not know changes nothing. Closing the list after a pick stays with the
-caller.
+Selects a region. Bound to a phone, the phone receives the region, while on its own the picker
+keeps it. Unknown codes change nothing. Closing the list after a pick stays with the caller.
 
 ### destroy
 
@@ -153,42 +152,61 @@ destroy(): void;
 ```
 
 Unsubscribes from `regions` and the phone and clears all listeners. Idempotent. The list and the
-phone stay alive. Destroy the picker before or together with the phone; a `select` after the phone
-is gone has nothing to write to.
+phone stay alive. Destroy the picker before or together with the phone, since a `select` after the
+phone is gone has nothing to write to.
 
 ## bindRegionPicker
 
 ```ts
 function bindRegionPicker<T = undefined>(options: BindRegionPickerOptions<T>): RegionPickerBinding;
+
+type BindRegionPickerOptions<T = undefined> = {
+  picker: RegionPicker<T>;
+  trigger: HTMLButtonElement;
+  popup: HTMLElement;
+  listbox: HTMLElement;
+  search?: HTMLInputElement;
+  returnFocusTo?: HTMLElement;
+};
 ```
 
 Wires a trigger, a popup with an optional search field, and a listbox to a picker. Events flow in,
 while the rendering belongs to the caller, which suits a framework whose template already turns the
 picker's state into elements. [`attachRegionPicker`](#attachregionpicker) adds the rendering.
 
+| Field           | Type                | Meaning                                                                                                                            |
+| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `picker`        | `RegionPicker<T>`   | The picker to wire.                                                                                                                |
+| `trigger`       | `HTMLButtonElement` | The button opening the list.                                                                                                       |
+| `popup`         | `HTMLElement`       | Holds the search field and the listbox. Presses and focus inside it count as inside the picker. May live anywhere in the document. |
+| `listbox`       | `HTMLElement`       | Holds the rows.                                                                                                                    |
+| `search`        | `HTMLInputElement`  | The search field. Without it the trigger carries the combobox role.                                                                |
+| `returnFocusTo` | `HTMLElement`       | Focused after a pick. The trigger by default.                                                                                      |
+
 What the binding wires:
 
-- A click on the trigger toggles the list and takes focus to the trigger, which Safari never does
-  on its own. A caller that moves focus into the popup on open keeps it, because the binding
-  focuses the trigger before it toggles the list. On the trigger and on the search field,
-  `ArrowDown` and `ArrowUp` open a closed list and move the cursor in an open one. `Enter` picks the cursor's row, moves focus to
-  `returnFocusTo`, and closes. While the list is open, `Enter` never submits a surrounding form.
-  `Escape` returns focus to the trigger and closes. Focus moves before the list closes, which never
-  strands it inside a hidden popup. Keys pressed during IME composition are ignored.
+- Clicking the trigger toggles the list and focuses the trigger, which Safari skips on a button
+  click. Callers moving focus into the popup on open keep it, because the binding focuses the
+  trigger before it toggles the list. On the trigger and on the search field, `ArrowDown` and
+  `ArrowUp` open a closed list and move the cursor in an open one. `Enter` picks the cursor's row,
+  moves focus to `returnFocusTo`, and closes. While the list is open, `Enter` never submits a
+  surrounding form. `Escape` returns focus to the trigger and closes. Focus moves before the list
+  closes, which never strands it inside a hidden popup. Keys pressed during IME composition are
+  ignored.
 - Typing in the search field searches the list.
-- A click on a row picks it. A moving pointer moves the cursor. A list scrolling under a resting
-  pointer leaves the cursor in place. The cursor scrolls into view on the arrow keys.
-- A press outside the trigger and the popup closes the list, as does focus leaving them. The press
-  is seen in the capture phase, before any handler on the pressed element. A press inside a shadow
-  root is followed to the element it really landed on.
-- The attributes that describe the parts, written once when the binding is made. On the trigger,
+- Clicking a row picks it. The moving pointer moves the cursor, while a list scrolling under a
+  resting pointer leaves the cursor in place. The cursor scrolls into view on the arrow keys.
+- Pressing outside the trigger and the popup closes the list, as does focus leaving them. The press
+  is seen in the capture phase, before any handler on the pressed element. Presses inside a shadow
+  root are followed to the element they really landed on.
+- The attributes describing the parts, written once when the binding is made. On the trigger,
   `type="button"` when the attribute is absent, `aria-haspopup`, and `aria-controls`. On the search
   field, or on the trigger without one, `role="combobox"` and `aria-controls`, plus
   `aria-autocomplete="list"` on the search field. On the list, an id, `role="listbox"`, and
   `tabindex="-1"`, which keeps a scrollable list out of the tab order. The binding writes no other
   attribute.
 
-The rows and everything that follows the state stay with the caller:
+The rows and everything following the state stay with the caller:
 
 | What the caller writes  | Where                             | From                         |
 | ----------------------- | --------------------------------- | ---------------------------- |
@@ -201,8 +219,8 @@ The rows and everything that follows the state stay with the caller:
 | `value`                 | the search field                  | `state.searchQuery`          |
 | focus on open           | the search field                  | the edge from closed to open |
 
-Every row carries `data-region` with its region code, which is how the binding finds the row a
-click, a pointer, or the cursor belongs to. The combobox role requires `aria-expanded`. Without it
+Give every row `data-region` with its region code. The binding finds the row a click, a pointer
+move, or the cursor belongs to through this attribute. The combobox role requires `aria-expanded`. Without it
 a screen reader cannot tell whether the list is open.
 
 ```ts
@@ -236,15 +254,6 @@ picker.subscribe((state) => {
 });
 ```
 
-| Field           | Type                | Meaning                                                                                                                            |
-| --------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `picker`        | `RegionPicker<T>`   | The picker to wire.                                                                                                                |
-| `trigger`       | `HTMLButtonElement` | The button that opens the list.                                                                                                    |
-| `popup`         | `HTMLElement`       | Holds the search field and the listbox. Presses and focus inside it count as inside the picker. May live anywhere in the document. |
-| `listbox`       | `HTMLElement`       | Holds the rows.                                                                                                                    |
-| `search`        | `HTMLInputElement`  | The search field. Without it the trigger carries the combobox role.                                                                |
-| `returnFocusTo` | `HTMLElement`       | Focused after a pick. The trigger by default.                                                                                      |
-
 ### ids
 
 ```ts
@@ -252,11 +261,11 @@ readonly ids: { readonly listbox: string; option(region: RegionCode): string };
 ```
 
 The listbox id, plus a ready-made id for a row. The generated ids are unique per binding, which
-keeps two pickers on one page apart. A listbox that already carries an id keeps it, which lets a
-template own the id while the binding points `aria-controls` at it.
+keeps two pickers on one page apart. Listboxes already carrying an id keep it, which lets a template
+own the id while the binding points `aria-controls` at it.
 
-A row's id is never read by the binding, which leaves it with the caller. A framework that renders
-rows on its first pass, before the binding exists, gives them ids of its own and points
+The binding never reads a row's id, which leaves it with the caller. Frameworks rendering rows on
+their first pass, before the binding exists, give them ids of their own and point
 `aria-activedescendant` at those.
 
 ### revealCursor
@@ -266,7 +275,7 @@ revealCursor(): void;
 ```
 
 Scrolls the row under the cursor into view inside the listbox. Arrow keys call it already. Call it
-after your framework has rendered the rows for a new state. That also covers the list opening on a
+after your framework has rendered the rows for a new state, which also covers the list opening on a
 fresh row set.
 
 ### destroy
@@ -291,18 +300,27 @@ type AttachRegionPickerOptions<T = undefined> = BindRegionPickerOptions<T> & {
 };
 ```
 
-[`bindRegionPicker`](#bindregionpicker) with the rendering on top. Every event above flows in the
-same way. The adapter writes the state the binding leaves to the caller and builds no elements of
-its own. Rows come from `renderOption` and the empty element from `renderEmpty`. It
+| Field           | Type                                          | Meaning                                                         |
+| --------------- | --------------------------------------------- | --------------------------------------------------------------- |
+| `renderOption`  | `(option: RegionOption<T>) => HTMLElement`    | Builds a row. The attachment adds the option attributes itself. |
+| `renderTrigger` | `(selected: RegionOption<T> \| null) => void` | Called on attach and on every change of the selection.          |
+| `renderEmpty`   | `() => HTMLElement`                           | Builds the element shown while the rows are empty.              |
+| `autoFocus`     | `boolean`                                     | Focus the search field when the list opens. `true` by default.  |
+
+The elements come from [`BindRegionPickerOptions`](#bindregionpicker), which these options extend.
+
+[`bindRegionPicker`](#bindregionpicker) with the rendering on top. Every event the binding wires
+flows in the same way. The attachment writes the state the binding leaves to the caller and builds
+no elements of its own. Rows come from `renderOption` and the empty element from `renderEmpty`. It
 leaves the trigger's content, the styling, and the popup's position alone.
 
-What the adapter adds:
+What the attachment adds:
 
 - The rows, each with `role="option"`, an [id](#ids), and `data-region`. Rows are
-  cached per option object and reused across searches. A localized list yields new rows.
+  cached per option object and reused across searches, while a localized list yields new rows.
 - The popup's `hidden`, `aria-expanded` on the trigger and the combobox host, `aria-selected` on
   the selected row, `data-active` on the cursor's row, and `aria-activedescendant` on the host.
-- A query set on the picker, written back to the search field.
+- The query set on the picker, written back to the search field.
 - The search field focused as the list opens, with the list scrolled to the top and the cursor
   revealed. `autoFocus: false` leaves focus where it is.
 - `renderTrigger`, called on attach and on every change of the selection.
@@ -337,16 +355,7 @@ const attachment = attachRegionPicker({
 });
 ```
 
-| Field           | Type                                          | Meaning                                                        |
-| --------------- | --------------------------------------------- | -------------------------------------------------------------- |
-| `renderOption`  | `(option: RegionOption<T>) => HTMLElement`    | Builds a row. The adapter adds the option attributes itself.   |
-| `renderTrigger` | `(selected: RegionOption<T> \| null) => void` | Called on attach and on every change of the selection.         |
-| `renderEmpty`   | `() => HTMLElement`                           | Builds the element shown while the rows are empty.             |
-| `autoFocus`     | `boolean`                                     | Focus the search field when the list opens. `true` by default. |
-
-The elements come from [`BindRegionPickerOptions`](#bindregionpicker), which these options extend.
-
-The trigger's accessible name stays with the caller, as does its content. A stylesheet that sets
+The trigger's accessible name stays with the caller, as does its content. Stylesheets setting
 `display` on the popup must keep `[hidden]` hidden.
 
 ### destroy

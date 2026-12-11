@@ -1,17 +1,18 @@
-import { selectCompleteFormat, selectPartialFormat } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
+import { selectCompleteFormat, selectPartialFormat } from '@telixon/engine';
 
-// International format index for `nationalDigits`, or -1: complete match (= formatInternational), else partial while typing.
+// International format position under the calling code, or -1: the complete match (= formatInternational) for `nationalLength` digits among the formats of `satisfiedFormatMask`, else the partial choice while typing.
 export function selectInternationalFormatIndex(
   callingCodeIndex: number,
-  nationalDigits: string,
+  satisfiedFormatMask: number,
+  nationalLength: number,
   allowPartial: boolean,
 ): number {
-  const { engine } = getResourceProvider();
+  const formats = getRegistry().formatsOf(callingCodeIndex);
 
-  const complete: number = selectCompleteFormat(engine, callingCodeIndex, nationalDigits).international;
+  const complete: number = selectCompleteFormat(formats, satisfiedFormatMask, nationalLength).international;
   if (complete !== -1) return complete;
   if (!allowPartial) return -1;
 
-  return selectPartialFormat(engine, callingCodeIndex, nationalDigits, 0).international;
+  return selectPartialFormat(formats, satisfiedFormatMask, nationalLength, satisfiedFormatMask).international;
 }

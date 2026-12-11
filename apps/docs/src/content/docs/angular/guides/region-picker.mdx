@@ -1,13 +1,12 @@
 ---
-title: Country picker for an Angular phone input
-description: A country picker with flags linked to the phone input, with pinned regions, localized names, and the picker restyled.
+title: Region picker for an Angular phone input
+description: The region picker linked to the phone input, with pinned regions, localized names, and restyled parts.
 sidebar:
   label: Add a region picker
 ---
 
-[`TelixonRegionPicker`](/angular/region-picker/) is a button that shows the flag of the current
-region. Pressing the button opens a searchable list of regions. The picker links to a phone field
-through `[for]`.
+[`TelixonRegionPicker`](/angular/region-picker/) is a button showing the flag of the current region.
+Pressing it opens a searchable list of regions. The picker links to a phone field through `[for]`.
 
 ## Link it to the field
 
@@ -29,8 +28,8 @@ trigger now shows `+44` while the placeholder reads `7400 123456`. Typing `20718
 
 `prioritize` puts the listed regions first, in the given order. `sort` orders the remaining regions,
 alphabetically by default or by calling code. The region names come from the application's
-`LOCALE_ID`. The `locale` input overrides that locale for one picker. `triggerLabel`, `searchLabel`,
-and `emptyText` replace the picker's three built-in strings. This picker pins the German-speaking
+`LOCALE_ID`, which the `locale` input overrides for one picker. `triggerLabel`, `searchLabel`, and
+`emptyText` replace the picker's three built-in strings. This picker pins the German-speaking
 regions, orders the rest by calling code, and shows German names and labels:
 
 ```angular-html
@@ -47,7 +46,7 @@ regions, orders the rest by calling code, and shows German names and labels:
 
 ## Restyle it
 
-Every part of the picker carries a class. The package's own rules have no specificity, which lets
+Every part of the picker carries a class. The package's own rules carry zero specificity, which lets
 one class selector in the application's stylesheet restyle any part. This example recolors the
 trigger and the selected row:
 
@@ -90,7 +89,7 @@ The [reference](/angular/region-picker/#templates) describes the context each te
 ## Place the list
 
 By default the list opens under the trigger. `anchor` lines the list up with another element and
-gives the list that element's width. Here the anchor is the whole field:
+gives the list its width. Here the anchor is the whole field:
 
 ```angular-html
 <div class="field" #field>
@@ -101,5 +100,5 @@ gives the list that element's width. Here the anchor is the whole field:
 
 `popupOffset` moves the list away from its anchor by a number of pixels.
 
-[Phone input for Angular Material](/angular/guides/material/) puts the picker inside `mat-form-field`,
-where the anchor is given as a selector.
+[Phone input for Angular Material](/angular/guides/material/) puts the picker inside
+`mat-form-field`, where the anchor is given as a selector.

@@ -1,12 +1,13 @@
 ---
 title: RegionList
-description: The headless widget that produces a region picker's rows.
+description: The headless widget producing a region picker's rows.
 ---
 
-The headless widget that produces a region picker's rows. It emits a
-[`RegionListState`](#regionliststate) snapshot on every change. Each change recomputes the
-options through one pipeline of region filter, number-type filter, search, sort, and `prioritize`.
-No emit fires at construction; read the initial state with [`getState`](#getstate).
+`createRegionList` builds the rows of a region picker from every region, each with its calling code
+and a localized display name. It emits a [`RegionListState`](#regionliststate) snapshot on every
+change, recomputing the options through one pipeline of region filter, number-type filter, search,
+sort, and `prioritize`. No emit
+fires at construction, where [`getState`](#getstate) reads the initial state.
 
 ## createRegionList
 
@@ -14,8 +15,9 @@ No emit fires at construction; read the initial state with [`getState`](#getstat
 function createRegionList<T = undefined>(options?: RegionListOptions<T>): RegionList<T>;
 ```
 
-Before the engine is loaded it throws `EngineNotReadyError`; see
-[Load the engine](/core/load-the-engine/).
+The list needs no region installed. `numberTypeFilter` reads the number types of every region,
+which needs every region [installed](/core/install-regions/). It throws
+`CallingCodeNotInstalledError` for a region whose calling code is not installed.
 
 ```ts
 const regions = createRegionList();
@@ -26,22 +28,22 @@ regions.getState().options[0];
 
 ## RegionListOptions
 
-| Field              | Type                            | Meaning                                                                                      |
-| ------------------ | ------------------------------- | -------------------------------------------------------------------------------------------- |
-| `dataFactory`      | `RegionDataFactory<T>`          | Produces `data` for each option; its return type becomes `T`.                                |
-| `locale`           | `string`                        | Locale for display names; `'en'` by default.                                                 |
-| `sort`             | `RegionListSort`                | `'alphabetical'` (default), `'callingCode'`, or a comparator.                                |
-| `prioritize`       | `readonly RegionCode[]`         | Regions pinned to the top, in the given order.                                               |
-| `regionFilter`     | `readonly RegionCode[] \| null` | Restricts the list to these regions.                                                         |
-| `numberTypeFilter` | `readonly NumberType[] \| null` | Keeps regions that assign at least one of these types.                                       |
-| `searchQuery`      | `string`                        | Initial search query.                                                                        |
-| `searchFn`         | `RegionSearchFn<T>`             | Custom search predicate; the default is described under [Search matching](#search-matching). |
+| Field              | Type                            | Meaning                                                                                   |
+| ------------------ | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| `dataFactory`      | `RegionDataFactory<T>`          | Produces `data` for each option, with its return type becoming `T`.                       |
+| `locale`           | `string`                        | Locale for display names, `'en'` by default.                                              |
+| `sort`             | `RegionListSort`                | `'alphabetical'` (default), `'callingCode'`, or a comparator.                             |
+| `prioritize`       | `readonly RegionCode[]`         | Regions pinned to the top, in the given order.                                            |
+| `regionFilter`     | `readonly RegionCode[] \| null` | Restricts the list to these regions.                                                      |
+| `numberTypeFilter` | `readonly NumberType[] \| null` | Keeps the regions assigning at least one of these types.                                  |
+| `searchQuery`      | `string`                        | Initial search query.                                                                     |
+| `searchFn`         | `RegionSearchFn<T>`             | Custom search predicate, replacing the default under [Search matching](#search-matching). |
 
 `RegionDataFactory<T>` is `(input: RegionDataFactoryInput) => T`, where the input carries
 `region`, `callingCode`, `displayName`, and `locale`. `RegionSearchFn<T>` is
 `(query: string, option: RegionOption<T>) => boolean`.
 
-For both filters, `null` lifts the restriction; `[]` matches nothing.
+For both filters, `null` lifts the restriction, while `[]` matches nothing.
 
 ## RegionOption
 
@@ -87,7 +89,7 @@ regions
   .map((option) => option.region); // ['AE', 'GB', 'US']
 ```
 
-Pass `searchFn` to replace the predicate; empty and whitespace-only queries short-circuit without
+Pass `searchFn` to replace the predicate. Empty and whitespace-only queries short-circuit without
 calling it.
 
 ## Sort and prioritize
@@ -102,8 +104,9 @@ createRegionList({ prioritize: ['US', 'CA'] })
   .map((option) => option.region); // ['US', 'CA', 'AF']
 ```
 
-The built-in comparators collate display names in the list's locale and break ties by region code.
-`prioritize` moves its regions to the top after sorting; the rest keep their order.
+`'callingCode'` orders by calling code first. Both built-in comparators collate display names in
+the list's locale and break ties by region code. `prioritize` moves its regions to the top after
+sorting, while the rest keep their order.
 
 ## regionToFlagEmoji
 
@@ -148,8 +151,8 @@ getOption(region: RegionCode): RegionOption<T> | undefined;
 ```
 
 The option for a region from the base set, regardless of the filters and the query. It is the same
-object that appears in `options` and follows `localize` and `refresh`. A code the engine does not
-know returns `undefined`.
+object appearing in `options`, replaced together with it on `localize` and `refresh`. Unknown codes
+return `undefined`.
 
 ### search
 
@@ -157,7 +160,7 @@ know returns `undefined`.
 search(query: string): void;
 ```
 
-Updates the query and re-runs the pipeline. An unchanged query is a no-op.
+Updates the query and re-runs the pipeline, a no-op for an unchanged query.
 
 ### localize
 
@@ -165,8 +168,8 @@ Updates the query and re-runs the pipeline. An unchanged query is a no-op.
 localize(locale: string): void;
 ```
 
-Switches the locale, recomputes display names and `data`, then re-runs the pipeline. An unchanged
-locale is a no-op.
+Switches the locale, recomputes display names and `data`, then re-runs the pipeline, a no-op for an
+unchanged locale.
 
 ### refresh
 
@@ -183,7 +186,7 @@ has changed.
 setRegionFilter(value: readonly RegionCode[] | null): void;
 ```
 
-Replaces the region filter. An equal value is a no-op.
+Replaces the region filter, a no-op for an equal value.
 
 ### setNumberTypeFilter
 
@@ -191,9 +194,9 @@ Replaces the region filter. An equal value is a no-op.
 setNumberTypeFilter(value: readonly NumberType[] | null): void;
 ```
 
-Replaces the number-type filter, matched via
-[`regionSupportsNumberTypes`](/core/reference/region-data/#regionsupportsnumbertypes). An equal
-value is a no-op.
+Replaces the number-type filter, matched through
+[`regionSupportsNumberTypes`](/core/reference/region-data/#regionsupportsnumbertypes), a no-op for
+an equal value.
 
 ### destroy
 

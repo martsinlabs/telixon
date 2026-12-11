@@ -3,10 +3,10 @@ title: Flag sprite
 description: One sprite sheet with a flag for every region, selected with a translate offset.
 ---
 
-`@telixon/web-sdk/flags` ships a sprite sheet, at 1x and 2x, with a flag for every region the
-engine knows plus a neutral cell for an unresolved region. Emoji flags render as two letters on
-Windows. The sheet renders the same everywhere. [`flagTransform`](#flagtransform) returns the
-`translate` that brings one region's cell into view.
+`@telixon/web-sdk/flags` ships a sprite sheet, at 1x and 2x, with a flag for every region plus a
+neutral cell for an unresolved region. Emoji flags render as two letters on
+Windows, while the sheet renders the same everywhere. [`flagTransform`](#flagtransform) returns the
+`translate` bringing one region's cell into view.
 
 ## Markup
 
@@ -24,21 +24,22 @@ const image = document.querySelector<HTMLElement>('.tlx-flag__image')!;
 image.style.transform = flagTransform('US'); // 'translate(-18.75%, -87.5%)'
 ```
 
-The outer element is the cell and the inner one is the sheet. The flag is decorative. The region's
-name belongs in text next to it.
+The outer element is the cell and the inner one is the sheet. The flag is decorative and carries
+`aria-hidden`, while the region's name belongs in text next to it.
 
 ## Stylesheet
 
 `@telixon/web-sdk/flags/flags.css` defines both classes and carries the sheet.
 
 `.tlx-flag` is the cell, an inline block `1.5em` wide with a `4 / 3` aspect ratio and
-`overflow: hidden`. Set its `width` to size the flag. A `border-radius` or a border belongs here.
+`overflow: hidden`. Set its `width` to size the flag. Rounded corners or a border belong here.
 
 `.tlx-flag__image` is the sheet, `1600%` by `1600%` of the cell, with `sprite.png` (512 by 384
 pixels) as its background and `sprite@2x.png` (1024 by 768 pixels) from `1.5dppx` up. Until a
 script sets a transform, the stylesheet shows the neutral cell. It prints even when the browser's
 background-graphics option is off. The same two sizes sit on `:root` as `--tlx-flag-sheet-width`
-and `--tlx-flag-sheet-height`, for an element that paints a cell on its own box.
+and `--tlx-flag-sheet-height`, with the neutral cell as `--tlx-flag-neutral-transform`, for an
+element painting a cell on its own box.
 
 Importing the stylesheet is the whole setup. Bundlers rebase its relative URLs from
 `node_modules`. Parcel needs `"@parcel/resolver-default": { "packageExports": true }` in the
@@ -57,8 +58,8 @@ type FlagOffset = {
 };
 ```
 
-The translation, in percent of the sheet element's own size, that brings the region's cell to the
-container's origin. `null` and unknown codes resolve to the neutral cell. Repeated calls return the
+The translation bringing the region's cell to the container's origin, in percent of the sheet
+element's own size. `null` and unknown codes resolve to the neutral cell. Repeated calls return the
 same frozen object.
 
 ```ts

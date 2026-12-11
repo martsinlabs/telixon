@@ -1,7 +1,7 @@
+import provenance from '@telixon/engine/PROVENANCE.json';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import provenance from '../src/engine/PROVENANCE.json';
 
 // ── Types ────────────────────────────────────────────────
 
@@ -81,14 +81,13 @@ interface BenchData {
   readonly corpusSize: number;
   readonly competitors: CompetitorVersions;
   readonly parse: readonly HotpathRow[];
-  readonly strictCold: readonly HotpathRow[];
   readonly cold: readonly HotpathRow[];
   readonly warm: readonly HotpathRow[];
   readonly inputController: readonly InputControllerRow[];
   readonly keystrokeLatency: KeystrokeLatencyReport | null;
   readonly headline: {
     readonly competitor: Adapter;
-    readonly medianStrictColdRatio: number;
+    readonly medianColdRatio: number;
   };
 }
 
@@ -137,7 +136,6 @@ function buildBenchData(
   if (!hotpathFile) throw new Error(`hotpath bench results missing from ${HOTPATH_FILE_SUFFIX}`);
 
   const parse: HotpathRow[] = [];
-  const strictCold: HotpathRow[] = [];
   const cold: HotpathRow[] = [];
   const warm: HotpathRow[] = [];
 
@@ -148,7 +146,6 @@ function buildBenchData(
       results: toAdapterResults(group.benchmarks),
     };
     if (shortName === 'parsePhoneNumber (corpus pass)') parse.push(row);
-    else if (shortName.endsWith('(strict cold)')) strictCold.push(row);
     else if (shortName.endsWith('(cold)')) cold.push(row);
     else if (shortName.endsWith('(warm, pre-parsed)')) warm.push(row);
   }
@@ -174,12 +171,11 @@ function buildBenchData(
     corpusSize,
     competitors,
     parse,
-    strictCold,
     cold,
     warm,
     inputController,
     keystrokeLatency,
-    headline: computeHeadline(strictCold),
+    headline: computeHeadline(cold),
   };
 }
 
@@ -211,17 +207,17 @@ function isAdapter(name: string): name is Adapter {
   return (ADAPTERS as readonly string[]).includes(name);
 }
 
-// Median strict-cold ratio is the most conservative claim; libphonenumber-js is the npm-share anchor.
-function computeHeadline(strictCold: readonly HotpathRow[]): BenchData['headline'] {
+// Median cold ratio is the most conservative claim; libphonenumber-js is the npm-share anchor.
+function computeHeadline(cold: readonly HotpathRow[]): BenchData['headline'] {
   const ratios: number[] = [];
-  for (const row of strictCold) {
+  for (const row of cold) {
     const telixon = row.results.telixon;
     const competitor = row.results[LIBPHONENUMBER_JS];
     if (telixon && competitor) ratios.push(telixon.hz / competitor.hz);
   }
   ratios.sort((a, b) => a - b);
-  const medianStrictColdRatio = ratios.length === 0 ? 0 : (ratios[Math.floor(ratios.length / 2)] ?? 0);
-  return { competitor: LIBPHONENUMBER_JS, medianStrictColdRatio };
+  const medianColdRatio = ratios.length === 0 ? 0 : (ratios[Math.floor(ratios.length / 2)] ?? 0);
+  return { competitor: LIBPHONENUMBER_JS, medianColdRatio };
 }
 
 function buildBadge(): ShieldsBadge {
@@ -246,7 +242,6 @@ function renderHtml(data: BenchData): string {
     '{{googleLibphonenumberVersion}}': data.competitors.googleLibphonenumber,
     '{{runAt}}': data.runAt,
     '{{parseRows}}': data.parse.map((row) => renderHotpathRow(row, /*method=*/ false)).join('\n        '),
-    '{{strictColdRows}}': data.strictCold.map((row) => renderHotpathRow(row, /*method=*/ true)).join('\n        '),
     '{{coldRows}}': data.cold.map((row) => renderHotpathRow(row, /*method=*/ true)).join('\n        '),
     '{{warmRows}}': data.warm.map((row) => renderHotpathRow(row, /*method=*/ true)).join('\n        '),
     '{{inputControllerRows}}': data.inputController.map(renderInputControllerRow).join('\n        '),
@@ -367,8 +362,8 @@ function renderOgTitle(): string {
 
 function renderOgDescription(data: BenchData): string {
   const parts: string[] = ['Reproducible benchmark vs libphonenumber-js and google-libphonenumber.'];
-  if (data.headline.medianStrictColdRatio > 0) {
-    parts.push(`Strict-cold median ${data.headline.medianStrictColdRatio.toFixed(1)}× vs ${data.headline.competitor}.`);
+  if (data.headline.medianColdRatio > 0) {
+    parts.push(`Cold median ${data.headline.medianColdRatio.toFixed(1)}× vs ${data.headline.competitor}.`);
   }
   if (data.keystrokeLatency) {
     const worstP99 = data.keystrokeLatency.scenarios.reduce((max, s) => Math.max(max, s.p99), 0);
@@ -395,9 +390,9 @@ function renderInputControllerRow(row: InputControllerRow): string {
   return `<tr><td>${escapeHtml(row.label)}</td><td>${formatHz(row.hz)}</td><td>${row.mean.toFixed(2)}</td><td>${row.p99.toFixed(2)}</td><td>±${row.rme.toFixed(2)}%</td></tr>`;
 }
 
-// Extracts the bare method name from describe titles like "parse + X (strict cold)" or "X (warm, pre-parsed)".
+// Extracts the bare method name from describe titles like "parse + X (cold)" or "X (warm, pre-parsed)".
 function extractMethodLabel(describe: string): string {
-  const parseMatch = describe.match(/^parse \+ (\S+) \((?:strict )?cold\)$/);
+  const parseMatch = describe.match(/^parse \+ (\S+) \(cold\)$/);
   if (parseMatch?.[1]) return parseMatch[1];
   const warmMatch = describe.match(/^(\S+) \(warm, pre-parsed\)$/);
   if (warmMatch?.[1]) return warmMatch[1];

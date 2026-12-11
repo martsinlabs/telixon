@@ -67,11 +67,12 @@ describe('parsePhoneNumber: extension capture (libphonenumber maybeStripExtensio
     expect(number.isValid()).toBe(false);
   });
 
-  it('ignores a label with no digits after it', () => {
+  it('captures no extension from a label with no digits after it, whose letters then read as digits', () => {
     const number = parsePhoneNumber(`${US_BASE} ext.`, { defaultRegion: 'US' });
 
     expect(number.getExtension()).toBeNull();
-    expect(number.isValid()).toBe(true);
+    expect(number.getNationalNumber().endsWith('398')).toBe(true);
+    expect(number.isPossibleWithReason()).toBe('TOO_LONG');
   });
 
   it('parses a tel: URI and returns to it through formatRfc3966', () => {

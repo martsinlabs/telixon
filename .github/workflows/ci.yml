@@ -42,7 +42,7 @@ jobs:
       # moduleResolution modes (node16, bundler). cjs-resolves-to-esm ignored:
       # ESM-only package, CJS callers must use dynamic import. no-resolution
       # ignored: node10 resolver (pre-2019) does not read `exports` map, so
-      # subpaths like @telixon/core/engine cannot resolve in that mode by
+      # subpaths like @telixon/core/regions/US cannot resolve in that mode by
       # design; this lib targets node16+/bundler resolution.
       - run: pnpm dlx @arethetypeswrong/cli@0.18.5 --pack packages/core --ignore-rules cjs-resolves-to-esm no-resolution
       - run: pnpm dlx @arethetypeswrong/cli@0.18.5 --pack packages/web-sdk --ignore-rules cjs-resolves-to-esm no-resolution
@@ -151,7 +151,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/core/oracle/.cache
-          key: lpn-source-${{ hashFiles('packages/core/src/engine/PROVENANCE.json') }}
+          key: lpn-source-${{ hashFiles('packages/core/node_modules/@telixon/engine/PROVENANCE.json') }}
 
       - run: pnpm typecheck:conformance
 
@@ -169,7 +169,7 @@ jobs:
 
       # Broad per-push parity sample on top of the corpus and the case-coverage gate: one million distinct
       # numbers checked against Google. Runs after the artifact upload so its output stays off the
-      # dashboard. The full airtight proof (1,847,667,900 inputs) runs weekly in fuzz.yml.
+      # dashboard. The full airtight proof (1,766,548,200 inputs) runs weekly in fuzz.yml.
       - run: pnpm fuzz
         env:
           FUZZ_N: '1000000'
@@ -223,7 +223,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/core/oracle/.cache
-          key: lpn-source-${{ hashFiles('packages/core/src/engine/PROVENANCE.json') }}
+          key: lpn-source-${{ hashFiles('packages/core/node_modules/@telixon/engine/PROVENANCE.json') }}
 
       # Benchmarks import the built package (#dist).
       - run: pnpm build
@@ -304,7 +304,8 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # Runtime coverage: keep this job set in sync with the README runtime list and the engines
-  # field. The smoke scripts are dependency-free so old Node lines run without the dev toolchain.
+  # field. The smoke scripts run the built package with its one production dependency, the engine,
+  # which keeps old Node lines free of the dev toolchain.
   runtime-build:
     runs-on: ubuntu-latest
     steps:
@@ -359,9 +360,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
+
+      # The built package imports its one production dependency, the engine.
+      - run: pnpm install --frozen-lockfile --prod --filter @telixon/core --ignore-scripts
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -376,6 +382,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      # The built package imports its one production dependency, the engine.
+      - run: pnpm install --frozen-lockfile --prod --filter @telixon/core --ignore-scripts
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -392,7 +403,7 @@ jobs:
 
       - run: bun scripts/runtime-smoke.mjs
 
-  # The browser entry in headless Chromium and the edge entry under workerd.
+  # The built package in headless Chromium and under workerd.
   runtime-web:
     needs: runtime-build
     runs-on: ubuntu-latest

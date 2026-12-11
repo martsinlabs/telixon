@@ -1,7 +1,8 @@
-import { formatNumber, getFormatIndex, MASK_VARIANT } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
+import { formatNumber, INPUT_MASK_VARIANT } from '@telixon/engine';
 import { buildFormattingContext } from '../../number-resolver/utils/build-formatting-context';
 import { pickFormatMask } from '../../number-resolver/utils/format-masks';
+import { resolveSatisfiedFormatMask } from '../../number-resolver/utils/resolve-satisfied-format-mask';
 import { selectInternationalFormatIndex } from '../../number-resolver/utils/select-international-format';
 import { ResolvedPhoneNumber } from '../models';
 import { appendExtensionSuffix } from './format-extension-suffix';
@@ -9,28 +10,25 @@ import { isPossible } from './is-possible';
 
 // INTERNATIONAL format without the extension suffix; formatRfc3966 builds its URI from this base.
 export function formatInternationalBase(resolved: ResolvedPhoneNumber): string | null {
-  const { nationalDigits, callingCode } = resolved;
-  if (!isPossible(resolved)) return null;
+  const { nationalDigits, callingCode, callingCodeIndex } = resolved;
+  if (!isPossible(resolved) || callingCodeIndex === -1) return null;
 
-  const resourceProvider = getResourceProvider();
-  const callingCodeIndex: number | undefined = resourceProvider.callingCodeIndexByCode[Number(callingCode)];
-  if (callingCodeIndex === undefined) return null;
-
-  const formatPosition: number = selectInternationalFormatIndex(callingCodeIndex, nationalDigits, false);
+  const registry = getRegistry();
+  const satisfiedFormatMask: number = resolveSatisfiedFormatMask(registry.segmentOf(callingCodeIndex), resolved);
+  const formatPosition: number = selectInternationalFormatIndex(
+    callingCodeIndex,
+    satisfiedFormatMask,
+    nationalDigits.length,
+    false,
+  );
   const mask: string | undefined =
     formatPosition >= 0
-      ? pickFormatMask(
-          getFormatIndex(resourceProvider.engine, callingCodeIndex, formatPosition),
-          MASK_VARIANT.INTERNATIONAL,
-          nationalDigits.length,
-        )
+      ? pickFormatMask(callingCodeIndex, formatPosition, INPUT_MASK_VARIANT.INTERNATIONAL, nationalDigits.length)
       : undefined;
 
   if (mask === undefined) return `+${callingCode} ${nationalDigits}`;
 
-  const formatted: string = formatNumber(
-    buildFormattingContext(mask, nationalDigits, resourceProvider.placeholders),
-  ).formatted;
+  const formatted: string = formatNumber(buildFormattingContext(mask, nationalDigits, registry.placeholders)).formatted;
   return `+${callingCode} ${formatted}`;
 }
 

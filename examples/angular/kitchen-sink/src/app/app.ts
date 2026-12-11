@@ -3,7 +3,8 @@ import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { FormField, form, required } from '@angular/forms/signals';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { TelixonPhoneField, TelixonPhoneInput, TelixonRegionPicker, type ValidationError } from '@telixon/angular';
+import { TelixonPhoneField, TelixonPhoneInput, TelixonRegionPicker } from '@telixon/angular';
+import type { ValidationError } from '@telixon/core';
 
 // Every mode of the field and the picker on one page, which the SSR build prerenders and the e2e suite drives.
 @Component({

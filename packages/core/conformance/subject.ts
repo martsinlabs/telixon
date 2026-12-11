@@ -7,6 +7,8 @@ import {
   PhoneNumber,
   RegionCode,
 } from '@telixon/core';
+import { getRegistry } from '@telixon/core/registry';
+import { getCallingCodeDigits, getRegionCallingCodeIndex } from '@telixon/engine';
 import { MethodResults } from '../oracle';
 
 function toMethodResults(phoneNumber: PhoneNumber): MethodResults {
@@ -31,6 +33,17 @@ export function evaluateWithTelixon(input: string, defaultRegion?: RegionCode): 
   const phoneNumber: PhoneNumber =
     defaultRegion === undefined ? parsePhoneNumber(input) : parsePhoneNumber(input, { defaultRegion });
   return toMethodResults(phoneNumber);
+}
+
+// The calling codes the registry files under no region, in registry order: Telixon's side of Google's global network calling codes.
+export function telixonNonGeographicalCallingCodes(): string[] {
+  const { metadata, regionIds } = getRegistry();
+  const callingCodes: string[] = [];
+  regionIds.forEach((region, regionIndex) => {
+    if (region === null)
+      callingCodes.push(getCallingCodeDigits(metadata, getRegionCallingCodeIndex(metadata, regionIndex)));
+  });
+  return callingCodes;
 }
 
 // Telixon's live value after each input character, typed through the international controller (the real insert path), to compare against Google's formatter.

@@ -1,70 +1,57 @@
+import { getRegistry } from '@telixon/core/registry';
+import { requireRegion } from '@telixon/core/utils/require-region';
 import {
-  getFormatCount,
-  getFormatIndex,
-  getFormatIntlTemplate,
-  getRegionTypeCount,
+  findRegionIndex,
+  findRegionTypePosition,
+  Formats,
+  getRegionCallingCodeIndex,
   getRegionTypeExample,
-  getRegionTypeId,
+  hasInternationalFormats,
   NumberType,
   RegionCode,
   selectCompleteFormat,
-} from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { getCallingCodeIndexByRegionIndex } from '@telixon/core/utils/get-calling-code-index-by-region-index';
-import { resolveMetadataTypes } from '../number-resolver/utils/resolve-metadata-types';
+  SelectedFormat,
+  walkSegmentSatisfiedFormats,
+} from '@telixon/engine';
+import { resolveTypeIds } from '../number-resolver/utils/resolve-type-ids';
 import { buildExamplePlaceholders, Placeholders } from './build-example-placeholders';
 
 export type { Placeholders };
 
-// True when any of the calling code's formats can render internationally ('NA' marks an explicit absence).
-function hasInternationalFormat(callingCodeIndex: number): boolean {
-  const tables = getResourceProvider().engine;
-  const formatCount: number = getFormatCount(tables, callingCodeIndex);
-  for (let formatPosition = 0; formatPosition < formatCount; formatPosition++) {
-    const formatIndex: number = getFormatIndex(tables, callingCodeIndex, formatPosition);
-    if (getFormatIntlTemplate(tables, formatIndex) !== 'NA') return true;
-  }
-  return false;
-}
-
-/** Example placeholder variants for `(region, type)`, or `null` when none exists. */
+/** Example placeholder variants for `(region, type)`, or `null` when none exists. Throws {@link CallingCodeNotInstalledError} when `region` is not installed. */
 export function getPlaceholders(region: RegionCode, type: NumberType): Placeholders | null {
-  const resourceProvider = getResourceProvider();
-  const tables = resourceProvider.engine;
+  const registry = getRegistry();
+  const { metadata } = registry;
 
-  const regionIndex: number | undefined = resourceProvider.regionKeyToIndex[region];
-  if (regionIndex === undefined) return null;
+  const regionIndex: number = findRegionIndex(metadata, region);
+  if (regionIndex === -1) return null;
 
-  const callingCodeIndex: number = getCallingCodeIndexByRegionIndex(regionIndex);
-  if (callingCodeIndex === -1) return null;
+  const callingCodeIndex: number = getRegionCallingCodeIndex(metadata, regionIndex);
+  requireRegion(regionIndex);
+  const formats: Formats = registry.formatsOf(callingCodeIndex);
 
-  for (const metadataType of resolveMetadataTypes(type)) {
-    const typeId: number = resourceProvider.numberTypeNames.indexOf(metadataType);
-    if (typeId < 0) continue;
+  for (const typeId of resolveTypeIds(type)) {
+    const typePosition: number = findRegionTypePosition(metadata, regionIndex, typeId);
+    if (typePosition === -1) continue;
+    const exampleNsn: string | undefined = getRegionTypeExample(metadata, regionIndex, typePosition);
+    if (exampleNsn === undefined) continue;
 
-    const typeCount: number = getRegionTypeCount(tables, regionIndex);
-    for (let typePosition = 0; typePosition < typeCount; typePosition++) {
-      if (getRegionTypeId(tables, regionIndex, typePosition) !== typeId) continue;
-      const exampleNsn: string | undefined = getRegionTypeExample(tables, regionIndex, typePosition);
-      if (exampleNsn === undefined) continue;
+    const selected: SelectedFormat = selectCompleteFormat(
+      formats,
+      walkSegmentSatisfiedFormats(registry.segmentOf(callingCodeIndex), exampleNsn),
+      exampleNsn.length,
+    );
+    // 'NA' as every international template marks a calling code written the same way everywhere.
+    const internationalPosition: number = hasInternationalFormats(formats) ? selected.international : selected.national;
 
-      const selected = selectCompleteFormat(resourceProvider.engine, callingCodeIndex, exampleNsn);
-      const nationalFormatIndex: number =
-        selected.national === -1 ? -1 : getFormatIndex(tables, callingCodeIndex, selected.national);
-      const internationalPosition: number = hasInternationalFormat(callingCodeIndex)
-        ? selected.international
-        : selected.national;
-      const internationalFormatIndex: number =
-        internationalPosition === -1 ? -1 : getFormatIndex(tables, callingCodeIndex, internationalPosition);
-
-      const placeholders: Placeholders | null = buildExamplePlaceholders(
-        exampleNsn,
-        regionIndex,
-        nationalFormatIndex,
-        internationalFormatIndex,
-      );
-      if (placeholders) return placeholders;
-    }
+    const placeholders: Placeholders | null = buildExamplePlaceholders(
+      exampleNsn,
+      regionIndex,
+      callingCodeIndex,
+      selected.national,
+      internationalPosition,
+    );
+    if (placeholders) return placeholders;
   }
 
   return null;

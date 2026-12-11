@@ -1,4 +1,4 @@
-import { RegionCode } from '@telixon/core/engine';
+import { RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { createNationalInputController } from '..';
 import { InputState } from '../../models';

@@ -1,4 +1,5 @@
-import { ensureEngineReady, isEngineReady } from '@telixon/core';
+import { isRegionInstalled } from '@telixon/core';
+import { loadAndInstallAllRegions } from '@telixon/core/all-lazy';
 import { createFreezeMonitor } from '../shared/freeze-monitor';
 import { mustGet } from '../shared/must-get';
 import { renderNav } from '../shared/nav';
@@ -13,9 +14,9 @@ const runButton = mustGet('#run', HTMLButtonElement);
 runButton.addEventListener('click', () => {
   runButton.disabled = true;
   void monitor
-    .measureAsync(() => ensureEngineReady())
+    .measureAsync(() => loadAndInstallAllRegions())
     .then((report) => {
       renderReport(report);
-      runButton.textContent = isEngineReady() ? 'Engine ready' : 'Initialization failed';
+      runButton.textContent = isRegionInstalled('US') ? 'Regions installed' : 'Install failed';
     });
 });

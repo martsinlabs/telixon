@@ -1,4 +1,7 @@
-import { REGION_CODES as ENGINE_REGION_CODES } from './engine';
+import { RegionCode } from '@telixon/engine';
+import { REGION_CODE_BY_INDEX } from './registry/region-code-by-index';
 
-// The exported constant is process-wide; freezing keeps a consumer mutation from poisoning it.
-export const REGION_CODES = Object.freeze(ENGINE_REGION_CODES);
+// The engine's two-letter codes in engine order, frozen, without the rows Google names 001. The open list type lets a region added to the engine change no consumer type.
+export const REGION_CODES: readonly RegionCode[] = Object.freeze(
+  REGION_CODE_BY_INDEX.filter((code): code is RegionCode => code !== null),
+);

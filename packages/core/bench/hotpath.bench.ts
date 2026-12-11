@@ -1,10 +1,7 @@
 import { afterAll, bench, describe } from 'vitest';
-import { clearGlobalCaches } from '../src/modules/number-resolver/__internal__/clear-global-caches';
-import { ADAPTERS, type PhoneLibraryAdapter, telixonReady } from './competitors';
+import { ADAPTERS, type PhoneLibraryAdapter } from './competitors';
 import { consume, flushSink } from './consume';
 import { CORPUS } from './corpus';
-
-await telixonReady;
 
 afterAll(flushSink);
 
@@ -27,10 +24,6 @@ function call(adapter: PhoneLibraryAdapter, method: QueryMethod, parsed: unknown
   consume((adapter[method] as (value: unknown) => unknown)(parsed));
 }
 
-function clearTelixonGlobalCachesIfTelixon(adapter: PhoneLibraryAdapter): void {
-  if (adapter.name === 'telixon') clearGlobalCaches();
-}
-
 // ── Parse ────────────────────────────────────────────────
 
 // The tightest loop in the suite needs a long warmup to reach steady JIT state; default-length
@@ -48,22 +41,6 @@ describe('parsePhoneNumber (corpus pass)', () => {
     );
   }
 });
-
-// ── Strict cold ──────────────────────────────────────────
-
-for (const method of QUERY_METHODS) {
-  describe(`parse + ${method} (strict cold)`, () => {
-    for (const adapter of ADAPTERS) {
-      bench(adapter.name, () => {
-        clearTelixonGlobalCachesIfTelixon(adapter);
-        for (const entry of CORPUS) {
-          const parsed = adapter.parse(entry.e164, entry.region);
-          call(adapter, method, parsed);
-        }
-      });
-    }
-  });
-}
 
 // ── Cold ─────────────────────────────────────────────────
 

@@ -1,5 +1,5 @@
 ---
-// Icon-only theme toggle, identical to the landing nav control: sun in dark, moon in light.
+// Icon-only theme toggle, identical to the landing nav control, showing the sun in dark and the moon in light.
 ---
 
 <button class="theme-toggle" type="button" aria-label="Toggle color theme">
@@ -15,7 +15,7 @@
 
 <script>
   // Flip the theme and persist under Starlight's key. Starlight renders this control in the
-  // header and in the mobile menu footer, so wire every instance.
+  // header and in the mobile menu footer. Every instance gets wired.
   document.querySelectorAll('.theme-toggle').forEach((button) => {
     button.addEventListener('click', () => {
       const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -23,7 +23,7 @@
       try {
         localStorage.setItem('starlight-theme', next);
       } catch {
-        // Storage unavailable; the flip still applies for this page view.
+        // Storage unavailable. The flip still applies for this page view.
       }
     });
   });

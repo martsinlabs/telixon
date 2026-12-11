@@ -1,4 +1,5 @@
-import { REGION_CODES, type RegionCode } from '@telixon/core/engine';
+import { REGION_CODES } from '@telixon/core/region-codes';
+import { type RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { getCallingCodeForRegion } from '../get-calling-code-for-region';
 

@@ -1,4 +1,4 @@
-import { RegionCode } from '@telixon/core/engine';
+import { RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { InputStateHistory } from '../input-state-history';
 import { InputControllerState } from '../models';
@@ -7,9 +7,13 @@ function makeState(value: string, region: RegionCode | null = null, selectionSta
   return {
     value,
     region,
+    pendingCallingCode: null,
     selectionStart,
     selectionEnd: selectionStart,
     snapshot: {
+      segment: null,
+      callingCodeIndex: -1,
+      pendingCallingCodeIndex: -1,
       endState: 0,
       callingCodeDigits: '',
       nationalDigits: '',
@@ -23,8 +27,23 @@ function makeState(value: string, region: RegionCode | null = null, selectionSta
     formatIndex: null,
     nationalPrefixPresent: false,
     plusErased: false,
+    pendingText: null,
   };
 }
+
+describe('InputStateHistory.updateCurrentSelection', () => {
+  it('keeps the stored state when the selection is the one already stored', () => {
+    const history = new InputStateHistory(makeState('12', 'US', 2));
+    const current = history.current;
+
+    history.updateCurrentSelection(2, 2);
+    expect(history.current).toBe(current);
+
+    history.updateCurrentSelection(1, 1);
+    expect(history.current).not.toBe(current);
+    expect(history.current.selectionStart).toBe(1);
+  });
+});
 
 describe('InputStateHistory.push: de-duplication', () => {
   it('replaces the current entry in place when value and region are unchanged', () => {

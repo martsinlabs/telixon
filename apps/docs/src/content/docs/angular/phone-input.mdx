@@ -1,12 +1,12 @@
 ---
 title: TelixonPhoneInput
-description: The directive that formats a phone number in the input and hands the form control its E.164 value.
+description: The directive formatting a phone number in the input and handing the form control its E.164 value.
 ---
 
-A directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. It is
-the form control's value accessor and validator. Once the engine has loaded, it attaches a
-[`PhoneInput`](/web-sdk/phone-input/) to the element, which makes the field live. Until then, and on
-the server throughout, the element is a plain input.
+The directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. It is
+the form control's value accessor and validator. After the first render in the browser, it attaches
+a [`PhoneInput`](/web-sdk/phone-input/) to the element, which makes the field live. On the server
+the element is a plain input.
 
 ```angular-html
 <input #phone="telixonPhoneInput" [telixonPhoneInput]="options" [formControl]="control" />
@@ -14,40 +14,40 @@ the server throughout, the element is a plain input.
 
 ## Options
 
-`[telixonPhoneInput]` takes a `TelixonPhoneInputOptions`. That type is the
-[`PhoneInputOptions`](/web-sdk/phone-input/#phoneinputoptions) of `createPhoneInput` without
-`input` and `initialValue`. A bare `telixonPhoneInput` attribute means `{ mode: 'international' }`.
+`[telixonPhoneInput]` takes a `TelixonPhoneInputOptions`, the
+[`PhoneInputOptions`](/web-sdk/phone-input/#phoneinputoptions) of `createPhoneInput` without `input`
+and `initialValue`. The bare `telixonPhoneInput` attribute means `{ mode: 'international' }`.
 
 When the options change, new `regionFilter` and `numberTypeFilter` values go to the existing widget.
-Any other change replaces the widget. A valid number moves into the new widget, which shows it in
-its own format. Any other text stays in the input, where the new widget reads it. A field that holds only a calling code
-starts over. A new `defaultRegion` then seeds its own calling code.
+Any other change replaces the widget. Valid numbers move into the new widget, which shows them in
+its own format, while any other text stays in the input, where the new widget reads it. Fields
+holding only a calling code start over, where a new `defaultRegion` seeds its own calling code.
 
 ## Form value
 
 The control holds the number in E.164 while the number is valid and `null` at any other time. The
 control turns dirty on the first edit, the way any input does.
 
-A value written by the form shows in the input the way the field formats numbers. With the calling
+Values written by the form show in the input the way the field formats numbers. With the calling
 code outside the input, `+442071838750` shows as `20 7183 8750`, with the United Kingdom as the
-region. In a national field the same value shows as `020 7183 8750`. With the calling code inside
-the input it shows as `44 20 7183 8750`. A write leaves the control pristine. A value written before
-the field is live shows unformatted until then.
+region. The national field shows the same value as `020 7183 8750`. With the calling code inside
+the input it shows as `44 20 7183 8750`. Writes leave the control pristine. Values written before
+the field is live show unformatted until then.
 
 ## Validation
 
-An invalid number reports its [`ValidationError`](/core/reference/validation-error/) under
+Invalid numbers report their [`ValidationError`](/core/reference/validation-error/) under
 `telixonPhone`:
 
 ```ts
 control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
 ```
 
-A field with no digits after the calling code reports no error. Emptiness is left to
-`Validators.required`. The seeded calling code of an untouched field counts as no digits. A
-number that is valid without its trunk prefix, such as `2071838750` in a national United Kingdom
-field, reports no error either. The widget's own state still carries the `NATIONAL_PREFIX_MISSING`
-hint for it.
+Fields with no digits after the calling code report no error, leaving emptiness to
+`Validators.required`. The seeded calling code of an untouched field counts as no digits. Numbers
+valid without their national prefix, such as `2071838750` in a national United Kingdom field, report
+no error either, while the widget's own state still carries the `NATIONAL_PREFIX_MISSING` hint for
+them.
 
 The validator runs again whenever the fault changes while the value stays `null`. `control.errors`
 therefore moves from `TOO_SHORT` to `TOO_LONG` as the user keeps typing.
@@ -55,14 +55,14 @@ therefore moves from `TOO_SHORT` to `TOO_LONG` as the user keeps typing.
 ## The input element
 
 `type="tel"` shows the phone keypad on iOS and Android. `autocomplete="tel"` lets the browser fill
-the number from the user's profile. An autofilled value replaces the field's text and is read
+the number from the user's profile, where the autofilled value replaces the field's text and is read
 against the field's region. Keep the input's font size at 16 px or larger, because iOS Safari zooms
 into a smaller field on focus. `enterkeyhint="done"` labels the keyboard's action key on the last
-field of a form. Leave `maxlength` off. Chrome autofills the national number without its country
-code when the whole number does not fit.
+field of a form. Leave `maxlength` off, since Chrome autofills the national number without its
+calling code when the whole number does not fit.
 
 The input keeps its native textbox role and the label you give it. Formatting makes no announcement
-of its own. A screen reader reads the current value when the field takes focus.
+of its own, while a screen reader reads the current value when the field takes focus.
 
 ## Members
 
@@ -80,8 +80,8 @@ The options the field runs with.
 readonly phone: Signal<PhoneInput | null>;
 ```
 
-The web-sdk widget behind the field, `null` until the field is live. The signal changes when
-new options replace the widget. A picker linked through `[for]` follows that change.
+The web-sdk widget behind the field, `null` until the field is live. The signal changes when new
+options replace the widget, which a picker linked through `[for]` follows.
 
 ### state
 
@@ -121,8 +121,8 @@ Moves focus into the field.
 The type of the picker's `for` input. `TelixonPhoneInput` and
 [`TelixonPhoneField`](/angular/phone-field/) both fit it.
 
-## The engine
+## Regions
 
-The directive calls [`ensureEngineReady`](/core/load-the-engine/) after the first render. A failed
-load reports to `ErrorHandler`. [`provideTelixon`](/angular/provide-telixon/) starts the same load
-at the application's first render, ahead of any field that appears later.
+The field needs the calling code of its number installed, which
+[`provideTelixon`](/angular/provide-telixon/) does when the application starts. Until then the field
+keeps the digits as typed, with the value and the error `null`.

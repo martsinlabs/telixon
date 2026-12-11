@@ -19,9 +19,11 @@ export { getPlaceholders, isNationalPrefixOptional } from './modules/placeholder
 export type { Placeholders } from './modules/placeholders';
 export { regionSupportsNumberTypes } from './modules/region-number-types';
 
-export { EngineNotReadyError } from './errors';
-export { isEngineReady } from './resource-provider';
+export { CallingCodeNotInstalledError } from './errors';
+export { isCallingCodeInstalled, whenCallingCodeInstalled } from './modules/calling-codes';
+export { installRegions, isRegionInstalled, whenRegionInstalled } from './modules/regions';
+export type { PackedRegion } from './modules/regions';
 
-export type { NumberType, RegionCode } from './engine';
+export type { NumberType, RegionCode } from '@telixon/engine';
 export { NUMBER_TYPES } from './number-types';
 export { REGION_CODES } from './region-codes';

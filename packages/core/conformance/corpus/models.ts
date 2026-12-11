@@ -11,6 +11,11 @@ export type CorpusCaseKind =
   | 'international-display'
   | 'national-display'
   | 'rfc3966-uri'
+  | 'rfc3966-isub'
+  | 'rfc3966-phone-context'
+  | 'rfc3966-phone-context-extension'
+  | 'rfc3966-domain-context'
+  | 'alpha-vanity'
   | 'extension-explicit-label'
   | 'extension-ambiguous-label'
   | 'extension-rfc3966'
@@ -19,7 +24,10 @@ export type CorpusCaseKind =
   | 'truncated'
   | 'extended'
   | 'first-national-digit-mutated'
-  | 'unassigned-calling-code';
+  | 'unassigned-calling-code'
+  | 'national-without-region'
+  | 'trailing-letters'
+  | 'rfc3966-empty-context';
 
 // One conformance case: an exact input string both sides parse under identical conditions.
 export interface CorpusCase {
@@ -29,10 +37,8 @@ export interface CorpusCase {
   readonly input: string;
   // Region both sides parse with, for inputs written in national form.
   readonly defaultRegion?: RegionCode;
-  // Region the case derives from; 'ZZ' when the case is not tied to one. Display-only provenance.
-  readonly regionCode: string;
-  // The Google example the case was derived from; null for standalone cases.
-  readonly sourceE164: string | null;
+  // The Google example the case derives from, which names the region or the non-geographical calling code the case belongs to; null for a standalone case.
+  readonly source: CorpusEntry | null;
 }
 
 // An example together with Google's rendering of it: the shared base every derivation starts from.

@@ -1,52 +1,49 @@
+import { BinaryFilter, NumberTypeFilter } from '@telixon/core/models';
+import { getRegistry } from '@telixon/core/registry';
 import {
-  ENGINE_DEAD,
-  Engine,
-  STATE_FLAG_TERMINAL_PREFIX,
-  findScopeEntry,
-  forEachExactRegion,
-  forEachLength,
-  forEachScopeRegion,
-  getExactTypeMask,
+  findCandidate,
+  forEachCandidate,
+  forEachSegmentExactRegion,
+  getCandidateFixedDigitsEndTypeMask,
+  getCandidateReachableTypeMaskFrom,
+  getCandidateTypeProfile,
   getMaxLength,
-  getReachableLengthMask,
-  getReachableTypeMaskAtLength,
-  getRegionTypeCount,
-  getRegionTypeId,
-  getScopeTerminalTypeMask,
-  getScopeTypeProfile,
-  getStateFlags,
-  getTypeProfileReachableLengthMask,
-  hasExactMatch,
-  stepDigit,
-} from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+  getRegionGeneralDescTypePosition,
+  getRegionTypePositionMask,
+  getSegmentExactTypeMask,
+  getSegmentExactTypeMaskFrom,
+  getTypeProfileLengthMask,
+  hasSegmentExactMatch,
+  isFixedDigitsEnd,
+  Metadata,
+  Segment,
+  SEGMENT_DEAD,
+  stepSegment,
+} from '@telixon/engine';
 import { NumberResolverSnapshot, NumberTypeProfileRef } from './models';
+import { isGeneralDescProfile } from './utils/is-general-desc-profile';
 import { stateMatchesFilters } from './utils/state-matches-filters';
 
-// Resolution context for one snapshot: scope describes the live branch below the end state, the exact layer terminals at/above; candidacy unions both (R4).
+// Resolution context for one snapshot: the candidates describe the live branch below the end state, the exact layer terminals at/above; candidacy unions both (R4).
 interface ResolveContext {
-  readonly engine: Engine;
+  readonly metadata: Metadata;
+  // The calling code's segment; the national digits walk it from the root.
+  readonly segment: Segment;
   readonly length: number;
   readonly endState: number;
-  // Totals achievable from the typed digits.
-  readonly reachableTotals: number;
   readonly hasTerminals: boolean;
-  readonly callingCodeState: number;
   readonly nationalDigits: string;
   readonly regionFilter: BinaryFilter | null;
-  readonly numberTypeFilter: BinaryFilter | null;
+  readonly numberTypeFilter: NumberTypeFilter | null;
 }
 
-function makeContext(snapshot: NumberResolverSnapshot): ResolveContext {
-  const { engine } = getResourceProvider();
+function makeContext(snapshot: NumberResolverSnapshot, segment: Segment): ResolveContext {
   return {
-    engine,
+    metadata: getRegistry().metadata,
+    segment,
     length: snapshot.nationalDigits.length,
     endState: snapshot.endState,
-    reachableTotals: getReachableLengthMask(engine, snapshot.endState),
-    hasTerminals: hasExactMatch(engine, snapshot.endState),
-    callingCodeState: snapshot.callingCodeState,
+    hasTerminals: hasSegmentExactMatch(segment, snapshot.endState),
     nationalDigits: snapshot.nationalDigits,
     regionFilter: snapshot.regionFilter,
     numberTypeFilter: snapshot.numberTypeFilter,
@@ -57,88 +54,87 @@ function isRegionExcluded(context: ResolveContext, regionIndex: number): boolean
   return context.regionFilter !== null && context.regionFilter[regionIndex] === 0;
 }
 
-function isTypeExcluded(context: ResolveContext, regionIndex: number, typePosition: number): boolean {
-  if (context.numberTypeFilter === null) return false;
-  const typeId: number = getRegionTypeId(context.engine, regionIndex, typePosition);
-  return context.numberTypeFilter[typeId] === 0;
+// Concrete type positions in play for the region: the filter's when one is set, every position below the general description otherwise.
+function concreteTypePositionMask(context: ResolveContext, regionIndex: number): number {
+  if (context.numberTypeFilter !== null) {
+    return getRegionTypePositionMask(context.metadata, regionIndex, context.numberTypeFilter);
+  }
+  return ~(1 << getRegionGeneralDescTypePosition(context.metadata, regionIndex));
+}
+
+// Positions a profile may resolve to: the concrete ones in play plus the general description, which stays as the structural fallback under any filter.
+function profileTypePositionMask(context: ResolveContext, regionIndex: number): number {
+  return (
+    concreteTypePositionMask(context, regionIndex) |
+    (1 << getRegionGeneralDescTypePosition(context.metadata, regionIndex))
+  );
 }
 
 function isConcrete(context: ResolveContext, profile: NumberTypeProfileRef): boolean {
-  return profile.numberTypeIndex !== getRegionTypeCount(context.engine, profile.regionIndex) - 1;
+  return !isGeneralDescProfile(context.metadata, profile);
 }
 
-// Deepest walk state whose scope lists the region (re-walks the short truncated prefix for regions absent at the end state).
-function findScopeEntryAlongWalk(context: ResolveContext, regionIndex: number): number {
-  if (context.callingCodeState === -1) return -1;
-
-  let entry: number = findScopeEntry(context.engine, context.callingCodeState, regionIndex);
-  let state: number = context.callingCodeState;
+// Deepest walk state whose candidates list the region. The engine carries a candidate only while a concrete type of the region still accepts the digits. A region matched by its general description alone has none at the end state. Its general-description profile is read from the last state listing it.
+function findCandidateAlongWalk(context: ResolveContext, regionIndex: number): number {
+  const { segment } = context;
+  let entry: number = findCandidate(segment, 0, regionIndex);
+  let state: number = 0;
   const digits: string = context.nationalDigits;
   for (let i = 0; i < digits.length; i++) {
-    state = stepDigit(context.engine, state, digits.charCodeAt(i) - 48);
-    if (state === ENGINE_DEAD) break;
-    const candidate: number = findScopeEntry(context.engine, state, regionIndex);
+    state = stepSegment(segment, state, digits.charCodeAt(i) - 48);
+    if (state === SEGMENT_DEAD) break;
+    const candidate: number = findCandidate(segment, state, regionIndex);
     if (candidate !== -1) entry = candidate;
   }
   return entry;
 }
 
-// First allowed type of the candidate mask as a profile ref (CTZ priority order); profile id from the scope entry or the walk.
+// First admitted type of the mask as a profile ref (lowest type position first, the priority Google resolves in). The profile id comes from the candidate at the end state, or from the walk when the region has none there.
 function profileFromMask(
   context: ResolveContext,
-  scopeEntryIndex: number,
+  candidate: number,
   regionIndex: number,
   candidateMask: number,
 ): NumberTypeProfileRef | null {
   if (candidateMask === 0) return null;
 
-  const entry: number = scopeEntryIndex !== -1 ? scopeEntryIndex : findScopeEntryAlongWalk(context, regionIndex);
+  const entry: number = candidate !== -1 ? candidate : findCandidateAlongWalk(context, regionIndex);
   if (entry === -1) return null;
 
-  let mask: number = candidateMask;
-  while (mask !== 0) {
-    const typePosition: number = 31 - Math.clz32(mask & -mask);
-    mask &= mask - 1;
+  const mask: number = candidateMask & profileTypePositionMask(context, regionIndex);
+  if (mask === 0) return null;
 
-    if (isTypeExcluded(context, regionIndex, typePosition)) continue;
-
-    return {
-      regionIndex,
-      numberTypeIndex: typePosition,
-      numberTypeProfileId: getScopeTypeProfile(context.engine, entry, typePosition),
-    };
-  }
-
-  return null;
+  const typePosition: number = 31 - Math.clz32(mask & -mask);
+  return {
+    regionIndex,
+    numberTypeIndex: typePosition,
+    numberTypeProfileId: getCandidateTypeProfile(context.segment, entry, typePosition),
+  };
 }
 
-// Partial candidacy at the end state (R4): scope candidacy below unioned with exact acceptance above, over achievable totals >= minTotal.
+// Partial candidacy at the end state (R4): candidate types below unioned with exact acceptance above, over every total >= minTotal.
 function futureCandidateMask(
   context: ResolveContext,
-  scopeEntryIndex: number,
+  candidate: number,
   regionIndex: number,
   minTotal: number,
 ): number {
-  const totals: number = context.reachableTotals & ~((1 << minTotal) - 1);
-  let union = 0;
-  forEachLength(totals, (total: number) => {
-    if (scopeEntryIndex !== -1) union |= getReachableTypeMaskAtLength(context.engine, scopeEntryIndex, total);
-    union |= getExactTypeMask(context.engine, context.endState, regionIndex, total);
-  });
-  return union;
+  const exact: number = getSegmentExactTypeMaskFrom(context.segment, context.endState, regionIndex, minTotal);
+  if (candidate === -1) return exact;
+  return exact | getCandidateReachableTypeMaskFrom(context.segment, candidate, minTotal);
 }
 
 // Exact probe: types whose pattern accepts the entire typed number (exact layer, accumulated).
 function exactProfileAt(context: ResolveContext, regionIndex: number): NumberTypeProfileRef | null {
-  const exactMask: number = getExactTypeMask(context.engine, context.endState, regionIndex, context.length);
+  const exactMask: number = getSegmentExactTypeMask(context.segment, context.endState, regionIndex, context.length);
   if (exactMask === 0) return null;
-  const entry: number = findScopeEntry(context.engine, context.endState, regionIndex);
+  const entry: number = findCandidate(context.segment, context.endState, regionIndex);
   return profileFromMask(context, entry, regionIndex, exactMask);
 }
 
 // Partial probe: types that can still grow to an achievable total from here.
 function partialProfileAt(context: ResolveContext, regionIndex: number): NumberTypeProfileRef | null {
-  const entry: number = findScopeEntry(context.engine, context.endState, regionIndex);
+  const entry: number = findCandidate(context.segment, context.endState, regionIndex);
   return profileFromMask(context, entry, regionIndex, futureCandidateMask(context, entry, regionIndex, context.length));
 }
 
@@ -151,10 +147,10 @@ function resolveAnyExact(context: ResolveContext, preferredRegionIndex: number):
   let generalPreferred: NumberTypeProfileRef | null = null;
   let generalFallback: NumberTypeProfileRef | null = null;
 
-  forEachExactRegion(context.engine, context.endState, context.length, (regionIndex, exactTypeMask) => {
+  forEachSegmentExactRegion(context.segment, context.endState, context.length, (regionIndex, exactTypeMask) => {
     if (isRegionExcluded(context, regionIndex)) return;
 
-    const entry: number = findScopeEntry(context.engine, context.endState, regionIndex);
+    const entry: number = findCandidate(context.segment, context.endState, regionIndex);
     const profile = profileFromMask(context, entry, regionIndex, exactTypeMask);
     if (!profile) return;
 
@@ -194,14 +190,14 @@ function resolveFallbackPartials(context: ResolveContext, preferredRegionIndex: 
   let concrete: NumberTypeProfileRef | null = null;
   let general: NumberTypeProfileRef | null = null;
 
-  forEachScopeRegion(context.engine, context.endState, (scopeEntryIndex, regionIndex) => {
+  forEachCandidate(context.segment, context.endState, (candidate, regionIndex) => {
     if (isRegionExcluded(context, regionIndex) || regionIndex === preferredRegionIndex) return;
 
     const profile = profileFromMask(
       context,
-      scopeEntryIndex,
+      candidate,
       regionIndex,
-      futureCandidateMask(context, scopeEntryIndex, regionIndex, context.length),
+      futureCandidateMask(context, candidate, regionIndex, context.length),
     );
     if (!profile) return;
 
@@ -239,7 +235,11 @@ export function resolveProfile(
   snapshot: NumberResolverSnapshot,
   preferredRegionIndex: number,
 ): NumberTypeProfileRef | null {
-  const context: ResolveContext = makeContext(snapshot);
+  // Region and type data live in the calling code's segment; a walk still spelling the calling code resolves nothing.
+  const segment: Segment | null = snapshot.segment;
+  if (segment === null) return null;
+
+  const context: ResolveContext = makeContext(snapshot, segment);
 
   if (snapshot.strict && preferredRegionIndex !== -1) {
     return resolveStrictPreferred(context, preferredRegionIndex);
@@ -284,21 +284,21 @@ function uniqueConcreteTerminalRegionAt(context: ResolveContext, state: number, 
   let uniqueRegionIndex = -1;
   let multiple = false;
 
-  forEachScopeRegion(context.engine, state, (scopeEntryIndex, regionIndex) => {
+  forEachCandidate(context.segment, state, (candidate, regionIndex) => {
     if (isRegionExcluded(context, regionIndex)) return;
 
-    const generalDescPosition: number = getRegionTypeCount(context.engine, regionIndex) - 1;
-    let mask: number = getScopeTerminalTypeMask(context.engine, scopeEntryIndex) & ~(1 << generalDescPosition);
+    let mask: number =
+      getCandidateFixedDigitsEndTypeMask(context.segment, candidate) & concreteTypePositionMask(context, regionIndex);
 
     let reachable = false;
     while (mask !== 0 && !reachable) {
       const typePosition: number = 31 - Math.clz32(mask & -mask);
       mask &= mask - 1;
 
-      if (isTypeExcluded(context, regionIndex, typePosition)) continue;
-
-      const profileId: number = getScopeTypeProfile(context.engine, scopeEntryIndex, typePosition);
-      if (totalDigits <= getMaxLength(getTypeProfileReachableLengthMask(context.engine, profileId))) reachable = true;
+      const profileId: number = getCandidateTypeProfile(context.segment, candidate, typePosition);
+      if (totalDigits <= getMaxLength(getTypeProfileLengthMask(context.segment, profileId))) {
+        reachable = true;
+      }
     }
     if (!reachable) return;
 
@@ -318,18 +318,19 @@ function uniqueConcreteTerminalRegionAt(context: ResolveContext, state: number, 
 // The anchor: latest digit position whose state has a single concrete terminal region reaching the full length (keeps the region stable while typing).
 function resolveAnchoredRegionIndex(context: ResolveContext, snapshot: NumberResolverSnapshot): number {
   const totalDigits: number = snapshot.nationalDigits.length;
-  if (totalDigits === 0 || snapshot.callingCodeState === -1) return -1;
+  if (totalDigits === 0) return -1;
 
+  const { segment } = context;
   const filtersActive: boolean = snapshot.regionFilter !== null || snapshot.numberTypeFilter !== null;
 
-  // Only states carrying a terminal can anchor; the flags word filters them during the re-walk.
+  // Only states carrying a terminal can anchor; the re-walk from the segment root collects them.
   const terminalStates: number[] = [];
-  let state: number = snapshot.callingCodeState;
+  let state: number = 0;
   for (let i = 0; i < totalDigits; i++) {
-    state = stepDigit(context.engine, state, snapshot.nationalDigits.charCodeAt(i) - 48);
-    if (state === ENGINE_DEAD) break;
-    if (filtersActive && !stateMatchesFilters(state, snapshot.regionFilter, snapshot.numberTypeFilter)) break;
-    if (getStateFlags(context.engine, state) & STATE_FLAG_TERMINAL_PREFIX) terminalStates.push(state);
+    state = stepSegment(segment, state, snapshot.nationalDigits.charCodeAt(i) - 48);
+    if (state === SEGMENT_DEAD) break;
+    if (filtersActive && !stateMatchesFilters(segment, state, snapshot.regionFilter, snapshot.numberTypeFilter)) break;
+    if (isFixedDigitsEnd(segment, state)) terminalStates.push(state);
   }
 
   for (let position = terminalStates.length - 1; position >= 0; position--) {
@@ -341,5 +342,7 @@ function resolveAnchoredRegionIndex(context: ResolveContext, snapshot: NumberRes
 }
 
 export function resolveLatestConcreteRegionIndex(snapshot: NumberResolverSnapshot): number {
-  return resolveAnchoredRegionIndex(makeContext(snapshot), snapshot);
+  const segment: Segment | null = snapshot.segment;
+  if (segment === null) return -1;
+  return resolveAnchoredRegionIndex(makeContext(snapshot, segment), snapshot);
 }

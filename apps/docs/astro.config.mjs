@@ -2,7 +2,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLlmsTxt from 'starlight-llms-txt';
-import { AVAILABLE_PACKAGES, groupLabel } from './src/package-registry';
+import { PACKAGES, groupLabel } from './src/package-registry';
 
 /** Starlight sidebar items for a registry sidebar. */
 function toItems(sidebar) {
@@ -13,8 +13,12 @@ function toItems(sidebar) {
 
 export default defineConfig({
   site: 'https://telixon.dev',
-  // The playground umbrella points at its only room until further rooms exist.
-  redirects: { '/playground': '/playground/input' },
+  // The playground umbrella points at its only room until further rooms exist. The engine page of core 1.x moved when regions became installable.
+  redirects: {
+    '/playground': '/playground/input',
+    '/core/load-the-engine': '/core/install-regions',
+    '/core/guides/build-a-region-selector': '/core/guides/build-a-region-picker',
+  },
   integrations: [
     starlight({
       title: 'Telixon',
@@ -56,7 +60,7 @@ export default defineConfig({
       ],
       // One group per line of every available package, labeled through the registry; PackageSidebar
       // matches on that label. The pages inside a group come from the registry's sidebar fields.
-      sidebar: AVAILABLE_PACKAGES.flatMap((pkg) => [
+      sidebar: PACKAGES.flatMap((pkg) => [
         { label: groupLabel(pkg, null), items: toItems(pkg.sidebar ?? [pkg.base]) },
         ...(pkg.lines?.archived ?? []).map((line) => ({ label: groupLabel(pkg, line), items: toItems(line.sidebar) })),
       ]),

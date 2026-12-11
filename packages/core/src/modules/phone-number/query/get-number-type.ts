@@ -1,36 +1,26 @@
 import {
-  getVerdict,
-  MetadataNumberType,
+  getSegmentVerdict,
+  getVerdictTypeId,
+  NO_REGION,
+  NUMBER_TYPE_BY_TYPE_ID,
   NumberType,
-  RegionCode,
-  toNumberTypes,
   VERDICT_LENGTH_COUNT,
-  VERDICT_TYPE_FIXED_LINE_OR_MOBILE,
-  VERDICT_TYPE_UNKNOWN,
-  verdictIsDecided,
-  verdictType,
-} from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { resolveRegionCode } from '../../number-resolver/utils/resolve-region-code';
+} from '@telixon/engine';
+import { resolveRegionIndex } from '../../number-resolver/utils/resolve-region-code';
 import { ResolvedPhoneNumber } from '../models';
 import { numberTypeForRegion } from './number-type-for-region';
 
-// Explicit resolution behind the baked verdicts: undecided inputs and filtered queries.
+// Explicit resolution for the queries the baked verdicts do not cover: a region or number-type filter, and strict mode. The matched row is read by index, which keeps a non-geographical calling code in the check.
 function getNumberTypeResolved(resolved: ResolvedPhoneNumber): NumberType {
-  const { callingCodeState, nationalDigits, endState, regionFilter } = resolved;
-
-  const region: RegionCode | null = resolveRegionCode(callingCodeState, endState, nationalDigits, regionFilter);
-  if (!region) return 'UNKNOWN';
-
-  const regionIndex: number | undefined = getResourceProvider().regionKeyToIndex[region];
-  if (regionIndex === undefined) return 'UNKNOWN';
+  const regionIndex: number = resolveRegionIndex(resolved);
+  if (regionIndex === NO_REGION) return 'UNKNOWN';
 
   return numberTypeForRegion(resolved, regionIndex) ?? 'UNKNOWN';
 }
 
 // libphonenumber getNumberType: one baked verdict lookup on the unfiltered path.
 export function getNumberType(resolved: ResolvedPhoneNumber): NumberType {
-  const { nationalDigits, endState, regionFilter, numberTypeFilter, strict, defaultRegionIndex } = resolved;
+  const { segment, nationalDigits, endState, regionFilter, numberTypeFilter, strict, defaultRegionIndex } = resolved;
   const length: number = nationalDigits.length;
 
   if (length >= VERDICT_LENGTH_COUNT) return 'UNKNOWN';
@@ -40,18 +30,9 @@ export function getNumberType(resolved: ResolvedPhoneNumber): NumberType {
     return numberTypeForRegion(resolved, defaultRegionIndex) ?? 'UNKNOWN';
   }
 
-  if (!regionFilter && !numberTypeFilter) {
-    const resourceProvider = getResourceProvider();
-    const verdict: number = getVerdict(resourceProvider.engine, endState, length);
-    if (verdictIsDecided(verdict)) {
-      const publicType: number = verdictType(verdict);
-      if (publicType === VERDICT_TYPE_UNKNOWN) return 'UNKNOWN';
-      if (publicType === VERDICT_TYPE_FIXED_LINE_OR_MOBILE) return 'FIXED_LINE_OR_MOBILE';
-
-      const metadataType: MetadataNumberType = resourceProvider.numberTypeNames[publicType]!;
-      const numberType: NumberType | undefined = toNumberTypes([metadataType])[0];
-      return numberType ?? 'UNKNOWN';
-    }
+  // Verdicts live in the calling code's segment; a walk still spelling the calling code has none. The verdict's type id names the public type, UNKNOWN and FIXED_LINE_OR_MOBILE included.
+  if (regionFilter === null && numberTypeFilter === null && segment !== null) {
+    return NUMBER_TYPE_BY_TYPE_ID[getVerdictTypeId(getSegmentVerdict(segment, endState, length))]!;
   }
 
   return getNumberTypeResolved(resolved);

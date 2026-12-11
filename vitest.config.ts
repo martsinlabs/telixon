@@ -6,6 +6,8 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     setupFiles: ['./packages/core/src/test-setup.ts'],
+    // The bench measures the built package the way a consumer runs it, with dist outside Vite's module runner.
+    server: { deps: { external: [/\/packages\/core\/dist\//] } },
     exclude: [...configDefaults.exclude, '**/conformance/**', '**/e2e/**'],
     // The Angular package compiles through the Angular compiler in a project of its own, while the web
     // components package runs in real browsers through its own config and its own CI job.

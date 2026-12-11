@@ -1,8 +1,8 @@
-import { RegionCode } from '@telixon/core/engine';
+import { RegionCode } from '@telixon/engine';
 
 /** Options for {@link parsePhoneNumber}. */
 export interface ParsePhoneNumberOptions {
-  /** The region to resolve input against when it has no leading `+`. */
+  /** Reads input with no leading `+` as a number of this region. Left out, such input spells no calling code and reports `INVALID_CALLING_CODE`. */
   defaultRegion?: RegionCode;
   /**
    * Restricts validity to `defaultRegion`; `isValid`, `getNumberType`, and `getValidationError`

@@ -15,8 +15,7 @@ const UNASSIGNED_CALLING_CODE_INPUTS = ['+0', '+0123456789', '+999', '+999123456
 const ZERO_CHAR_CODE = 48;
 
 // Replaces the first national digit with its successor mod 10, shifting the leading-digit class while keeping length; null when the E.164 has no national digits.
-function mutateFirstNationalDigit(e164: string, callingCode: string | null): string | null {
-  if (!callingCode) return null;
+function mutateFirstNationalDigit(e164: string, callingCode: string): string | null {
   const callingCodePrefix = `+${callingCode}`;
   if (!e164.startsWith(callingCodePrefix) || e164.length === callingCodePrefix.length) return null;
   const firstNationalDigit = e164.charCodeAt(callingCodePrefix.length) - ZERO_CHAR_CODE;
@@ -24,37 +23,46 @@ function mutateFirstNationalDigit(e164: string, callingCode: string | null): str
   return callingCodePrefix + replacement + e164.slice(callingCodePrefix.length + 1);
 }
 
-// Deterministic corruptions of every example (truncations, extensions, a leading-digit shift, unassigned calling codes); differential, so a still-valid mutation is a case both sides must agree on.
+// Deterministic corruptions of every example (truncations, extensions, a leading-digit shift, the national rendering with no region, unassigned calling codes). The comparison stays differential, where a still-valid mutation is a case both sides must agree on.
 export function deriveMutations(renderedExamples: readonly RenderedExample[]): CorpusCase[] {
   const mutations: CorpusCase[] = [];
 
   for (const { example, rendered } of renderedExamples) {
-    const { regionCode, e164 } = example;
+    const { callingCode, e164 } = example;
 
     for (const depth of TRUNCATION_DEPTHS) {
       const truncated = e164.slice(0, e164.length - depth);
       if (truncated.length < MIN_TRUNCATED_LENGTH) continue;
-      mutations.push({ family: 'mutation', kind: 'truncated', input: truncated, regionCode, sourceE164: e164 });
+      mutations.push({ family: 'mutation', kind: 'truncated', input: truncated, source: example });
     }
 
     for (const suffix of EXTENSION_SUFFIXES) {
-      mutations.push({ family: 'mutation', kind: 'extended', input: e164 + suffix, regionCode, sourceE164: e164 });
+      mutations.push({ family: 'mutation', kind: 'extended', input: e164 + suffix, source: example });
     }
 
-    const leadingDigitMutated = mutateFirstNationalDigit(e164, rendered.getCallingCode);
+    // The national rendering with no region to read it against. Google refuses to parse it, which Telixon mirrors by judging it not possible.
+    if (rendered.formatNational) {
+      mutations.push({
+        family: 'mutation',
+        kind: 'national-without-region',
+        input: rendered.formatNational,
+        source: example,
+      });
+    }
+
+    const leadingDigitMutated = mutateFirstNationalDigit(e164, callingCode);
     if (leadingDigitMutated) {
       mutations.push({
         family: 'mutation',
         kind: 'first-national-digit-mutated',
         input: leadingDigitMutated,
-        regionCode,
-        sourceE164: e164,
+        source: example,
       });
     }
   }
 
   for (const input of UNASSIGNED_CALLING_CODE_INPUTS) {
-    mutations.push({ family: 'mutation', kind: 'unassigned-calling-code', input, regionCode: 'ZZ', sourceE164: null });
+    mutations.push({ family: 'mutation', kind: 'unassigned-calling-code', input, source: null });
   }
 
   return mutations;

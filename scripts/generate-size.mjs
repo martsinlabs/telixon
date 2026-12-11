@@ -26,15 +26,15 @@ try {
   }));
 
   const size = {
-    nodeEntry: entries.find((entry) => entry.artifact.includes('Node entry')),
-    browserEntry: entries.find((entry) => entry.artifact.includes('browser entry')),
+    core: entries.find((entry) => entry.artifact === '@telixon/core'),
     webSdk: entries.find((entry) => entry.artifact === '@telixon/web-sdk'),
     angular: entries.find((entry) => entry.artifact === '@telixon/angular'),
+    webComponents: entries.find((entry) => entry.artifact === '@telixon/web-components'),
   };
 
   writeFileSync(outputPath, JSON.stringify(size, null, 2) + '\n');
   console.log(
-    `size.json regenerated: ${size.nodeEntry.measured}, ${size.browserEntry.measured}, ${size.webSdk.measured}, ${size.angular.measured}`,
+    `size.json regenerated: ${size.core.measured}, ${size.webSdk.measured}, ${size.angular.measured}, ${size.webComponents.measured}`,
   );
 } catch (error) {
   if (existsSync(outputPath)) {

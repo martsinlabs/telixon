@@ -1,10 +1,10 @@
 import { NumberType } from '@telixon/core';
+import provenance from '@telixon/engine/PROVENANCE.json';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import provenance from '../src/engine/PROVENANCE.json';
 import { Oracle, SampledType } from './types';
 
 // Google publishes no npm package: its JS port lives as Closure-coupled source. We fetch it at the engine's commit and run it on google-closure-library, so any mismatch is a real engine bug.
@@ -43,14 +43,39 @@ const SAMPLED_TYPE_NAMES: readonly NumberType[] = [
   'VOICEMAIL',
 ];
 
+// Google's code for no region; the formatter reads it only while the input carries no calling code.
+const UNKNOWN_REGION = 'ZZ';
+
 // Minimal shapes of the closure objects we touch: the closure load is the system boundary, untyped globals narrowed here once.
 interface OracleNumber {
   getCountryCodeOrDefault(): number;
   getExtension(): string | undefined;
 }
 
+// One number type's description in Google's metadata; the example number is all the oracle reads from it.
+interface OracleNumberDescription {
+  hasExampleNumber(): boolean;
+  getExampleNumber(): string;
+}
+
+// The metadata of one numbering plan, read through the description getter of each type.
+interface OracleMetadata {
+  getFixedLine(): OracleNumberDescription;
+  getMobile(): OracleNumberDescription;
+  getTollFree(): OracleNumberDescription;
+  getPremiumRate(): OracleNumberDescription;
+  getSharedCost(): OracleNumberDescription;
+  getPersonalNumber(): OracleNumberDescription;
+  getVoip(): OracleNumberDescription;
+  getPager(): OracleNumberDescription;
+  getUan(): OracleNumberDescription;
+  getVoicemail(): OracleNumberDescription;
+}
+
 interface OracleUtil {
   getSupportedRegions(): string[];
+  getSupportedGlobalNetworkCallingCodes(): number[];
+  getMetadataForNonGeographicalRegion(callingCode: number): OracleMetadata | null;
   getExampleNumberForType(regionCode: string, typeId: number): OracleNumber | null;
   parse(value: string, region: string | undefined): OracleNumber;
   isNumberMatch(first: string, second: string): number;
@@ -73,6 +98,7 @@ interface OracleAsYouTypeFormatter {
 interface PhoneNumbersNamespace {
   PhoneNumberUtil: {
     getInstance(): OracleUtil;
+    REGION_CODE_FOR_NON_GEO_ENTITY: string;
     ValidationResult: Record<string, number>;
     MatchType: {
       NOT_A_NUMBER: number;
@@ -140,6 +166,31 @@ function buildNumberTypeNames(types: PhoneNumbersNamespace['PhoneNumberType']): 
   };
 }
 
+// Google PhoneNumberType ids -> the getter of that type's description in a plan's metadata, as Google's getNumberDescByType reads them.
+function buildDescriptionGetters(
+  types: PhoneNumbersNamespace['PhoneNumberType'],
+): Record<number, (metadata: OracleMetadata) => OracleNumberDescription> {
+  return {
+    [types.FIXED_LINE]: (metadata) => metadata.getFixedLine(),
+    [types.MOBILE]: (metadata) => metadata.getMobile(),
+    [types.TOLL_FREE]: (metadata) => metadata.getTollFree(),
+    [types.PREMIUM_RATE]: (metadata) => metadata.getPremiumRate(),
+    [types.SHARED_COST]: (metadata) => metadata.getSharedCost(),
+    [types.VOIP]: (metadata) => metadata.getVoip(),
+    [types.PERSONAL_NUMBER]: (metadata) => metadata.getPersonalNumber(),
+    [types.PAGER]: (metadata) => metadata.getPager(),
+    [types.UAN]: (metadata) => metadata.getUan(),
+    [types.VOICEMAIL]: (metadata) => metadata.getVoicemail(),
+  };
+}
+
+// Google names the region of a number under a non-geographical calling code 001. The core reports no region there, and the oracle answers in the core's vocabulary.
+function toRegion(regionCode: string | null | undefined, nonGeographicalRegionCode: string): string | null {
+  return regionCode === undefined || regionCode === null || regionCode === nonGeographicalRegionCode
+    ? null
+    : regionCode;
+}
+
 // Reverse of the ValidationResult enum: id -> name. Google's INVALID_COUNTRY_CODE names the E.164
 // calling code; map it to Telixon's INVALID_CALLING_CODE so the oracle compares in our vocabulary.
 function buildValidationResultNames(util: PhoneNumbersNamespace['PhoneNumberUtil']): Record<number, string> {
@@ -158,6 +209,8 @@ export async function loadOracle(): Promise<Oracle> {
   const util = ph.PhoneNumberUtil.getInstance();
 
   const numberTypeName = buildNumberTypeNames(ph.PhoneNumberType);
+  const descriptionGetter = buildDescriptionGetters(ph.PhoneNumberType);
+  const nonGeographicalRegionCode: string = ph.PhoneNumberUtil.REGION_CODE_FOR_NON_GEO_ENTITY;
   const validationResultName = buildValidationResultNames(ph.PhoneNumberUtil);
   const matchTypeName: Record<number, string> = {
     [ph.PhoneNumberUtil.MatchType.NOT_A_NUMBER]: 'NOT_A_NUMBER',
@@ -175,6 +228,7 @@ export async function loadOracle(): Promise<Oracle> {
     commit,
     sampledTypes,
     supportedRegions: () => util.getSupportedRegions(),
+    globalNetworkCallingCodes: () => util.getSupportedGlobalNetworkCallingCodes().map(String),
     sampleExampleE164: (regionCode, typeId) => {
       let example: OracleNumber | null;
       try {
@@ -184,6 +238,20 @@ export async function loadOracle(): Promise<Oracle> {
       }
       if (!example) return null;
       try {
+        return util.format(example, ph.PhoneNumberFormat.E164);
+      } catch {
+        return null;
+      }
+    },
+    // Google's JS port samples a type only for a region; the example of a non-geographical calling code is read from the type's description, as the Java port does.
+    sampleNonGeographicalExampleE164: (callingCode, typeId) => {
+      const metadata: OracleMetadata | null = util.getMetadataForNonGeographicalRegion(Number(callingCode));
+      const getDescription = descriptionGetter[typeId];
+      if (!metadata || getDescription === undefined) return null;
+      const description: OracleNumberDescription = getDescription(metadata);
+      if (!description.hasExampleNumber()) return null;
+      try {
+        const example: OracleNumber = util.parse(`+${callingCode}${description.getExampleNumber()}`, undefined);
         return util.format(example, ph.PhoneNumberFormat.E164);
       } catch {
         return null;
@@ -203,7 +271,7 @@ export async function loadOracle(): Promise<Oracle> {
       const typeId = util.getNumberType(parsed);
       const reasonId = util.isPossibleNumberWithReason(parsed);
       const possible = util.isPossibleNumber(parsed);
-      // libphonenumber formats validity-independently; gate only on possibility, matching telixon.
+      // E.164 is formatted for every parsed number, as libphonenumber does. The three other formats gate on possibility, matching telixon.
       return {
         isValid: util.isValidNumber(parsed),
         isPossible: possible,
@@ -212,8 +280,8 @@ export async function loadOracle(): Promise<Oracle> {
         getNationalNumber: util.getNationalSignificantNumber(parsed),
         getCallingCode: String(parsed.getCountryCodeOrDefault()),
         getExtension: parsed.getExtension() || null,
-        getRegion: util.getRegionCodeForNumber(parsed) ?? null,
-        formatE164: possible ? util.format(parsed, ph.PhoneNumberFormat.E164) : null,
+        getRegion: toRegion(util.getRegionCodeForNumber(parsed), nonGeographicalRegionCode),
+        formatE164: util.format(parsed, ph.PhoneNumberFormat.E164),
         formatNational: possible ? util.format(parsed, ph.PhoneNumberFormat.NATIONAL) : null,
         formatInternational: possible ? util.format(parsed, ph.PhoneNumberFormat.INTERNATIONAL) : null,
         formatRfc3966: possible ? util.format(parsed, ph.PhoneNumberFormat.RFC3966) : null,
@@ -230,7 +298,7 @@ export async function loadOracle(): Promise<Oracle> {
       return candidates.filter((candidate) => util.isValidNumberForRegion(parsed, candidate)).join(',');
     },
     asYouType: (regionCode, input) => {
-      const formatter = new ph.AsYouTypeFormatter(regionCode);
+      const formatter = new ph.AsYouTypeFormatter(regionCode ?? UNKNOWN_REGION);
       const snapshots: string[] = [];
       for (const character of input) snapshots.push(formatter.inputDigit(character));
       return snapshots;

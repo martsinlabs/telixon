@@ -4,7 +4,10 @@ description: REGION_CODES, NUMBER_TYPES, and the four region query functions.
 ---
 
 Region and number-type data for region dropdowns, placeholders, and input constraints. The two
-constants need nothing. The four functions need a [loaded engine](/core/load-the-engine/).
+constants and `getCallingCodeForRegion` need nothing installed. The other three functions read the
+region's tables and throw
+[`CallingCodeNotInstalledError`](/core/install-regions/#callingcodenotinstallederror) while the
+region is not [installed](/core/install-regions/).
 
 ## REGION_CODES
 
@@ -47,7 +50,7 @@ NUMBER_TYPES;
 function getCallingCodeForRegion(region: RegionCode): string;
 ```
 
-The country calling code `region` dials under, without the `+`, or `'0'` for a region the engine
+The calling code `region` dials under, without the `+`, or `'0'` for a region the engine
 does not know. Mirrors Google libphonenumber's `getCountryCodeForRegion`.
 
 ```ts
@@ -61,8 +64,8 @@ getCallingCodeForRegion('AC'); // '247'
 function getPlaceholders(region: RegionCode, type: NumberType): Placeholders | null;
 ```
 
-A region's example number for one type, in each format a field might use. It returns `null` when
-the region has no example for that type, or no format to write it in.
+The region's example number for one type, in each format a field might use. It returns `null` when
+the region has no example for the type or no format to write it in.
 
 ```ts
 getPlaceholders('US', 'FIXED_LINE');
@@ -73,8 +76,8 @@ getPlaceholders('US', 'FIXED_LINE');
 
 | Field                | Meaning                                                         |
 | -------------------- | --------------------------------------------------------------- |
-| `national`           | National format, without the national (trunk) prefix            |
-| `nationalWithPrefix` | National format, with the national (trunk) prefix               |
+| `national`           | National format, without the national prefix                    |
+| `nationalWithPrefix` | National format, with the national prefix                       |
 | `international`      | International format, the digits after `+` and the calling code |
 
 Each field is absent when the region has no such form.
@@ -85,7 +88,7 @@ Each field is absent when the region has no such form.
 function isNationalPrefixOptional(region: RegionCode, type: NumberType): boolean;
 ```
 
-Whether a `(region, type)` number can be written without its national (trunk) prefix.
+Whether a `(region, type)` number can be written without its national prefix.
 
 ```ts
 isNationalPrefixOptional('US', 'FIXED_LINE'); // true
@@ -97,8 +100,8 @@ isNationalPrefixOptional('US', 'FIXED_LINE'); // true
 function regionSupportsNumberTypes(region: RegionCode, types: readonly NumberType[]): boolean;
 ```
 
-Whether `region` supports at least one of `types`. `FIXED_LINE_OR_MOBILE` matches either side;
-`UNKNOWN` and an empty list match nothing.
+Whether `region` supports at least one of `types`. `FIXED_LINE_OR_MOBILE` matches either side,
+while `UNKNOWN` and an empty list match nothing.
 
 ```ts
 regionSupportsNumberTypes('US', ['MOBILE']); // true

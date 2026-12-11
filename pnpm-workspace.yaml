@@ -24,3 +24,6 @@ overrides:
 
 # Newly published package versions must age three days before install (supply-chain quarantine).
 minimumReleaseAge: 4320
+# The engine is published by this project's own release workflow as an npm trusted publisher.
+minimumReleaseAgeExclude:
+  - '@telixon/engine'

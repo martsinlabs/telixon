@@ -1,15 +1,17 @@
+import { getRegistry } from '@telixon/core/registry';
 import {
+  findRegionIndex,
   formatNumber,
-  getFormatIndex,
-  getFormatPrefixRule,
+  getFormatNationalPrefixRule,
   getRegionNationalPrefix,
-  MASK_VARIANT,
+  INPUT_MASK_VARIANT,
   RegionCode,
-} from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+} from '@telixon/engine';
 import { buildFormattingContext } from '../../number-resolver/utils/build-formatting-context';
+import { EVERY_FORMAT_MASK } from '../../number-resolver/utils/every-format-mask';
 import { hasMaskVariant, pickFormatMask } from '../../number-resolver/utils/format-masks';
 import { resolvePrimaryRegionIndex } from '../../number-resolver/utils/resolve-primary-region-index';
+import { resolveSatisfiedFormatMask } from '../../number-resolver/utils/resolve-satisfied-format-mask';
 import { selectNationalFormatIndex } from '../../number-resolver/utils/select-national-format';
 import { ResolvedPhoneNumber } from '../models';
 import { appendExtensionSuffix } from './format-extension-suffix';
@@ -23,22 +25,25 @@ export function formatNational(resolved: ResolvedPhoneNumber): string | null {
 }
 
 function formatNationalBase(resolved: ResolvedPhoneNumber): string | null {
-  const { nationalDigits, callingCode, callingCodeState, defaultRegionIndex } = resolved;
-  if (!isPossible(resolved)) return null;
+  const { nationalDigits, callingCodeIndex, callingCodeState, defaultRegionIndex } = resolved;
+  if (!isPossible(resolved) || callingCodeIndex === -1) return null;
 
-  const resourceProvider = getResourceProvider();
-  const callingCodeIndex: number | undefined = resourceProvider.callingCodeIndexByCode[Number(callingCode)];
-  if (callingCodeIndex === undefined) return null;
-
-  const formatPosition: number = selectNationalFormatIndex(callingCodeIndex, nationalDigits, false);
+  const registry = getRegistry();
+  const satisfiedFormatMask: number = resolveSatisfiedFormatMask(registry.segmentOf(callingCodeIndex), resolved);
+  const formatPosition: number = selectNationalFormatIndex(
+    callingCodeIndex,
+    satisfiedFormatMask,
+    nationalDigits.length,
+    false,
+    EVERY_FORMAT_MASK,
+  );
   if (formatPosition < 0) return nationalDigits;
 
-  const formatIndex: number = getFormatIndex(resourceProvider.engine, callingCodeIndex, formatPosition);
   const usePrefixMasks: boolean =
-    getFormatPrefixRule(resourceProvider.engine, formatIndex) !== undefined &&
-    hasMaskVariant(formatIndex, MASK_VARIANT.NATIONAL_WITH_PREFIX);
-  const variant: number = usePrefixMasks ? MASK_VARIANT.NATIONAL_WITH_PREFIX : MASK_VARIANT.NATIONAL;
-  const mask: string | undefined = pickFormatMask(formatIndex, variant, nationalDigits.length);
+    getFormatNationalPrefixRule(registry.formatsOf(callingCodeIndex), formatPosition) !== undefined &&
+    hasMaskVariant(callingCodeIndex, formatPosition, INPUT_MASK_VARIANT.NATIONAL_WITH_PREFIX);
+  const variant: number = usePrefixMasks ? INPUT_MASK_VARIANT.NATIONAL_WITH_PREFIX : INPUT_MASK_VARIANT.NATIONAL;
+  const mask: string | undefined = pickFormatMask(callingCodeIndex, formatPosition, variant, nationalDigits.length);
   if (mask === undefined) return nationalDigits;
 
   let nationalPrefix: string | undefined;
@@ -46,11 +51,10 @@ function formatNationalBase(resolved: ResolvedPhoneNumber): string | null {
     const region: RegionCode | null = getRegion(resolved);
     const regionIndex: number =
       region !== null
-        ? (resourceProvider.regionKeyToIndex[region] ?? -1)
+        ? findRegionIndex(registry.metadata, region)
         : resolvePrimaryRegionIndex(callingCodeState, defaultRegionIndex);
-    nationalPrefix = regionIndex >= 0 ? getRegionNationalPrefix(resourceProvider.engine, regionIndex) : undefined;
+    nationalPrefix = regionIndex >= 0 ? getRegionNationalPrefix(registry.metadata, regionIndex) : undefined;
   }
 
-  return formatNumber(buildFormattingContext(mask, nationalDigits, resourceProvider.placeholders, nationalPrefix))
-    .formatted;
+  return formatNumber(buildFormattingContext(mask, nationalDigits, registry.placeholders, nationalPrefix)).formatted;
 }

@@ -3,9 +3,9 @@ title: InputController
 description: The two controller factories, their configs, InputState, and all fourteen members.
 ---
 
-A state controller for a phone-number field. Every state-changing call returns the next
-[`InputState`](#inputstate) to write back. The controller holds the region, the filters, and the
-history.
+The state controller of a phone field. Every state-changing call returns the next
+[`InputState`](#inputstate) to write back, while the controller holds the region, the filters, and
+the history.
 
 ## createNationalInputController
 
@@ -19,7 +19,7 @@ Creates a controller for one region's national format. The calling code never ap
 const controller = createNationalInputController({ defaultRegion: 'US' });
 
 controller.insert('', '4155550132', 0, 0);
-// { value: '(415) 555-0132', region: 'US', selectionStart: 14, selectionEnd: 14 }
+// { value: '(415) 555-0132', region: 'US', pendingCallingCode: null, selectionStart: 14, selectionEnd: 14 }
 ```
 
 ### NationalInputControllerConfig
@@ -29,7 +29,7 @@ controller.insert('', '4155550132', 0, 0);
 | `defaultRegion`  | `RegionCode` | Required. The region the field formats for.                                          |
 | `strict`         | `boolean`    | Restricts validity to `defaultRegion`, as in `parsePhoneNumber`.                     |
 | `initialValue`   | `string`     | Seeds the field with a starting value, outside the history.                          |
-| `maxHistorySize` | `number`     | Bounds the undo and redo history; 150 entries by default, dropping the oldest first. |
+| `maxHistorySize` | `number`     | Bounds the undo and redo history, 150 entries by default, dropping the oldest first. |
 
 ## createInternationalInputController
 
@@ -37,14 +37,14 @@ controller.insert('', '4155550132', 0, 0);
 function createInternationalInputController(config?: InternationalInputControllerConfig): InputController;
 ```
 
-Creates a controller that resolves the region from the value. The calling code lives in the field
+Creates a controller resolving the region from the value. The calling code lives in the field
 unless `display.callingCodeInInput` is `false`, which requires `defaultRegion`.
 
 ```ts
 const controller = createInternationalInputController();
 
 controller.setValue('+14155550132');
-// { value: '1 415-555-0132', region: 'US', selectionStart: 14, selectionEnd: 14 }
+// { value: '1 415-555-0132', region: 'US', pendingCallingCode: null, selectionStart: 14, selectionEnd: 14 }
 ```
 
 ### InternationalInputControllerConfig
@@ -52,19 +52,19 @@ controller.setValue('+14155550132');
 `defaultRegion`, `strict`, `initialValue`, and `maxHistorySize` match
 [`NationalInputControllerConfig`](#nationalinputcontrollerconfig).
 `defaultRegion` is required only when the calling code is kept out of the field. When the calling
-code is in the field, `defaultRegion` pre-fills the field with that region's code.
+code is in the field, `defaultRegion` pre-fills the field with the region's code.
 
 `display`, an `InternationalDisplayConfig`, places the calling code:
 
-| `display`                                  | The field holds                                                                                           |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| omitted                                    | Calling-code digits, with no `+` rendered                                                                 |
-| `{ callingCodeInInput: true, plusPrefix }` | Calling-code digits; `plusPrefix` decides whether the `+` shows                                           |
-| `{ callingCodeInInput: false }`            | The international significant number; the region comes from `defaultRegion` and [`setRegion`](#setregion) |
+| `display`                                  | The field holds                                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| omitted                                    | Calling-code digits, with no `+` rendered                                                                |
+| `{ callingCodeInInput: true, plusPrefix }` | Calling-code digits, with `plusPrefix` deciding whether the `+` shows                                    |
+| `{ callingCodeInInput: false }`            | The international significant number, with the region from `defaultRegion` and [`setRegion`](#setregion) |
 
 `plusPrefix`, a `PlusPrefixMode`, controls the leading `+`. `'none'` never shows it, `'fixed'`
 always shows it, and `'erasable'` shows it while the value starts with one. Under `'erasable'`,
-backspace right after the `+` removes it. A value set without a `+` starts without it, while the
+backspace right after the `+` removes it. Values set without a `+` start without it, while the
 calling code seeded from `defaultRegion` starts with it.
 
 ## InputState
@@ -73,24 +73,32 @@ calling code seeded from `defaultRegion` starts with it.
 interface InputState {
   readonly value: string;
   readonly region: RegionCode | null;
+  readonly pendingCallingCode: string | null;
   readonly selectionStart: number;
   readonly selectionEnd: number;
 }
 ```
 
-The next value and selection to apply to the field. `value` is the formatted string; the selection
-indices point into it.
+The next value and selection to apply to the field. `value` is the formatted string, with the
+selection indices pointing into it.
 
-`region` is the region the value resolves to, or `null` when none does. Within a shared calling
-code the digits decide. A `604` number typed into a US field reports `CA`, unless the field is
-`strict`, which keeps reporting its `defaultRegion`. A field with no digits reports the configured
-default region, which keeps the region stable when the value is cleared.
+`region` is the resolved region of the value, `null` under a non-geographical calling code such as
++800. Within a shared calling code the digits decide. `604` typed into a US field gives `CA`, unless
+the field is `strict` and stays with its `defaultRegion`. `getPhoneNumber().getRegion()` still names
+the region of the digits, while `strict` leaves the number invalid outside `defaultRegion`. The
+empty field reports the configured default region, the same before the first digit and after the
+last one is deleted.
+
+`pendingCallingCode` is the calling code the field needs and the application has not
+[installed](/core/install-regions/), as digits without the `+`, or `null`. While it is set, `value`
+holds the digits as typed and the number has no verdict. The controller resolves the digits once the
+code is installed, which `whenCallingCodeInstalled` awaits.
 
 ## Edits
 
-The three edits take the field's current value and selection. Pass what the field shows. A value
-the controller never rendered, such as an autofill, is read from scratch. `setValue` takes the new
-value.
+Three of the four edits take the field's current value and selection. Pass what the field shows,
+since a value the controller never rendered, such as an autofill, is read from scratch. `setValue`
+takes only the new value.
 
 ### insert
 
@@ -100,10 +108,10 @@ insert(value: string, text: string, selectionStart: number, selectionEnd: number
 
 Replaces the selection from `selectionStart` to `selectionEnd` in `value` with `text`, then
 reformats. `text` can be one keystroke or a whole paste. Digits are read in ASCII, in fullwidth,
-and in the two Arabic-Indic scripts. A paste that starts with a `+` and carries a whole number
-replaces the value with that number, minus any written trunk prefix and extension. With the calling
-code outside the field, the region switches to the number's own, while a national field accepts the
-number only under its own calling code and a `strict` field keeps its region. Anything else reads
+and in the two Arabic-Indic scripts. Pasted text starting with a `+` and carrying a whole number
+replaces the value with it, minus any written national prefix and extension. With the calling
+code outside the field, the region switches to the number's own. The national field accepts the
+number only under its own calling code, while a `strict` field keeps its region. Anything else reads
 as digits.
 
 ### deleteBackward
@@ -130,8 +138,8 @@ Mirrors [`deleteBackward`](#deletebackward) for the digit after the caret.
 setValue(value: string): InputState;
 ```
 
-Replaces the whole value and reformats, as for a paste or a programmatic set. A value that carries
-a plus before any digit follows the paste rule of [`insert`](#insert).
+Replaces the whole value and reformats, as for a paste or a programmatic set. Values carrying a `+`
+before any digit follow the paste rule of [`insert`](#insert).
 
 ## Region and filters
 
@@ -143,9 +151,9 @@ Every change here re-resolves the value already in the field.
 setRegion(region: RegionCode): InputState;
 ```
 
-Switches to `region` and reformats the current digits the way that region writes them. With the
+Switches to `region` and reformats the current digits the way this region writes them. With the
 calling code in the field, the field swaps in the calling code of `region` and keeps the national
-digits. A field holding `1 416-555-0132` switched to `DE` reads `49 4165 550132`. The digits still
+digits. Switched to `US`, a field holding `44 20 7946 0958` reads `1 207-946-0958`. The digits still
 decide the reported region. With digits in the field, switching between two regions of one calling
 code changes nothing.
 
@@ -156,8 +164,8 @@ setRegionFilter(regions: readonly RegionCode[] | null): InputState;
 ```
 
 Restricts which regions the value may resolve to, or `null` to allow all. Every
-[`PhoneNumber`](/core/reference/phone-number/) query answers within the allowed set. A filter that
-excludes every region of the value's calling code reports
+[`PhoneNumber`](/core/reference/phone-number/) query answers within the allowed set. Excluding
+every region of the value's calling code reports
 [`INVALID_CALLING_CODE`](/core/reference/validation-error/).
 
 ### setNumberTypeFilter
@@ -166,8 +174,8 @@ excludes every region of the value's calling code reports
 setNumberTypeFilter(numberTypes: readonly NumberType[] | null): InputState;
 ```
 
-Restricts which number types the value may resolve to, or `null` to allow all. A filter that
-leaves no possible length for the value's calling code reports
+Restricts which number types the value may resolve to, or `null` to allow all. Leaving no possible
+length for the value's calling code reports
 [`INVALID_CALLING_CODE`](/core/reference/validation-error/).
 
 ## History
@@ -226,15 +234,16 @@ Reading changes nothing.
 getPhoneNumber(): PhoneNumber;
 ```
 
-The current value as a [`PhoneNumber`](/core/reference/phone-number/) to query. For a national
-field it equals `parsePhoneNumber` of the displayed value with the field's `defaultRegion` and
-`strict`. For an international field with the calling code in the field it equals
-`parsePhoneNumber` of the displayed value. `strict` on an international field and any active filter
-narrow the result further and have no `parsePhoneNumber` equivalent.
+The current value as a [`PhoneNumber`](/core/reference/phone-number/) to query. The result equals
+`parsePhoneNumber` over what the field shows. The national field parses the displayed value with its
+`defaultRegion` and `strict`, while the international field showing the calling code parses the
+displayed digits behind a `+`, whichever way `plusPrefix` renders it. `strict` on an international
+field and any active filter narrow the result further and have no `parsePhoneNumber` equivalent.
+While `pendingCallingCode` is set, the call throws `CallingCodeNotInstalledError`.
 
 With the calling code kept out of the field (`callingCodeInInput: false`), the digits are read as
-typed behind the selected region's calling code, with no trunk prefix stripped. A typed national
-(trunk) prefix there reports [`NATIONAL_PREFIX_PRESENT`](/core/reference/validation-error/).
+typed behind the selected region's calling code, with no national prefix stripped. Typing the
+national prefix there reports [`NATIONAL_PREFIX_PRESENT`](/core/reference/validation-error/).
 
 ### currentState
 
@@ -246,7 +255,8 @@ The value and selection as they stand.
 
 ## Conformance
 
-The conformance suite types enumerated inputs into a controller character by character and checks
-on each one that [`getPhoneNumber`](#getphonenumber) equals `parsePhoneNumber` of the displayed
-value, which holds the controllers to the same parity as the Google-compared `parsePhoneNumber`.
+The conformance suite types enumerated inputs into a controller character by character and
+requires [`getPhoneNumber`](#getphonenumber) to equal `parsePhoneNumber` of the displayed value for
+each of them, which holds the controllers to the same parity as the Google-compared
+`parsePhoneNumber`.
 The numbers are on [Verified](/verified/#conformance).

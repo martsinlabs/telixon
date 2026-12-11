@@ -1,6 +1,6 @@
-import { getCallingCodeStateRegions } from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { BinaryFilter, NumberTypeFilter } from '@telixon/core/models';
+import { getRegistry } from '@telixon/core/registry';
+import { getPrefixRegions } from '@telixon/engine';
 import { getAllowedLengthMask } from './get-allowed-length-mask';
 import { getAllowedLocalOnlyLengthMask } from './get-allowed-local-only-length-mask';
 import { resolvePrimaryRegionIndex } from './resolve-primary-region-index';
@@ -16,7 +16,7 @@ export function resolvePossibilityLengthMasks(
   callingCodeState: number,
   defaultRegionIndex: number,
   regionFilter: BinaryFilter | null,
-  numberTypeFilter: BinaryFilter | null,
+  numberTypeFilter: NumberTypeFilter | null,
 ): PossibilityLengthMasks {
   if ((regionFilter === null && numberTypeFilter === null) || callingCodeState === -1) {
     const regionIndex: number = resolvePrimaryRegionIndex(callingCodeState, defaultRegionIndex);
@@ -29,7 +29,7 @@ export function resolvePossibilityLengthMasks(
   // Under a filter the union over the calling code's regions keeps a number possible wherever an
   // allowed region admits it. Regions sharing a calling code do not carry the same number types,
   // and the main region alone would call a type it lacks impossible for every region.
-  const regions: Uint8Array = getCallingCodeStateRegions(getResourceProvider().engine, callingCodeState);
+  const regions: Uint16Array = getPrefixRegions(getRegistry().prefix, callingCodeState);
   let national = 0;
   let localOnly = 0;
   for (const regionIndex of regions) {

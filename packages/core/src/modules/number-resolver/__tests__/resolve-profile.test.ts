@@ -1,17 +1,20 @@
+import { getRegistry } from '@telixon/core/registry';
 import {
+  findRegionIndex,
+  GENERAL_DESC_TYPE_ID,
+  getNumberTypeName,
   getRegionCallingCode,
+  getRegionNationalPrefixRules,
   getRegionTypeId,
-  MetadataNumberType,
   normalizeNationalNumber,
+  NumberType,
   RegionCode,
-} from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+} from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { NumberTypeProfileRef } from '../models';
 import { NumberResolver } from '../number-resolver';
 import { resolveLatestConcreteRegionIndex, resolveProfile as resolveProfileRef } from '../resolve-profile';
 import { createNumberTypeFilter, createRegionFilter } from '../utils/filter-factory';
-import { getNationalPrefixRules } from '../utils/get-national-prefix-rules';
 
 function createResolver(callingCode: string, nationalDigits: string): NumberResolver {
   const resolver = new NumberResolver();
@@ -25,37 +28,36 @@ function createResolver(callingCode: string, nationalDigits: string): NumberReso
 }
 
 function createNationalResolver(region: RegionCode, rawNationalDigits: string): NumberResolver {
-  const resourceProvider = getResourceProvider();
-  const regionIndex = resourceProvider.regionKeyToIndex[region] ?? -1;
-  const prefixRules = getNationalPrefixRules(regionIndex)!;
+  const registry = getRegistry();
+  const regionIndex = findRegionIndex(registry.metadata, region);
+  const prefixRules = getRegionNationalPrefixRules(registry.metadata, regionIndex)!;
   const { normalizedDigits } = normalizeNationalNumber(rawNationalDigits, prefixRules);
 
-  return createResolver(String(getRegionCallingCode(resourceProvider.engine, regionIndex)), normalizedDigits);
+  return createResolver(String(getRegionCallingCode(registry.metadata, regionIndex)), normalizedDigits);
 }
 
 function resolveProfile(resolver: NumberResolver, preferredRegion?: RegionCode): NumberTypeProfileRef | null {
-  const resourceProvider = getResourceProvider();
-  const preferredRegionIndex = preferredRegion ? (resourceProvider.regionKeyToIndex[preferredRegion] ?? -1) : -1;
+  const registry = getRegistry();
+  const preferredRegionIndex = preferredRegion ? findRegionIndex(registry.metadata, preferredRegion) : -1;
 
   return resolveProfileRef(resolver.snapshot, preferredRegionIndex);
 }
 
 function getProfileRegion(profile: NumberTypeProfileRef): RegionCode {
-  return getResourceProvider().regionIds[profile.regionIndex]!;
+  return getRegistry().regionIds[profile.regionIndex]!;
 }
 
-function getProfileType(profile: NumberTypeProfileRef): MetadataNumberType {
-  const resourceProvider = getResourceProvider();
-  const typeId = getRegionTypeId(resourceProvider.engine, profile.regionIndex, profile.numberTypeIndex);
+function getProfileType(profile: NumberTypeProfileRef): NumberType {
+  const registry = getRegistry();
+  const typeId = getRegionTypeId(registry.metadata, profile.regionIndex, profile.numberTypeIndex);
 
-  return resourceProvider.numberTypeNames[typeId]!;
+  return getNumberTypeName(registry.metadata, typeId) as NumberType;
 }
 
 function isGeneralDesc(profile: NumberTypeProfileRef): boolean {
-  const resourceProvider = getResourceProvider();
-  const generalDescType = resourceProvider.numberTypeNames.length - 1;
+  const registry = getRegistry();
 
-  return getRegionTypeId(resourceProvider.engine, profile.regionIndex, profile.numberTypeIndex) === generalDescType;
+  return getRegionTypeId(registry.metadata, profile.regionIndex, profile.numberTypeIndex) === GENERAL_DESC_TYPE_ID;
 }
 
 describe('resolveLatestConcreteRegionIndex', () => {
@@ -63,14 +65,14 @@ describe('resolveLatestConcreteRegionIndex', () => {
     const resolver = createResolver('1', '3101234');
     const regionIndex = resolveLatestConcreteRegionIndex(resolver.snapshot);
 
-    expect(getResourceProvider().regionIds[regionIndex]).toBe('CA');
+    expect(getRegistry().regionIds[regionIndex]).toBe('CA');
   });
 
   it('drops CA anchor once the input grows past the 7-digit UAN length', () => {
     const resolver = createResolver('1', '31012344');
     const regionIndex = resolveLatestConcreteRegionIndex(resolver.snapshot);
 
-    expect(getResourceProvider().regionIds[regionIndex]).not.toBe('CA');
+    expect(getRegistry().regionIds[regionIndex]).not.toBe('CA');
   });
 });
 
@@ -165,7 +167,7 @@ describe('priority chain: non-strict', () => {
       const resolver = createResolver('1', '3101234');
       resolver.advance(0); // pushes into dead state on most NANP roll-outs
 
-      const profile = resolveProfileRef(resolver.snapshot, getResourceProvider().regionKeyToIndex['US']!);
+      const profile = resolveProfileRef(resolver.snapshot, findRegionIndex(getRegistry().metadata, 'US'));
 
       // Recovery reads the terminal-prefix history; no live DFA state is consulted. With US preferred the NANP anchor resolves to US.
       expect(profile).not.toBeNull();
@@ -197,7 +199,7 @@ describe('priority chain: strict', () => {
   });
 });
 
-// Filters mutate isRegionExcluded / isNumberTypeAllowed: they must short-circuit candidates.
+// Filters narrow the regions and the type positions in play: they must short-circuit candidates.
 describe('filters', () => {
   it('regionFilter excluding CA does not return CA even when 416 normally anchors it', () => {
     const resolver = new NumberResolver();

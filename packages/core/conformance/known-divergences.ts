@@ -3,7 +3,7 @@ import { AuditedMethod, Mismatch, MismatchKind } from './models';
 export interface KnownDivergence {
   readonly method: AuditedMethod;
   readonly kind: MismatchKind;
-  readonly regionCode: string;
+  readonly origin: string;
   readonly input: string;
   readonly reason: string;
 }

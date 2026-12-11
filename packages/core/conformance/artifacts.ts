@@ -25,6 +25,8 @@ interface ParityCorpus {
   readonly skipped: number;
   readonly regionsCovered: number;
   readonly regionsTotal: number;
+  readonly nonGeographicalCallingCodesCovered: number;
+  readonly nonGeographicalCallingCodesTotal: number;
   readonly byKind: readonly ParityKind[];
 }
 
@@ -149,6 +151,8 @@ function buildParityData(
       skipped: report.skipped,
       regionsCovered: report.regionsCovered,
       regionsTotal: report.regionsTotal,
+      nonGeographicalCallingCodesCovered: report.nonGeographicalCallingCodesCovered,
+      nonGeographicalCallingCodesTotal: report.nonGeographicalCallingCodesTotal,
       byKind: report.composition.map(({ kind, cases }) => ({ kind, cases })),
     },
     overall: sumOverall(report, sweep, validForRegion, validForRegionCases),
@@ -240,6 +244,8 @@ function renderHtml(data: ParityData): string {
     '{{compared}}': formatCount(data.corpus.compared),
     '{{regionsCovered}}': String(data.corpus.regionsCovered),
     '{{regionsTotal}}': String(data.corpus.regionsTotal),
+    '{{nonGeographicalCovered}}': String(data.corpus.nonGeographicalCallingCodesCovered),
+    '{{nonGeographicalTotal}}': String(data.corpus.nonGeographicalCallingCodesTotal),
     '{{skipped}}': String(data.corpus.skipped),
     '{{corpusByKind}}': renderCorpusByKind(data.corpus.byKind),
     '{{rejection}}': `${data.rejection.agreed}/${data.rejection.total}`,

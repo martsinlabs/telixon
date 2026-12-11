@@ -10,6 +10,7 @@
     "typecheck": "vue-tsc --noEmit && tsc --noEmit -p e2e/tsconfig.json"
   },
   "dependencies": {
+    "@telixon/core": "workspace:*",
     "@telixon/web-components": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

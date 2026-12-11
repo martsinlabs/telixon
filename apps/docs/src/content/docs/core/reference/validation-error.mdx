@@ -16,37 +16,38 @@ type ValidationError =
   | { kind: 'NATIONAL_PREFIX_PRESENT'; prefix: string };
 ```
 
-The fault to correct in the input. Returned by
-[`getValidationError`](/core/reference/phone-number/#getvalidationerror). A valid number reports
-`null`, or `NATIONAL_PREFIX_MISSING` where its national format expects a trunk prefix the input
-omits. Five of the nine variants carry data that names the fix. Switch on `kind` to narrow it.
+The fault to correct in the input, returned by
+[`getValidationError`](/core/reference/phone-number/#getvalidationerror). Valid numbers report
+`null`, or `NATIONAL_PREFIX_MISSING` where the national format expects a national prefix the input
+omits. Five of the nine variants carry data naming the fix. Switch on `kind` to narrow it.
 
 ## Variants
 
-| Input                                                         | `getValidationError()`                                     | Meaning                                                                            |
-| ------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `''`                                                          | `{ kind: 'EMPTY' }`                                        | No digits to resolve                                                               |
-| `'+999 123'`                                                  | `{ kind: 'INVALID_CALLING_CODE' }`                         | The digits begin with no known calling code                                        |
-| `'+1 21'`                                                     | `{ kind: 'TOO_SHORT', minLength: 10 }`                     | Fewer digits than the region's shortest number                                     |
-| `'+1 21255512345678'`                                         | `{ kind: 'TOO_LONG', maxLength: 10 }`                      | More digits than the region's longest number                                       |
-| `'+57 321 123 456'`                                           | `{ kind: 'INVALID_LENGTH', possibleLengths: [8, 10, 11] }` | The length falls in a gap between valid lengths                                    |
-| `'5550132'` with `defaultRegion: 'US'`                        | `{ kind: 'POSSIBLE_LOCAL_ONLY' }`                          | Possible only for local dialing, such as a subscriber number missing its area code |
-| `'+1 1234567890'`                                             | `{ kind: 'PATTERN_MISMATCH' }`                             | The length is valid and the digits match no number                                 |
-| `'501234567'` with `defaultRegion: 'AE'`                      | `{ kind: 'NATIONAL_PREFIX_MISSING', expectedPrefix: '0' }` | A required national (trunk) prefix was missing                                     |
-| `'0501234567'` in an `AE` field with the calling code outside | `{ kind: 'NATIONAL_PREFIX_PRESENT', prefix: '0' }`         | The trunk prefix was typed where international input omits it                      |
+| Input                                                           | `getValidationError()`                                     | Meaning                                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `''`                                                            | `{ kind: 'EMPTY' }`                                        | No digits to resolve                                                               |
+| `'+999 123'`                                                    | `{ kind: 'INVALID_CALLING_CODE' }`                         | The digits begin with no known calling code                                        |
+| `'415-555-0132'` with no `defaultRegion`                        | `{ kind: 'INVALID_CALLING_CODE' }`                         | No `+` and no region to read the digits against                                    |
+| `'+1 21'`                                                       | `{ kind: 'TOO_SHORT', minLength: 10 }`                     | Fewer digits than the region's shortest number                                     |
+| `'+1 21255512345678'`                                           | `{ kind: 'TOO_LONG', maxLength: 10 }`                      | More digits than the region's longest number                                       |
+| `'+57 321 123 456'`                                             | `{ kind: 'INVALID_LENGTH', possibleLengths: [8, 10, 11] }` | The length falls in a gap between valid lengths                                    |
+| `'5550132'` with `defaultRegion: 'US'`                          | `{ kind: 'POSSIBLE_LOCAL_ONLY' }`                          | Possible only for local dialing, such as a subscriber number missing its area code |
+| `'+1 1234567890'`                                               | `{ kind: 'PATTERN_MISMATCH' }`                             | The length is valid and the digits match no number                                 |
+| `'20 7946 0958'` with `defaultRegion: 'GB'`                     | `{ kind: 'NATIONAL_PREFIX_MISSING', expectedPrefix: '0' }` | The required national prefix is missing                                            |
+| `'020 7946 0958'` in a `GB` field with the calling code outside | `{ kind: 'NATIONAL_PREFIX_PRESENT', prefix: '0' }`         | The national prefix was typed where international input omits it                   |
 
 `NATIONAL_PREFIX_PRESENT` comes only from a controller holding the calling code outside the field
 (`callingCodeInInput: false`), where the digits are the international significant number. It fires
-when the typed number is invalid but becomes valid once its leading trunk prefix or carrier code is
-dropped. `prefix` is the exact leading chunk to drop. A Belarusian number typed as `80 29...`
-reports `prefix: '80'`. Reproducing it takes a controller:
+when the typed number is invalid but becomes valid once its leading national prefix or carrier code
+is dropped. `prefix` is the exact leading chunk to drop, the national prefix on its own or with the
+carrier code typed after it. Reproducing it takes a controller:
 
 ```ts
 const controller = createInternationalInputController({
-  defaultRegion: 'AE',
+  defaultRegion: 'GB',
   display: { callingCodeInInput: false },
 });
-controller.setValue('0501234567');
+controller.setValue('020 7946 0958');
 controller.getPhoneNumber().getValidationError();
 // { kind: 'NATIONAL_PREFIX_PRESENT', prefix: '0' }
 ```

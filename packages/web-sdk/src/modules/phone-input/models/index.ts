@@ -25,6 +25,7 @@ export type PhoneInputElement = HTMLInputElement;
  *
  * - `value`: formatted phone string currently in the input.
  * - `region`: ISO region code resolved from the digits, or `null` when unresolved.
+ * - `pendingCallingCode`: the calling code the field needs and the application has not installed, as digits without the `+`, or `null`. While it is set the value holds the digits as typed and `validationError` is `null`. The state is emitted again once the code is installed.
  * - `selectionStart` / `selectionEnd`: caret range within `value` after the last operation.
  * - `regionFilter` / `numberTypeFilter`: active filter values (`null` = no restriction).
  * - `placeholder`: example for resolved region + display config, or `null` when unresolved.
@@ -33,6 +34,7 @@ export type PhoneInputElement = HTMLInputElement;
 export type PhoneInputState = {
   readonly value: string;
   readonly region: RegionCode | null;
+  readonly pendingCallingCode: string | null;
   readonly selectionStart: number;
   readonly selectionEnd: number;
   readonly regionFilter: readonly RegionCode[] | null;
@@ -91,7 +93,7 @@ export type PhoneInput = {
   redo(): void;
   /** Clear undo/redo history, keeping only the current entry. */
   clearHistory(): void;
-  /** Build a {@link PhoneNumber} from the current digits and resolution. */
+  /** Build a {@link PhoneNumber} from the current digits and resolution. Throws `CallingCodeNotInstalledError` while `pendingCallingCode` is set. */
   getPhoneNumber(): PhoneNumber;
   /** Restrict resolution to the given regions. `null` removes the restriction. No-op when the value is unchanged. */
   setRegionFilter(regions: readonly RegionCode[] | null): void;

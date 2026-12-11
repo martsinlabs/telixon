@@ -1,37 +1,50 @@
 import {
+  CallingCodeNotInstalledError,
   createInternationalInputController,
   createNationalInputController,
-  EngineNotReadyError,
-  ensureEngineReady,
   getCallingCodeForRegion,
   getPlaceholders,
-  isEngineReady,
+  installRegions,
+  isCallingCodeInstalled,
   isNationalPrefixOptional,
+  isRegionInstalled,
   parsePhoneNumber,
   REGION_CODES,
   regionSupportsNumberTypes,
+  whenCallingCodeInstalled,
+  whenRegionInstalled,
   type InputController,
   type NumberType,
   type PhoneNumber,
   type RegionCode,
 } from '@telixon/core';
+import { loadAndInstallAllRegions } from '@telixon/core/all-lazy';
+import US from '@telixon/core/regions/US';
 
-// Exercises the entire public API so the measured initial bundle is the ceiling, not a tree-shaken minimum.
+// Exercises the entire public API, which makes the measured initial bundle a ceiling for any application.
 
 const SAMPLE = '+12015550123';
 const REGION: RegionCode = 'US';
 const NUMBER_TYPE: NumberType = 'MOBILE';
+const OTHER_REGION: RegionCode = 'GB';
+const OTHER_SAMPLE = '+442071838750';
 
 async function main(): Promise<void> {
-  // The API throws EngineNotReadyError until the engine loads; touch the type so it ships.
-  let guard = 'ready';
+  // A read of a calling code not installed throws CallingCodeNotInstalledError. Touch the class so it ships.
+  let guard = 'installed';
   try {
-    parsePhoneNumber(SAMPLE);
+    parsePhoneNumber(OTHER_SAMPLE);
   } catch (error) {
-    guard = error instanceof EngineNotReadyError ? 'guarded before ensureEngineReady' : 'unexpected';
+    guard = error instanceof CallingCodeNotInstalledError ? 'guarded before install' : 'unexpected';
   }
 
-  await ensureEngineReady();
+  // One region rides in the initial chunk; the rest arrive as a lazy chunk.
+  installRegions(US);
+  const otherInstalled = whenRegionInstalled(OTHER_REGION);
+  const otherCodeInstalled = whenCallingCodeInstalled(getCallingCodeForRegion(OTHER_REGION));
+  await loadAndInstallAllRegions();
+  await otherInstalled;
+  await otherCodeInstalled;
 
   const lines = [guard, ...describeNumber(parsePhoneNumber(SAMPLE)), ...describeRegion(), ...driveControllers()];
   render(lines);
@@ -55,11 +68,12 @@ function describeNumber(number: PhoneNumber): string[] {
   ];
 }
 
-// The standalone helpers and engine-state queries.
+// The standalone helpers and the region queries.
 function describeRegion(): string[] {
   return [
     `regions: ${REGION_CODES.length}`,
-    `engineReady: ${isEngineReady()}`,
+    `installed: ${isRegionInstalled(REGION)}`,
+    `installed calling code: ${isCallingCodeInstalled(getCallingCodeForRegion(REGION))}`,
     `callingCode(${REGION}): ${getCallingCodeForRegion(REGION)}`,
     `supports ${NUMBER_TYPE}: ${regionSupportsNumberTypes(REGION, [NUMBER_TYPE])}`,
     `nationalPrefixOptional: ${isNationalPrefixOptional(REGION, NUMBER_TYPE)}`,

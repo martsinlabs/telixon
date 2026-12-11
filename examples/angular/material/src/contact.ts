@@ -2,7 +2,8 @@ import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { TelixonPhoneInput, TelixonRegionPicker, type ValidationError } from '@telixon/angular';
+import { TelixonPhoneInput, TelixonRegionPicker } from '@telixon/angular';
+import type { ValidationError } from '@telixon/core';
 
 @Component({
   selector: 'app-contact',
@@ -29,7 +30,7 @@ import { TelixonPhoneInput, TelixonRegionPicker, type ValidationError } from '@t
         <mat-error>Phone number is required.</mat-error>
       }
 
-      <mat-hint>Pick the country, then type the number.</mat-hint>
+      <mat-hint>Pick the region, then type the number.</mat-hint>
     </mat-form-field>
   `,
 })

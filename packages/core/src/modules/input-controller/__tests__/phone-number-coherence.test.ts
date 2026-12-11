@@ -1,5 +1,5 @@
-import { RegionCode } from '@telixon/core/engine';
 import { getExampleNumber } from '@telixon/core/testing';
+import { RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { getCallingCodeForRegion } from '../../calling-code-for-region';
 import { parsePhoneNumber } from '../../parse-phone-number';
@@ -77,7 +77,7 @@ function expectCoherent(
     expect(validationError.maxLength).toBeLessThan(phoneNumber.getNationalNumber().length);
   }
 
-  expect(phoneNumber.formatE164() !== null).toBe(phoneNumber.isPossible());
+  expect(phoneNumber.formatE164() !== null).toBe(phoneNumber.getCallingCode() !== null);
 
   const region = phoneNumber.getRegion();
   if (allowedRegions !== null && region !== null) {
@@ -321,7 +321,7 @@ describe('Region filters keep every query coherent', () => {
       expectCoherent(phoneNumber, mode, ['US']);
       expect(phoneNumber.isValid()).toBe(false);
       expect(phoneNumber.getValidationError()?.kind).toBe('INVALID_CALLING_CODE');
-      expect(phoneNumber.formatE164()).toBeNull();
+      expect(phoneNumber.formatE164()).toBe(mode === 'selector' ? `+380${UA_MOBILE}` : null);
     }
   });
 });

@@ -139,17 +139,6 @@ async function open(fixture: ComponentFixture<unknown>): Promise<void> {
 }
 
 describe('TelixonRegionPicker: first paint', () => {
-  it('shows the flag of the default region before the engine loads', () => {
-    configure();
-    const fixture = TestBed.createComponent(FieldHost);
-    fixture.detectChanges();
-
-    expect(fixture.componentInstance.picker().picker()).toBe(null);
-    expect(triggerFlag(fixture)).toBe(flagTransform('US'));
-    expect(trigger(fixture).disabled).toBe(true);
-    expect(popup(fixture).hidden).toBe(true);
-  });
-
   it('comes to life with the phone field', async () => {
     configure();
     const fixture = await mount(FieldHost);
@@ -566,11 +555,7 @@ describe('TelixonRegionPicker: the rows', () => {
 
   it('renders the custom trigger and row templates', async () => {
     configure();
-    const fixture = TestBed.createComponent(TemplatesHost);
-    fixture.detectChanges();
-    expect(part(fixture, '#custom-trigger').textContent?.trim()).toBe('US loading');
-
-    await settle(fixture);
+    const fixture = await mount(TemplatesHost);
     expect(part(fixture, '#custom-trigger').textContent?.trim()).toBe('US United States');
 
     await open(fixture);

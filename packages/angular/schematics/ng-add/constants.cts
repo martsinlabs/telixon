@@ -1,7 +1,7 @@
 export const PACKAGE_NAME = '@telixon/angular';
+export const TELIXON_SCOPE = '@telixon/';
 export const FLAGS_STYLESHEET = '@telixon/angular/flags/flags.css';
 export const PROVIDER_NAME = 'provideTelixon';
-export const PRELOAD_ARGUMENTS = '{ preloadEngine: true }';
 export const APPLICATION_PROJECT_TYPE = 'application';
 
 /** The builders whose `styles` option the CLI bundles into the application. */

@@ -1,43 +1,46 @@
+import { getRegistry } from '@telixon/core/registry';
+import { requireRegion } from '@telixon/core/utils/require-region';
 import {
-  getFormatIndex,
-  getRegionTypeCount,
+  findRegionIndex,
+  findRegionTypePosition,
+  getRegionCallingCodeIndex,
   getRegionTypeExample,
-  getRegionTypeId,
-  isFormatPrefixOptional,
+  isFormatNationalPrefixOptional,
   NumberType,
   RegionCode,
-} from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { getCallingCodeIndexByRegionIndex } from '@telixon/core/utils/get-calling-code-index-by-region-index';
-import { resolveMetadataTypes } from '../number-resolver/utils/resolve-metadata-types';
+  walkSegmentSatisfiedFormats,
+} from '@telixon/engine';
+import { EVERY_FORMAT_MASK } from '../number-resolver/utils/every-format-mask';
+import { resolveTypeIds } from '../number-resolver/utils/resolve-type-ids';
 import { selectNationalFormatIndex } from '../number-resolver/utils/select-national-format';
 
-/** Whether a `(region, type)` number can be written without its national (trunk) prefix. */
+/** Whether a `(region, type)` number can be written without its national (trunk) prefix. Throws {@link CallingCodeNotInstalledError} when `region` is not installed. */
 export function isNationalPrefixOptional(region: RegionCode, type: NumberType): boolean {
-  const resourceProvider = getResourceProvider();
-  const tables = resourceProvider.engine;
+  const registry = getRegistry();
+  const { metadata } = registry;
 
-  const regionIndex: number | undefined = resourceProvider.regionKeyToIndex[region];
-  if (regionIndex === undefined) return false;
+  const regionIndex: number = findRegionIndex(metadata, region);
+  if (regionIndex === -1) return false;
 
-  const callingCodeIndex: number = getCallingCodeIndexByRegionIndex(regionIndex);
-  if (callingCodeIndex === -1) return false;
+  const callingCodeIndex: number = getRegionCallingCodeIndex(metadata, regionIndex);
+  requireRegion(regionIndex);
 
-  for (const metadataType of resolveMetadataTypes(type)) {
-    const typeId: number = resourceProvider.numberTypeNames.indexOf(metadataType);
-    if (typeId < 0) continue;
+  for (const typeId of resolveTypeIds(type)) {
+    const typePosition: number = findRegionTypePosition(metadata, regionIndex, typeId);
+    if (typePosition === -1) continue;
+    const exampleNsn: string | undefined = getRegionTypeExample(metadata, regionIndex, typePosition);
+    if (exampleNsn === undefined) continue;
 
-    const typeCount: number = getRegionTypeCount(tables, regionIndex);
-    for (let typePosition = 0; typePosition < typeCount; typePosition++) {
-      if (getRegionTypeId(tables, regionIndex, typePosition) !== typeId) continue;
-      const exampleNsn: string | undefined = getRegionTypeExample(tables, regionIndex, typePosition);
-      if (exampleNsn === undefined) continue;
+    const formatPosition: number = selectNationalFormatIndex(
+      callingCodeIndex,
+      walkSegmentSatisfiedFormats(registry.segmentOf(callingCodeIndex), exampleNsn),
+      exampleNsn.length,
+      false,
+      EVERY_FORMAT_MASK,
+    );
+    if (formatPosition < 0) continue;
 
-      const formatPosition: number = selectNationalFormatIndex(callingCodeIndex, exampleNsn, false);
-      if (formatPosition < 0) continue;
-
-      return isFormatPrefixOptional(tables, getFormatIndex(tables, callingCodeIndex, formatPosition));
-    }
+    return isFormatNationalPrefixOptional(registry.formatsOf(callingCodeIndex), formatPosition);
   }
 
   return false;

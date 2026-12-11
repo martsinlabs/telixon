@@ -1,17 +1,20 @@
-import { selectCompleteFormat, selectPartialFormat } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
+import { selectCompleteFormat, selectPartialFormat } from '@telixon/engine';
 
-// National format index for `nationalDigits`, or -1: complete match (= formatNational), else partial while typing.
+// National format position under the calling code within `formatMask`, or -1: the complete match (= formatNational) for `nationalLength` digits among the formats of `satisfiedFormatMask`, else the partial choice while typing among them, within their length bound, as Google AsYouTypeFormatter picks its template.
 export function selectNationalFormatIndex(
   callingCodeIndex: number,
-  nationalDigits: string,
+  satisfiedFormatMask: number,
+  nationalLength: number,
   allowPartial: boolean,
+  formatMask: number,
 ): number {
-  const { engine } = getResourceProvider();
+  const formats = getRegistry().formatsOf(callingCodeIndex);
+  const admitted: number = satisfiedFormatMask & formatMask;
 
-  const complete: number = selectCompleteFormat(engine, callingCodeIndex, nationalDigits).national;
+  const complete: number = selectCompleteFormat(formats, admitted, nationalLength).national;
   if (complete !== -1) return complete;
   if (!allowPartial) return -1;
 
-  return selectPartialFormat(engine, callingCodeIndex, nationalDigits, 0).national;
+  return selectPartialFormat(formats, admitted, nationalLength, admitted).national;
 }

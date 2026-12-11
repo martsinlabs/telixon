@@ -63,9 +63,10 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
 
   function sync(widget: PhoneInput, widgetState: PhoneInputState): void {
     state = widgetState;
-    const phoneNumber: PhoneNumber = widget.getPhoneNumber();
-    const nextValue: string | null = formValue(phoneNumber);
-    const nextFault: ValidationError | null = formError(phoneNumber);
+    // A calling code not installed yet leaves the number without a verdict, with no value and no fault.
+    const phoneNumber: PhoneNumber | null = widgetState.pendingCallingCode === null ? widget.getPhoneNumber() : null;
+    const nextValue: string | null = phoneNumber === null ? null : formValue(phoneNumber);
+    const nextFault: ValidationError | null = phoneNumber === null ? null : formError(phoneNumber);
     const valueChanged: boolean = nextValue !== heldValue;
     heldValue = nextValue;
     heldFault = nextFault;
@@ -128,11 +129,12 @@ export function createWidgetBridge(options: WidgetBridgeOptions): WidgetBridge {
   }
 
   function rebuild(widget: PhoneInput, nextOptions: TelixonPhoneFieldOptions): void {
-    const phoneNumber: PhoneNumber = widget.getPhoneNumber();
-    // A valid number moves over whole, whatever the new options show. Other text stays for the new widget to read.
-    const carried: string | null = phoneNumber.isValid() ? phoneNumber.formatE164() : null;
+    const phoneNumber: PhoneNumber | null =
+      widget.getState().pendingCallingCode === null ? widget.getPhoneNumber() : null;
+    // A valid number moves over whole, whatever the new options show. Other text stays for the new widget to read, as do digits of a calling code not installed yet.
+    const carried: string | null = phoneNumber !== null && phoneNumber.isValid() ? phoneNumber.formatE164() : null;
     // Without national digits the field holds a calling code at most, which the new options seed again.
-    const startsOver: boolean = carried !== null || phoneNumber.getNationalNumber() === '';
+    const startsOver: boolean = carried !== null || (phoneNumber !== null && phoneNumber.getNationalNumber() === '');
     teardown();
     if (startsOver) element.value = '';
     build('options', nextOptions, carried === null ? null : valueWrite(carried));

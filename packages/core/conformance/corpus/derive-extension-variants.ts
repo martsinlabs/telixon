@@ -1,9 +1,4 @@
-import { REGION_CODES, RegionCode } from '@telixon/core';
 import { CorpusCase, RenderedExample } from './models';
-
-const REGION_ID_BY_CODE: ReadonlyMap<string, RegionCode> = new Map(
-  REGION_CODES.map((regionId) => [regionId, regionId]),
-);
 
 // One deterministic extension for every derived spelling.
 const EXTENSION_DIGITS = '22';
@@ -15,27 +10,25 @@ export function deriveExtensionVariants(renderedExamples: readonly RenderedExamp
   const variants: CorpusCase[] = [];
 
   for (const { example, rendered } of renderedExamples) {
-    const { regionCode, e164 } = example;
+    const { region, e164 } = example;
 
     if (rendered.formatInternational) {
       variants.push({
         family: 'display-variant',
         kind: 'extension-explicit-label',
         input: `${rendered.formatInternational} ext. ${EXTENSION_DIGITS}`,
-        regionCode,
-        sourceE164: e164,
+        source: example,
       });
     }
 
-    const defaultRegion = REGION_ID_BY_CODE.get(regionCode);
-    if (rendered.formatNational && defaultRegion) {
+    // The national rendering is read under its region, which a non-geographical calling code has none of.
+    if (rendered.formatNational && region !== null) {
       variants.push({
         family: 'display-variant',
         kind: 'extension-ambiguous-label',
         input: `${rendered.formatNational} x${EXTENSION_DIGITS}`,
-        defaultRegion,
-        regionCode,
-        sourceE164: e164,
+        defaultRegion: region,
+        source: example,
       });
     }
 
@@ -43,8 +36,7 @@ export function deriveExtensionVariants(renderedExamples: readonly RenderedExamp
       family: 'display-variant',
       kind: 'extension-rfc3966',
       input: `${e164};ext=${EXTENSION_DIGITS}`,
-      regionCode,
-      sourceE164: e164,
+      source: example,
     });
   }
 

@@ -66,9 +66,9 @@
               <a class="demo-link" href="/sync-init.html">
                 <span class="demo-name">SyncInit</span>
                 <span class="demo-desc">
-                  Measures <code>ensureEngineReadySync()</code> from <code>@telixon/core/sync-init</code>: total time,
+                  Measures <code>installAllRegions()</code> from <code>@telixon/core/all</code> for total time,
                   main-thread block, and dropped frames against the display's real refresh, with a
-                  <code>requestAnimationFrame</code> spinner that reveals any stutter.
+                  <code>requestAnimationFrame</code> spinner revealing any stutter.
                 </span>
               </a>
             </li>
@@ -76,9 +76,9 @@
               <a class="demo-link" href="/async-init.html">
                 <span class="demo-name">AsyncInit</span>
                 <span class="demo-desc">
-                  The same readout for <code>ensureEngineReady()</code> from <code>@telixon/core</code>. Open it beside
-                  SyncInit to compare: total time runs higher, but the off-thread decode keeps the main-thread block and
-                  dropped frames near zero.
+                  The same readout for <code>loadAndInstallAllRegions()</code> from <code>@telixon/core/all-lazy</code>,
+                  which fetches every region as a lazy chunk before the install. Open it beside SyncInit to compare the
+                  fetch against the bundled module.
                 </span>
               </a>
             </li>

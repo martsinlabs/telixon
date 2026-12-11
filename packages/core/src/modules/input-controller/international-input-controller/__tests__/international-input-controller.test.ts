@@ -1,5 +1,5 @@
-import type { RegionCode } from '@telixon/core/engine';
 import { getExampleNumber } from '@telixon/core/testing';
+import type { RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { createInternationalInputController } from '..';
 

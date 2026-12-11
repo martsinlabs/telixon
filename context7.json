@@ -20,8 +20,8 @@
   ],
   "excludeFiles": ["CHANGELOG.md"],
   "rules": [
-    "Telixon is a standalone library with its own engine compiled from Google libphonenumber metadata; it has no runtime dependency on any other phone number library.",
-    "Initialize the engine with ensureEngineReady before calling parse or controller APIs; ensureEngineReadySync from @telixon/core/sync-init is the synchronous entry.",
+    "Telixon is a standalone library with its own engine, the @telixon/engine package compiled from Google libphonenumber metadata; it has no runtime dependency on any other phone number library.",
+    "Install the regions an application serves before parsing or reading a controller: installRegions from @telixon/core with a module from @telixon/core/regions/<XX>, installAllRegions from @telixon/core/all for every region, or loadAndInstallAllRegions from @telixon/core/all-lazy to fetch every region as a lazy chunk. The nine non-geographical calling codes, +800 among them, which no region owns, install through installNonGeographicalCallingCodes from @telixon/core/non-geographical or through either all entry, never through a region module.",
     "Use @telixon/core for parsing, formatting, and validation; use @telixon/web-sdk to attach the input controller to a DOM input element.",
     "Use @telixon/angular in Angular applications; TelixonPhoneInput turns an input into a phone field that works as a form control, TelixonRegionPicker adds the flag and a searchable list of regions, and ng add @telixon/angular sets an application up.",
     "The full documentation lives at https://telixon.dev and the conformance dashboards at https://proof.telixon.dev."

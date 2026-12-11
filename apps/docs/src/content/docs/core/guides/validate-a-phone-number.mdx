@@ -5,14 +5,15 @@ sidebar:
   label: Validate a phone number
 ---
 
-`isValid` is the verdict. `isPossibleWithReason` checks the calling code and the length and never
-reads the digits, which is why a number nobody was assigned can still pass. `getValidationError`
-names the exact fault, with the length or the prefix that fixes it where one exists.
+`isValid` is the verdict. `isPossibleWithReason` checks the calling code and the length.
+`getValidationError` names the exact fault and, where one exists, the length or the prefix behind
+it. The examples run after `installRegions(US)` from `@telixon/core/regions/US`, as
+[Install regions](/core/install-regions/) describes.
 
 ## Possibility
 
-An unfinished number comes back `TOO_SHORT`. A number whose digits belong to no assigned range
-still comes back `IS_POSSIBLE`, because the check never reads them.
+Unfinished numbers come back `TOO_SHORT`. Digits belonging to no assigned range still come back
+`IS_POSSIBLE`, because the check never reads them.
 
 ```ts
 import { parsePhoneNumber } from '@telixon/core';
@@ -33,10 +34,9 @@ The six reason codes are under
 ## Validation error
 
 [`getValidationError`](/core/reference/phone-number/#getvalidationerror) returns `null` when
-nothing needs correcting. A valid number typed without its trunk prefix still gets
-`NATIONAL_PREFIX_MISSING`, which is why this guide gates on `isValid` first. Otherwise it returns
-one of [nine kinds](/core/reference/validation-error/). Five of them carry the length or the prefix
-behind the fault:
+nothing needs correcting and otherwise one of [nine kinds](/core/reference/validation-error/), five
+of which carry the length or the prefix behind the fault. The guide gates on `isValid` first, since
+a valid number typed without its national prefix still reports `NATIONAL_PREFIX_MISSING`:
 
 ```ts
 import { parsePhoneNumber, type ValidationError } from '@telixon/core';
@@ -46,7 +46,7 @@ function describe(error: ValidationError): string {
     case 'EMPTY':
       return 'Enter a phone number.';
     case 'INVALID_CALLING_CODE':
-      return 'No country uses this calling code.';
+      return 'This calling code does not exist.';
     case 'TOO_SHORT':
       return `Too short. Use at least ${error.minLength} digits.`;
     case 'TOO_LONG':
@@ -69,9 +69,6 @@ if (!number.isValid()) {
   describe(number.getValidationError()!); // 'Too short. Use at least 10 digits.'
 }
 ```
-
-The error answers for the value as it stands, which means a half-typed number reports `TOO_SHORT`
-the same way a finished wrong one does.
 
 To restrict validity to a single region at parse time, use
 [`strict`](/core/reference/parse-phone-number/#strict).

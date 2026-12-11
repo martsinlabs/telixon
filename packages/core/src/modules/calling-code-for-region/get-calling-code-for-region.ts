@@ -1,5 +1,5 @@
-import { getRegionCallingCode, RegionCode } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
+import { findRegionIndex, getCallingCodeDigits, getRegionCallingCodeIndex, RegionCode } from '@telixon/engine';
 
 /**
  * The country calling code for `region`, without the `+`, or `'0'` for a region the engine does not
@@ -8,8 +8,9 @@ import { getResourceProvider } from '@telixon/core/resource-provider';
  * @example getCallingCodeForRegion('US'); // '1'
  */
 export function getCallingCodeForRegion(region: RegionCode): string {
-  const resourceProvider = getResourceProvider();
-  const regionIndex: number | undefined = resourceProvider.regionKeyToIndex[region];
-  if (regionIndex === undefined) return '0';
-  return String(getRegionCallingCode(resourceProvider.engine, regionIndex));
+  const registry = getRegistry();
+  const regionIndex: number = findRegionIndex(registry.metadata, region);
+  if (regionIndex === -1) return '0';
+  const { metadata } = registry;
+  return getCallingCodeDigits(metadata, getRegionCallingCodeIndex(metadata, regionIndex));
 }

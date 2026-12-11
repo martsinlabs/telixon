@@ -1,4 +1,4 @@
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { loadOracle } from '../oracle';
 import { createAirtightEnumerator } from './airtight-enumerator';
 import { createDivergenceCollector } from './differential';
-import { geographicDomain } from './enumeration-domain';
+import { buildEnumerationDomain } from './enumeration-domain';
 import { createNumberEnumerator, EnumeratedNumber } from './number-enumerator';
 
 // Differential fuzzer: checks every method against Google's libphonenumber at the pinned commit. Two
@@ -14,7 +14,7 @@ import { createNumberEnumerator, EnumeratedNumber } from './number-enumerator';
 // pure index->number maps, so a run is one slice; FUZZ_SHARD_COUNT/INDEX or FUZZ_START/FUZZ_N pick it.
 
 const oracle = await loadOracle();
-const { regions, callingCodes } = geographicDomain(oracle);
+const { regions, callingCodes } = buildEnumerationDomain(oracle);
 
 const MIN_LENGTH = Number(process.env.FUZZ_MINLEN ?? 5);
 const MAX_LENGTH = Number(process.env.FUZZ_MAXLEN ?? 14);
@@ -22,7 +22,7 @@ const MAX_LENGTH = Number(process.env.FUZZ_MAXLEN ?? 14);
 const enumerator = createNumberEnumerator({ callingCodes, regions, minLength: MIN_LENGTH, maxLength: MAX_LENGTH });
 const airtight =
   process.env.FUZZ_AIRTIGHT === '1'
-    ? createAirtightEnumerator(getResourceProvider().engine, callingCodes, MIN_LENGTH, MAX_LENGTH)
+    ? createAirtightEnumerator(getRegistry(), callingCodes, MIN_LENGTH, MAX_LENGTH)
     : null;
 
 const limit: number = airtight ? airtight.total : enumerator.distinctLimit;
@@ -75,7 +75,6 @@ describe('Differential fuzzer vs Google libphonenumber', () => {
     console.log(
       `\nFuzzed ${count.toLocaleString()} inputs [${start.toLocaleString()}..${(start + count).toLocaleString()}) vs Google libphonenumber @ ${oracle.commit} (${enumeration}, lengths ${MIN_LENGTH}-${MAX_LENGTH})`,
     );
-    console.log(`Skipped (non-geographic 001, out of scope): ${collector.skipped.toLocaleString()}`);
     console.log(`Divergences: ${collector.total} across ${patterns.length} distinct patterns\n`);
     for (const pattern of patterns.slice(0, 50)) {
       const where = pattern.exampleRegion ? ` region=${pattern.exampleRegion}` : '';

@@ -1,5 +1,6 @@
-import { NumberType, RegionCode } from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
+import { NumberTypeFilter } from '@telixon/core/models';
+import { NumberType, RegionCode } from '@telixon/engine';
+import { ResolvedWalk } from '../../number-resolver/models';
 
 /**
  * The possibility check as a reason code: a resolvable calling code and a length the region dials,
@@ -33,14 +34,13 @@ export type ValidationError =
   /** International-significant input begins with national-dialing digits (trunk prefix or carrier code). `prefix` is the exact leading digits to drop. */
   | { readonly kind: 'NATIONAL_PREFIX_PRESENT'; readonly prefix: string };
 
-export interface ResolvedPhoneNumber {
-  readonly nationalDigits: string;
+// The number as the parse left it: the walk the queries read, plus the premises of the read.
+export interface ResolvedPhoneNumber extends ResolvedWalk {
   readonly callingCode: string;
-  readonly callingCodeState: number;
-  readonly endState: number;
+  // Index of the calling code whose segment the walk entered, or -1.
+  readonly callingCodeIndex: number;
   readonly defaultRegionIndex: number;
-  readonly regionFilter: BinaryFilter | null;
-  readonly numberTypeFilter: BinaryFilter | null;
+  readonly numberTypeFilter: NumberTypeFilter | null;
   readonly nationalPrefixPresent: boolean;
   readonly readAsNational: boolean;
   readonly callingCodeSeeded: boolean;
@@ -76,7 +76,7 @@ export interface PhoneNumber {
   getExtension(): string | null;
   /** The region the number resolves to, or `null` when none does. */
   getRegion(): RegionCode | null;
-  /** E.164, or `null` when the number is not possible. */
+  /** E.164 from the calling code and the national significant number, whether or not the number is possible, or `null` when no calling code was read. */
   formatE164(): string | null;
   /** National format, or `null` when the number is not possible. */
   formatNational(): string | null;

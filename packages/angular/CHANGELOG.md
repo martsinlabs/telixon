@@ -1,15 +1,40 @@
 # Changelog
 
 All notable changes to `@telixon/angular` are documented in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the major version follows Angular's, one line per
-Angular major, with minor and patch versions for the package's own changes.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The major version follows Angular's, one
+line per Angular major, with minor and patch versions for the package's own changes.
 
 ## [Unreleased]
 
+### Added
+
+- `provideTelixon({ regions })` installs the given regions when the application starts, on the
+  server and in the browser alike. Each one is the default export of `@telixon/core/regions/<code>`.
+
+### Changed
+
+- `ng add @telixon/angular` adds `provideTelixon()` without options and puts `@telixon/web-sdk` and
+  `@telixon/core` in the application's dependencies.
+- `TelixonPhoneInput` and `TelixonPhoneField` attach after the first render. Fields whose calling
+  code is not installed keep the digits as typed, with the value and the error `null` until the
+  region is installed.
+- `@telixon/web-sdk` and `@telixon/core` become peer dependencies on their current majors.
+  Applications install both next to the package.
+- The default message for `INVALID_CALLING_CODE` is "This calling code does not exist.", in the
+  form of the other messages. It read "No country uses this calling code." before.
+
+### Removed
+
+- The re-exports of `@telixon/web-sdk`, `@telixon/web-sdk/flags`, and `@telixon/core`. The widgets
+  and the flag helpers come from `@telixon/web-sdk`, while `ValidationError`, `installRegions`, and
+  the rest of the core API come from `@telixon/core`.
+- `TelixonOptions.preloadEngine`. `regions` names what the application installs.
+- The `--preload-engine` option of `ng add @telixon/angular`. The schematic takes `--project` alone.
+
 ### Fixed
 
-- `TelixonPhoneInput` keeps text typed before hydration when a control with no value binds. The widget
-  reads it as an edit and hands the number to the form.
+- `TelixonPhoneInput` keeps text typed before hydration when a control with no value binds. The
+  widget reads it as an edit and hands the number to the form.
 
 ## [22.0.1] - 2026-10-13
 
@@ -49,7 +74,8 @@ Angular major, with minor and patch versions for the package's own changes.
   value is the number in E.164 while it is valid and `null` otherwise. An invalid number reports its
   fault under `telixonPhone`, while a field with no digits after the calling code leaves emptiness
   to `Validators.required`. The field follows its options when they change. It exposes the web-sdk
-  widget as `phone`, its state as `state`, the input as `element`, a `disabled` signal, and `focus()`.
+  widget as `phone`, its state as `state`, the input as `element`, a `disabled` signal, and
+  `focus()`.
 - `TelixonRegionPicker` is the region picker of a phone field, a trigger with the flag and a
   searchable list of regions, linked through `[for]`. The field owns the region. The list follows
   the field's filters, takes its names from `LOCALE_ID`, and opens in the top layer where the

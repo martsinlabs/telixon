@@ -10,11 +10,6 @@
       "$default": {
         "$source": "projectName"
       }
-    },
-    "preloadEngine": {
-      "type": "boolean",
-      "description": "Whether provideTelixon starts the engine load right after the first render.",
-      "default": true
     }
   }
 }

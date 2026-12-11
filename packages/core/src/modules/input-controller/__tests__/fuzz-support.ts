@@ -1,4 +1,4 @@
-import type { NumberType, RegionCode } from '../../../engine';
+import type { NumberType, RegionCode } from '@telixon/engine';
 import { getCallingCodeForRegion } from '../../calling-code-for-region';
 import type { PhoneNumber } from '../../phone-number';
 import { getPlaceholders } from '../../placeholders';

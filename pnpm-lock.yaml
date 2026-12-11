@@ -159,6 +159,9 @@ importers:
       '@telixon/angular':
         specifier: workspace:*
         version: link:../../../packages/angular/dist
+      '@telixon/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
       rxjs:
         specifier: ^7.8.0
         version: 7.8.2
@@ -214,6 +217,9 @@ importers:
       '@telixon/angular':
         specifier: workspace:*
         version: link:../../../packages/angular/dist
+      '@telixon/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
       rxjs:
         specifier: ^7.8.0
         version: 7.8.2
@@ -249,6 +255,9 @@ importers:
 
   examples/web-components/kitchen-sink:
     dependencies:
+      '@telixon/core':
+        specifier: workspace:*
+        version: link:../../../packages/core
       '@telixon/web-components':
         specifier: workspace:*
         version: link:../../../packages/web-components
@@ -292,12 +301,6 @@ importers:
 
   packages/angular:
     dependencies:
-      '@telixon/core':
-        specifier: workspace:^
-        version: link:../core
-      '@telixon/web-sdk':
-        specifier: workspace:^
-        version: link:../web-sdk
       tslib:
         specifier: ^2.8.0
         version: 2.8.1
@@ -338,6 +341,12 @@ importers:
       '@schematics/angular':
         specifier: ~22.2.2
         version: 22.2.2(chokidar@5.0.0)
+      '@telixon/core':
+        specifier: workspace:*
+        version: link:../core
+      '@telixon/web-sdk':
+        specifier: workspace:*
+        version: link:../web-sdk
       jsdom:
         specifier: ^28.0.0
         version: 28.1.0
@@ -356,6 +365,10 @@ importers:
     publishDirectory: dist
 
   packages/core:
+    dependencies:
+      '@telixon/engine':
+        specifier: ^1.0.0
+        version: 1.0.1
     devDependencies:
       '@types/google-libphonenumber':
         specifier: ^7.4.30
@@ -371,14 +384,13 @@ importers:
         version: 1.13.15
 
   packages/web-components:
-    dependencies:
+    devDependencies:
       '@telixon/core':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../core
       '@telixon/web-sdk':
-        specifier: workspace:^
+        specifier: workspace:*
         version: link:../web-sdk
-    devDependencies:
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -3052,6 +3064,10 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@telixon/engine@1.0.1':
+    resolution: {integrity: sha512-YETI4S6QfSO4dLwjNwP6NRgG3pgcnz1wXFwIo1Ybt+/nFM0OI69t+JxXnCxEEyiodQ7jrNdIPU9GKLSNpXRrqw==}
+    engines: {node: '>=18'}
 
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
@@ -8716,6 +8732,8 @@ snapshots:
   '@speed-highlight/core@1.2.24': {}
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@telixon/engine@1.0.1': {}
 
   '@tybys/wasm-util@0.10.4':
     dependencies:

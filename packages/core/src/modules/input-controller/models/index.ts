@@ -1,4 +1,4 @@
-import { NumberType, RegionCode } from '@telixon/core/engine';
+import { NumberType, RegionCode } from '@telixon/engine';
 import { NumberResolverSnapshot, NumberTypeProfileRef } from '../../number-resolver/models';
 import { PhoneNumber } from '../../phone-number/models';
 
@@ -8,6 +8,8 @@ export interface InputState {
   readonly value: string;
   /** The region the value resolves to, or `null` when none does; a field with no digits reports the configured default region. */
   readonly region: RegionCode | null;
+  /** The calling code the field needs and the application has not installed, as digits without the `+`, or `null`. While it is set the value holds the digits as typed, unformatted, and validity is unknown. The controller resolves them once the code is installed, which `whenCallingCodeInstalled` awaits. */
+  readonly pendingCallingCode: string | null;
   /** Caret start, as an index into `value`. */
   readonly selectionStart: number;
   /** Caret end. Equal to `selectionStart` unless a range is selected. */
@@ -20,6 +22,8 @@ export interface InputControllerState extends InputState {
   readonly formatIndex: number | null;
   readonly nationalPrefixPresent: boolean;
   readonly plusErased: boolean;
+  // The whole text a pending state was set from, read again as a paste once its calling code is installed; null for a state resolved from its digits.
+  readonly pendingText: string | null;
 }
 
 export interface InputChange {
@@ -29,6 +33,11 @@ export interface InputChange {
 }
 
 export type CaretIndex = number;
+
+// Receives the digits of a value in order; a NumberResolver is one, a digit collector another.
+export interface DigitSink {
+  advance(digit: number): void;
+}
 
 /**
  * A state controller for a phone-number field. Every state-changing call returns the next

@@ -19,7 +19,7 @@ function newestMtime(directory: string): number {
 
 let builtEntryMtime: number;
 try {
-  builtEntryMtime = statSync(join(packageRoot, 'dist/index.node.js')).mtimeMs;
+  builtEntryMtime = statSync(join(packageRoot, 'dist/index.js')).mtimeMs;
 } catch {
   throw new Error('Benchmarks measure the built package; run `pnpm build` first.');
 }

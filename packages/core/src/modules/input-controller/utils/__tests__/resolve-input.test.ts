@@ -3,9 +3,15 @@ import { resolveInput } from '../resolve-input';
 
 function run(value: string, insertText: string, selectionStart: number, selectionEnd: number) {
   let digits = '';
-  const caretIndex = resolveInput(value, { insertText, selectionStart, selectionEnd }, (digit) => {
-    digits += String(digit);
-  });
+  const caretIndex = resolveInput(
+    value,
+    { insertText, selectionStart, selectionEnd },
+    {
+      advance(digit: number): void {
+        digits += String(digit);
+      },
+    },
+  );
   return { digits, caretIndex };
 }
 

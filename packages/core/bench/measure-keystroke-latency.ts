@@ -1,4 +1,5 @@
-import { createInternationalInputController, ensureEngineReady, type InputController } from '#dist';
+import { createInternationalInputController, type InputController } from '#dist';
+import { installAllRegions } from '#dist/all';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +7,7 @@ import { consume, flushSink } from './consume';
 import { CORPUS } from './corpus';
 import './require-fresh-dist';
 
-await ensureEngineReady();
+installAllRegions();
 
 const WARMUP_PASSES = 3;
 const MEASUREMENT_PASSES = 5;

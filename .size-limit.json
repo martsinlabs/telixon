@@ -1,13 +1,8 @@
 [
   {
-    "name": "@telixon/core (Node entry)",
-    "path": "packages/core/dist/index.node.js",
-    "limit": "26 kB"
-  },
-  {
-    "name": "@telixon/core (browser entry)",
-    "path": "packages/core/dist/index.browser.js",
-    "limit": "29 kB"
+    "name": "@telixon/core",
+    "path": ["packages/core/dist/index.js", "packages/core/dist/registry.js"],
+    "limit": "22 kB"
   },
   {
     "name": "@telixon/web-sdk",

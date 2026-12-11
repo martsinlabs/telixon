@@ -1,5 +1,5 @@
-import { PhoneNumberFormattingContext } from '@telixon/core/engine';
-import { MetadataPlaceholders } from '@telixon/core/resource-provider/models';
+import { MetadataPlaceholders } from '@telixon/core/registry/models';
+import { FormattingContext } from '@telixon/engine';
 
 // Assembles the engine formatting context from a display mask and the load-time placeholders.
 export function buildFormattingContext(
@@ -7,9 +7,9 @@ export function buildFormattingContext(
   nationalNumber: string,
   placeholders: MetadataPlaceholders,
   nationalPrefix?: string,
-): PhoneNumberFormattingContext {
-  const context: PhoneNumberFormattingContext = {
-    mask,
+): FormattingContext {
+  const context: FormattingContext = {
+    inputMask: mask,
     nationalNumber,
     digitPlaceholder: placeholders.digitPlaceholder,
     nationalPrefixPlaceholder: placeholders.nationalPrefixPlaceholder,

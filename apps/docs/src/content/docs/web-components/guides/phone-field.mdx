@@ -8,18 +8,16 @@ sidebar:
 import { Code } from '@astrojs/starlight/components';
 import styles from '../../../../../../../examples/web-components/kitchen-sink/src/static/styles.css?raw';
 
-[`<telixon-phone-field>`](/web-components/phone-field/) turns the `<input>` inside it into a phone
-field. Once the engine has loaded, the element attaches a [`PhoneInput`](/web-sdk/phone-input/) of
-`@telixon/web-sdk` to the input, the widget that formats the text and tracks the region. From then
-on the field is live. The element is form-associated. The form submits its value in E.164 under the
-element's `name` and validates it like a native field, while the input itself carries no name.
+[`<telixon-phone-field>`](/web-components/phone-field/) runs on the `<input>` inside it and is
+form-associated. The form submits its value in E.164 under the element's `name` and validates it
+like a native field, while the input itself carries no name.
 
 ## Configure the field
 
 The attributes `mode`, `default-region`, `calling-code-in-input`, `plus-prefix`, `strict`,
 `region-filter`, `number-type-filter`, and `placeholder-number-type` configure the widget. The
-[reference](/web-components/phone-field/#attributes) lists each with its default. An element
-without any of them runs in international mode with the calling code inside the input. The `value`
+[reference](/web-components/phone-field/#attributes) lists each with its default. Elements without
+any of them run in international mode with the calling code inside the input. The `value`
 attribute gives the field its first number.
 
 ```html
@@ -28,25 +26,26 @@ attribute gives the field its first number.
 </telixon-phone-field>
 ```
 
-Typing `4155550132` into an empty field of this shape shows `415-555-0132`. The same digits show
-`(415) 555-0132` in a field with `mode="national"`. With the calling code inside the input and
-`plus-prefix="fixed"`, they show `+1 415-555-0132`.
+Without the `value` attribute, typing `4155550132` into this field shows `415-555-0132`. The same
+digits show `(415) 555-0132` in a field with `mode="national"`. With the calling code inside the
+input and `plus-prefix="fixed"`, they show `+1 415-555-0132`.
 
 The `options` property takes the whole options object, which a framework binds in one expression.
-A set object replaces the attributes as a whole. `null` hands the options back to the attributes:
+Setting an object replaces the attributes as a whole, while `null` hands the options back to the
+attributes:
 
 ```js
 field.options = { mode: 'international', defaultRegion: 'US', display: { callingCodeInInput: false } };
 ```
 
-A change of the options keeps or replaces the widget as [the reference](/web-components/phone-field/#new-options)
-describes.
+Changing the options keeps or replaces the widget as
+[the reference](/web-components/phone-field/#new-options) describes.
 
 ## Read and write the value
 
-The `value` property holds the number in E.164 while the number is valid and `null` at any other
-time. The `telixon-change` event fires whenever that value changes through an edit or through new
-options, with the value in `event.detail.value`:
+The [`value`](/web-components/phone-field/#properties) property holds the number in E.164 while the
+number is valid and `null` at any other time. `telixon-change` fires whenever this value changes,
+with the value in `event.detail.value`:
 
 ```js
 field.addEventListener('telixon-change', (event) => {
@@ -54,11 +53,10 @@ field.addEventListener('telixon-change', (event) => {
 });
 ```
 
-A written value shows in the input the way the field formats numbers. With the calling code outside
-the input, `+442071838750` shows as `20 7183 8750` with the United Kingdom as the region. In a
-national field the same value shows as `020 7183 8750`. With the calling code inside the input it
-shows as `44 20 7183 8750`. A write fires no `telixon-change`, since the page already knows the
-value. `''` clears the field.
+Written values show in the input the way the field formats numbers. With the calling code outside
+the input, `+442071838750` shows as `20 7183 8750` with the United Kingdom as the region. The
+national field shows the same value as `020 7183 8750`. With the calling code inside the input it
+shows as `44 20 7183 8750`.
 
 ```js
 field.value = '+442071838750';
@@ -70,7 +68,7 @@ field is live.
 
 ## Validate with the form
 
-A partial number blocks the form's submission the way an invalid native field does, with a message
+Partial numbers block the form's submission the way an invalid native field does, with a message
 anchored at the input. The `fault` property holds the
 [`ValidationError`](/core/reference/validation-error/) behind it:
 
@@ -79,12 +77,11 @@ field.fault; // { kind: 'TOO_SHORT', minLength: 10 }
 field.validationMessage; // "This number is too short."
 ```
 
-A field without digits reports no fault. `required` makes it report `valueMissing`, as
-[the reference](/web-components/phone-field/#validation) describes. `checkValidity()` and
-`reportValidity()` work as on a native field.
+`checkValidity()` and `reportValidity()` work as on a native field. The empty field and `required`
+behave as [the reference](/web-components/phone-field/#validation) describes.
 
-The `error-message` attribute replaces the message for every fault. The `errorMessage` property takes
-a function from the fault to its message, which can give each fault its own text:
+The `error-message` attribute replaces the message for every fault. The `errorMessage` property
+takes a function from the fault to its message, which can give each fault its own text:
 
 ```js
 field.errorMessage = (fault) => (fault.kind === 'TOO_SHORT' ? 'Add the missing digits.' : 'Check the number.');
@@ -104,7 +101,7 @@ telixon-phone-field:state(user-invalid) input {
   border-color: #e5484d;
 }
 
-telixon-phone-field:state(engine-loading) input {
+telixon-phone-field:state(pending-calling-code) input {
   opacity: 0.7;
 }
 ```
@@ -122,8 +119,8 @@ The picker takes `::part()` rules and the `--tlx-picker-*` custom properties, as
 
 ## The input element
 
-A `<label for>` points at the input, which takes focus. A label pointed at the element, or wrapped
-around it, moves focus into the input as well. `type="tel"` shows the phone keypad on iOS and
+The `<label for>` points at the input, which takes focus. Labels pointed at the element, or wrapped
+around it, move focus into the input as well. `type="tel"` shows the phone keypad on iOS and
 Android. `autocomplete="tel"` lets the browser fill the number from the user's profile, which the
 field reads against its region. Keep the input's font size at 16 px or larger, because iOS Safari
 zooms into a smaller field on focus.

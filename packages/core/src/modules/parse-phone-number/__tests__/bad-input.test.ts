@@ -11,6 +11,15 @@ describe('parsePhoneNumber bad input', () => {
     }
   });
 
+  it('names no calling code for digits spelling none', () => {
+    for (const input of ['+999 1234', '+80 123', '+0 123']) {
+      const phoneNumber = parsePhoneNumber(input);
+
+      expect(phoneNumber.isPossibleWithReason()).toBe('INVALID_CALLING_CODE');
+      expect(phoneNumber.getCallingCode()).toBeNull();
+    }
+  });
+
   it('reads a number input through its string form', () => {
     const phoneNumber = parsePhoneNumber(12015550123 as unknown as string, { defaultRegion: 'US' });
 

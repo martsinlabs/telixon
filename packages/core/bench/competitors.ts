@@ -1,5 +1,6 @@
-import { ensureEngineReady, parsePhoneNumber as telixonParse, type PhoneNumber as TelixonPhoneNumber } from '#dist';
-import { type RegionCode } from '@telixon/core/engine';
+import { parsePhoneNumber as telixonParse, type PhoneNumber as TelixonPhoneNumber } from '#dist';
+import { installAllRegions } from '#dist/all';
+import { type RegionCode } from '@telixon/engine';
 import googleLibphonenumber from 'google-libphonenumber';
 import libphonenumberJsParse, {
   validatePhoneNumberLength,
@@ -24,7 +25,7 @@ export interface PhoneLibraryAdapter {
   formatRfc3966: (parsed: unknown) => string;
 }
 
-export const telixonReady: Promise<void> = ensureEngineReady();
+installAllRegions();
 
 // ── Telixon ──────────────────────────────────────────────
 

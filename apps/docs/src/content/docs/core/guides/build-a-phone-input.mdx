@@ -1,22 +1,29 @@
 ---
 title: Build a phone input
-description: Wire a phone field to a controller that formats live, moves the caret, and keeps history.
+description: Wire a phone field to a controller formatting on every keystroke, placing the caret, and keeping history.
 ---
 
-A phone input pairs a plain `<input>` with an
-[`InputController`](/core/reference/input-controller/). The field emits edits; the controller
+The phone input pairs a plain `<input>` with an
+[`InputController`](/core/reference/input-controller/). The field emits edits and the controller
 returns the next state to write back.
 
 ## Create the controller
 
-A single-region form takes a national controller. For a field that accepts any region, jump to
+The single-region form takes a national controller. For a field accepting any region, jump to
 [the international field](#the-international-field).
 
 ```ts
-import { createNationalInputController } from '@telixon/core';
+import { createNationalInputController, installRegions } from '@telixon/core';
+import US from '@telixon/core/regions/US';
+
+installRegions(US);
 
 const controller = createNationalInputController({ defaultRegion: 'US' });
 ```
+
+The field reads the tables of its calling code, installed by region once per process.
+[Install regions](/core/install-regions/) covers every region at once, which an international field
+needs.
 
 ## Wire the field
 
@@ -53,14 +60,14 @@ input.addEventListener('beforeinput', (event) => {
 });
 ```
 
-Type `4155550132` and the field shows `(415) 555-0132`, with the caret after the last digit. A
-paste flows through the same handler. This minimal handler stops at typing, paste, and plain
-deletes; word deletes, line deletes, and IME composition need branches of their own, which
+Type `4155550132` and the field shows `(415) 555-0132`, with the caret after the last digit.
+Pasting flows through the same handler. This minimal handler stops at typing, paste, and plain
+deletes, while word deletes, line deletes, and IME composition need branches of their own, which
 [`PhoneInput`](/web-sdk/phone-input/) from `@telixon/web-sdk` handles.
 
 ## Undo and redo
 
-The controller already holds the [history](/core/reference/input-controller/#history); wire the
+The controller already holds the [history](/core/reference/input-controller/#history). Wire the
 keys to it:
 
 ```ts
@@ -85,12 +92,13 @@ controller.getPhoneNumber().isValid(); // true
 controller.getPhoneNumber().formatE164(); // '+14155550132'
 ```
 
-Every `PhoneNumber` method is available on it, the possibility check and the typed validation
-error included. [Phone number validation in JavaScript](/core/guides/validate-a-phone-number/) covers them.
+Every `PhoneNumber` method is available on it, the possibility check and the typed validation error
+included. [Phone number validation in JavaScript](/core/guides/validate-a-phone-number/) covers
+them.
 
 ## The international field
 
-A field that takes numbers from anywhere switches to the international controller. The region
+Fields taking numbers from anywhere switch to the international controller, where the region
 follows the digits from the first keystroke:
 
 ```ts
@@ -99,10 +107,10 @@ import { createInternationalInputController } from '@telixon/core';
 const controller = createInternationalInputController();
 
 let state = controller.insert('', '1', 0, 0);
-// { value: '1 ', region: 'US', selectionStart: 2, selectionEnd: 2 }
+// { value: '1 ', region: 'US', pendingCallingCode: null, selectionStart: 2, selectionEnd: 2 }
 
 state = controller.insert(state.value, '4155550132', 2, 2);
-// { value: '1 415-555-0132', region: 'US', selectionStart: 14, selectionEnd: 14 }
+// { value: '1 415-555-0132', region: 'US', pendingCallingCode: null, selectionStart: 14, selectionEnd: 14 }
 ```
 
 The display modes, including the leading `+`, are under
@@ -110,7 +118,7 @@ The display modes, including the leading `+`, are under
 
 ## Restrict number types
 
-A field for one kind of number filters the rest out. A support-line field takes only toll-free
+Fields for one kind of number filter the rest out. The support line below takes only toll-free
 numbers:
 
 ```ts

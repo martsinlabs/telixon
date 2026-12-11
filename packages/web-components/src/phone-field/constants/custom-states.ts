@@ -1,5 +1,7 @@
-/** Custom states of the element, matched with `:state()`. */
-export const ENGINE_LOADING_STATE = 'engine-loading';
+// Custom states of the element, matched with `:state()`.
+
+/** Set while the calling code of the field's number is not installed and the digits stand as typed. */
+export const PENDING_CALLING_CODE_STATE = 'pending-calling-code';
 export const VALID_STATE = 'valid';
 export const INVALID_STATE = 'invalid';
 export const USER_VALID_STATE = 'user-valid';

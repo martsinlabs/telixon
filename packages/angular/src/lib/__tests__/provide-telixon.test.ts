@@ -1,24 +1,22 @@
-import {
-  ErrorHandler,
-  PLATFORM_ID,
-  provideZonelessChangeDetection,
-  type EnvironmentProviders,
-  type Provider,
-} from '@angular/core';
+import { PLATFORM_ID, provideZonelessChangeDetection, type EnvironmentProviders, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ensureEngineReady } from '@telixon/core';
+import { installRegions, type PackedRegion } from '@telixon/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideTelixon } from '../provide-telixon';
 
 vi.mock('@telixon/core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@telixon/core')>()),
-  ensureEngineReady: vi.fn((): Promise<void> => Promise.resolve()),
+  installRegions: vi.fn(),
 }));
 
-const load = vi.mocked(ensureEngineReady);
+const install = vi.mocked(installRegions);
+
+// The install is mocked, which lets any readonly string list stand for a packed region.
+const US: PackedRegion = ['US'];
+const GB: PackedRegion = ['GB'];
 
 beforeEach(() => {
-  load.mockClear();
+  install.mockClear();
 });
 
 afterEach(() => {
@@ -34,50 +32,28 @@ function bootstrap(providers: Array<Provider | EnvironmentProviders>, platform: 
 }
 
 describe('provideTelixon', () => {
-  it('starts the engine load after the first render with preloadEngine', () => {
-    bootstrap([provideTelixon({ preloadEngine: true })]);
-    expect(load).not.toHaveBeenCalled();
+  it('installs the given regions when the application starts', () => {
+    bootstrap([provideTelixon({ regions: [US, GB] })]);
 
-    TestBed.tick();
-
-    expect(load).toHaveBeenCalledTimes(1);
+    expect(install).toHaveBeenCalledTimes(1);
+    expect(install).toHaveBeenCalledWith(US, GB);
   });
 
-  it('leaves the engine alone on the server', () => {
-    bootstrap([provideTelixon({ preloadEngine: true })], 'server');
+  it('installs the regions on the server too', () => {
+    bootstrap([provideTelixon({ regions: [US] })], 'server');
 
-    TestBed.tick();
-
-    expect(load).not.toHaveBeenCalled();
+    expect(install).toHaveBeenCalledWith(US);
   });
 
-  it('reports a failed engine preload to ErrorHandler', async () => {
-    const failure = new Error('offline');
-    load.mockRejectedValueOnce(failure);
-    const handleError = vi.fn();
-    bootstrap([provideTelixon({ preloadEngine: true }), { provide: ErrorHandler, useValue: { handleError } }]);
-
-    TestBed.tick();
-    // The rejection settles on the first hop and the catch handler runs on the second.
-    await Promise.resolve();
-    await Promise.resolve();
-
-    expect(handleError).toHaveBeenCalledWith(failure);
-  });
-
-  it('loads nothing without preloadEngine', () => {
+  it('installs nothing without regions', () => {
     bootstrap([provideTelixon()]);
 
-    TestBed.tick();
-
-    expect(load).not.toHaveBeenCalled();
+    expect(install).not.toHaveBeenCalled();
   });
 
-  it('loads nothing without the provider', () => {
+  it('installs nothing without the provider', () => {
     bootstrap([]);
 
-    TestBed.tick();
-
-    expect(load).not.toHaveBeenCalled();
+    expect(install).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 ---
 title: defineTelixonElements
-description: The function that registers the three elements, the server entry, and the type entries for React and Vue.
+description: The function registering the three elements, the server entry, and the type entries for React and Vue.
 ---
 
 ```ts
@@ -10,25 +10,26 @@ defineTelixonElements();
 ```
 
 Registers `<telixon-phone-field>`, `<telixon-region-picker>`, and `<telixon-flag>`. Nothing
-registers at import time, which leaves the timing to the page. The call is idempotent. A tag already
-registered with another class throws, which surfaces a second copy of the package.
+registers at import time, which leaves the timing to the page. The call is idempotent, while a tag
+already registered with another class throws, which surfaces a second copy of the package.
 
 Properties may be set on the elements before the call, such as `value` on a phone field or
-`forElement` on a picker. On upgrade each one reaches its setter, in the order the reference pages
-list the properties. An options object no option accepts throws at the upgrade, the same way it
-throws on a later write.
+`forElement` on a picker. On upgrade each one reaches its setter, `options` before `value`, which
+reads the value under the options the page set. Options objects no option accepts throw at the
+upgrade, the same way they throw on a later write.
 
 The tag names are exported as `PHONE_FIELD_TAG`, `REGION_PICKER_TAG`, and `FLAG_TAG`, for a
-`querySelector` or a registry check without the literal. `HTMLElementTagNameMap` carries the element
-classes `TelixonPhoneFieldElement`, `TelixonRegionPickerElement`, and `TelixonFlagElement`, which
-types `document.createElement` and `querySelector` for the three tags. `GlobalEventHandlersEventMap`
-carries the `telixon-change` and `telixon-state` events, which types `event.detail` in
-`addEventListener`.
+`querySelector` or a registry check without the literal. The event names are `CHANGE_EVENT` and
+`STATE_EVENT`. `HTMLElementTagNameMap` carries the element classes `TelixonPhoneFieldElement`,
+`TelixonRegionPickerElement`, and `TelixonFlagElement`, which types `document.createElement` and
+`querySelector` for the three tags. The two events are typed under the phone field's
+[Events](/web-components/phone-field/#events).
 
 ## On the server
 
 Under the `node` export condition the package resolves to an entry a server bundle imports without
-a DOM. The entry carries every function and type of the main entry. Its element classes are stubs.
+a DOM. The entry carries the tag and event names, the types, and `defineTelixonElements` of the main
+entry, while the flag's `FLAG_REGION_ATTRIBUTE` constant stays out. Its element classes are stubs.
 `defineTelixonElements()` throws there, since a server has no registry to define the elements in.
 Constructing an element class throws for the same reason.
 
@@ -37,15 +38,14 @@ Constructing an element class throws for the same reason.
 `@telixon/web-components/react` types the three tags for JSX in React 19, with their attributes,
 properties, a `ref` typed as the element class, and the `ontelixon-change` and `ontelixon-state`
 handlers. `@telixon/web-components/vue` types them for Vue templates through `GlobalComponents`,
-with `onTelixonChange` and `onTelixonState`. Both entries are types only, and one import anywhere
-in the project applies them:
+with `onTelixonChange` and `onTelixonState`. Both entries are types only. One import anywhere in the
+project applies them:
 
 ```ts
 import type {} from '@telixon/web-components/react';
 ```
 
-## Re-exports
+## Peer dependencies
 
-The package re-exports `@telixon/core`, `@telixon/web-sdk`, and `@telixon/web-sdk/flags`. One
-import covers [`parsePhoneNumber`](/core/reference/parse-phone-number/),
-[`ensureEngineReady`](/core/load-the-engine/), the [widgets](/web-sdk/), and every type.
+`@telixon/web-sdk` and `@telixon/core` are peer dependencies, installed next to the package as
+[Install](/web-components/#install) describes. The package re-exports neither.

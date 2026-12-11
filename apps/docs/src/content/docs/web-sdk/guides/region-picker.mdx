@@ -1,6 +1,6 @@
 ---
 title: Build a region picker
-description: A region picker built from a RegionList, a RegionPicker, and attachRegionPicker on a button, a search box, and a list.
+description: RegionList, RegionPicker, and attachRegionPicker wired to a button, a search box, and a list.
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
@@ -9,17 +9,17 @@ import html from '../../../../components/demos/region-picker.html?raw';
 import css from '../../../../components/demos/region-picker.css?raw';
 import code from '../../../../components/demos/region-picker.js?raw';
 
-[`createRegionList`](/web-sdk/region-list/#createregionlist) turns the engine's region data into
-picker rows. [`createRegionPicker`](/web-sdk/region-picker/#createregionpicker) holds the open
-state, the keyboard cursor, and the selection.
-[`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) wires a button, a search box,
-and a list to it, while your render functions draw the rows and the button.
+[`createRegionList`](/web-sdk/region-list/#createregionlist) builds a picker row for every region.
+[`createRegionPicker`](/web-sdk/region-picker/#createregionpicker) holds the open state, the
+keyboard cursor, and the selection.
+[`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) wires a button, a search box, and
+a list to it, while your render functions draw the rows and the button.
 
 ## Live demo
 
-Open the picker. All 245 regions are in the list, with US, CA, and GB pinned on top. Search
-`united` and the list narrows to three rows. The match runs over names, region codes, and calling
-codes; `+44` finds the United Kingdom too. Pick a row and the button shows its flag and name, with
+Open the picker. All 245 regions are in the list, with US, CA, and GB pinned on top. Search `united`
+and the list narrows to three rows. The match runs over names, region codes, and calling codes,
+where `+44` finds the United Kingdom too. Pick a row and the button shows its flag and name, with
 the status line reporting the selection. The arrow keys walk the rows from the search box, Enter
 picks the active row, and Escape closes the list.
 

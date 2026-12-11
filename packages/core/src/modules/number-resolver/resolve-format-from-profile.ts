@@ -1,25 +1,27 @@
-import { getTypeProfileFormatMask, selectPartialFormat } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { ResourceProvider } from '@telixon/core/resource-provider/models';
-import { getCallingCodeIndexByRegionIndex } from '@telixon/core/utils/get-calling-code-index-by-region-index';
+import { getRegistry } from '@telixon/core/registry';
+import { Registry } from '@telixon/core/registry/models';
+import { getRegionCallingCodeIndex, getTypeProfileFormatMask, selectPartialFormat } from '@telixon/engine';
 import { NumberFormatRef, NumberTypeProfileRef } from './models';
 
-// @internal Profile's format for `nationalDigits`: first length-feasible format whose leadingDigits match, else the first.
+// @internal The profile's format for `nationalLength` digits satisfying `satisfiedFormatMask`, within `formatMask`: the partial choice among the formats the profile's type can still use, as Google AsYouTypeFormatter picks its template.
 export function resolveFormatFromProfile(
   profileRef: NumberTypeProfileRef,
-  nationalDigits: string,
+  satisfiedFormatMask: number,
+  nationalLength: number,
+  formatMask: number,
 ): NumberFormatRef | null {
-  const resourceProvider: ResourceProvider = getResourceProvider();
+  const registry: Registry = getRegistry();
 
-  const callingCodeIndex: number = getCallingCodeIndexByRegionIndex(profileRef.regionIndex);
-  const formatMask: number = getTypeProfileFormatMask(resourceProvider.engine, profileRef.numberTypeProfileId);
+  // The profile lives in the segment of the region's calling code, where its format mask is read; the general description has a profile there like every concrete type.
+  const callingCodeIndex: number = getRegionCallingCodeIndex(registry.metadata, profileRef.regionIndex);
+  const segment = registry.segmentOf(callingCodeIndex);
+  const formats = registry.formatsOf(callingCodeIndex);
 
-  // Position within the calling code's format list (getFormatIndex maps it to the global index).
   const formatIndex: number = selectPartialFormat(
-    resourceProvider.engine,
-    callingCodeIndex,
-    nationalDigits,
-    formatMask,
+    formats,
+    satisfiedFormatMask & formatMask,
+    nationalLength,
+    getTypeProfileFormatMask(segment, profileRef.numberTypeProfileId) & formatMask,
   ).national;
   if (formatIndex === -1) return null;
 

@@ -7,7 +7,6 @@ import {
   Directive,
   effect,
   ElementRef,
-  ErrorHandler,
   inject,
   input,
   model,
@@ -26,7 +25,7 @@ import {
   type ParseResult,
   type TransformedValueSignal,
 } from '@angular/forms/signals';
-import { ensureEngineReady, type ValidationError } from '@telixon/core';
+import type { ValidationError } from '@telixon/core';
 import type { PhoneInput, PhoneInputState } from '@telixon/web-sdk';
 import { CLASSIC_FORM_DIRECTIVE_MESSAGE, CLASSIC_FORM_DIRECTIVES } from './constants/classic-form-directives';
 import { ERROR_REPORT } from './constants/parse-report';
@@ -116,13 +115,7 @@ export class TelixonPhoneField implements FormValueControl<string | null>, Telix
     for (const classic of CLASSIC_FORM_DIRECTIVES) {
       if (inject(classic, { optional: true, self: true }) !== null) throw new Error(CLASSIC_FORM_DIRECTIVE_MESSAGE);
     }
-    const errorHandler: ErrorHandler = inject(ErrorHandler);
-
-    afterNextRender(() => {
-      ensureEngineReady()
-        .then((): void => this.bridge.attach(this.options()))
-        .catch((error: unknown): void => errorHandler.handleError(error));
-    });
+    afterNextRender(() => this.bridge.attach(this.options()));
 
     afterRenderEffect(() => {
       const options: TelixonPhoneInputOptions = this.options();

@@ -1,13 +1,14 @@
 ---
 title: Getting started
-description: Install @telixon/core, load the engine, and parse a first phone number.
+description: Install @telixon/core, install the regions you serve, and parse a first phone number.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 `@telixon/core` parses, validates, and formats phone numbers. Its input controllers drive a phone
 field, with live formatting, caret placement, and undo history. All of it runs in Node.js, browsers,
-Deno, Bun, and edge runtimes, with no dependencies.
+Deno, Bun, and edge runtimes. The one dependency, `@telixon/engine`, carries the compiled tables of
+every region.
 
 ## Install
 
@@ -57,13 +58,14 @@ deno add npm:@telixon/core
 
 ## Parse a number
 
-One `await` at startup loads the engine. Everything after it is synchronous.
-[Load the engine](/core/load-the-engine/) covers the per-runtime builds and the synchronous entry.
+Install the regions the application serves, then parse. Everything is synchronous.
+[Install regions](/core/install-regions/) covers installing every region at once or as a lazy chunk.
 
 ```ts
-import { ensureEngineReady, parsePhoneNumber } from '@telixon/core';
+import { installRegions, parsePhoneNumber } from '@telixon/core';
+import US from '@telixon/core/regions/US';
 
-await ensureEngineReady();
+installRegions(US);
 
 const number = parsePhoneNumber('+1 (415) 555-0132');
 
@@ -73,7 +75,7 @@ number.getNumberType(); // 'FIXED_LINE_OR_MOBILE'
 number.formatE164(); // '+14155550132'
 ```
 
-A leading `+` reads as international. Anything else needs a
+The leading `+` marks an international number. Anything else needs a
 [region to resolve against](/core/reference/parse-phone-number/#defaultregion):
 
 ```ts
@@ -86,22 +88,21 @@ Bad input [never throws](/core/reference/parse-phone-number/). It comes back as 
 carrying a typed reason:
 
 ```ts
-const wrongLength = parsePhoneNumber('+57 321 123 456');
+const tooShort = parsePhoneNumber('+1 415 555 013');
 
-wrongLength.isValid(); // false
-wrongLength.getValidationError(); // { kind: 'INVALID_LENGTH', possibleLengths: [8, 10, 11] }
+tooShort.isValid(); // false
+tooShort.getValidationError(); // { kind: 'TOO_SHORT', minLength: 10 }
 ```
 
-Colombia dials numbers of 8, 10, and 11 digits. A nine-digit number falls in the gap. The error
-carries the lengths that exist.
+US numbers carry ten digits. Nine fall short, which the error reports with the length to reach.
 
-[`ValidationError`](/core/reference/validation-error/) lists all nine variants.
-[Phone number validation in JavaScript](/core/guides/validate-a-phone-number/) turns them into messages.
+[`ValidationError`](/core/reference/validation-error/) lists all nine variants. [Phone number
+validation in JavaScript](/core/guides/validate-a-phone-number/) turns them into messages.
 
 ## Drive an input
 
-An input controller takes the field's value and selection, and returns the formatted value and the
-caret to write back. Formatting starts at the first digit:
+The input controller takes the field's value and selection and returns the formatted value with
+the caret to write back. Formatting starts at the first digit:
 
 ```ts
 import { createNationalInputController } from '@telixon/core';
@@ -109,10 +110,10 @@ import { createNationalInputController } from '@telixon/core';
 const controller = createNationalInputController({ defaultRegion: 'US' });
 
 controller.insert('', '4', 0, 0);
-// { value: '(4)', region: 'US', selectionStart: 2, selectionEnd: 2 }
+// { value: '(4)', region: 'US', pendingCallingCode: null, selectionStart: 2, selectionEnd: 2 }
 
 controller.insert('(4)', '155550132', 2, 2);
-// { value: '(415) 555-0132', region: 'US', selectionStart: 14, selectionEnd: 14 }
+// { value: '(415) 555-0132', region: 'US', pendingCallingCode: null, selectionStart: 14, selectionEnd: 14 }
 
 controller.getPhoneNumber().formatE164(); // '+14155550132'
 ```

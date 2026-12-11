@@ -26,10 +26,10 @@ import { fileURLToPath } from 'node:url';
 
 const STRIP_FIELDS = ['devDependencies', 'scripts', 'packageManager', 'publishConfig', 'imports'];
 
-// The size-limit entry whose measurement ships as the manifest's `bundleSize`. Core publishes the
-// browser entry, the figure the initial-bundle badge is about.
+// The size-limit entry whose measurement ships as the manifest's `bundleSize`, the figure the
+// initial-bundle badge is about.
 const BUNDLE_ENTRY_BY_PACKAGE = {
-  '@telixon/core': '@telixon/core (browser entry)',
+  '@telixon/core': '@telixon/core',
   '@telixon/web-sdk': '@telixon/web-sdk',
   '@telixon/web-components': '@telixon/web-components',
   '@telixon/angular': '@telixon/angular',

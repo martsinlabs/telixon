@@ -1,10 +1,29 @@
 # Changelog
 
 All notable changes to `@telixon/web-sdk` are documented in this file. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- `pendingCallingCode` on `PhoneInputState`, the calling code the field needs and the application
+  has not installed, as digits without the `+`, or `null`. While it is set the value holds the
+  digits as typed and `validationError` is `null`. The state is emitted again once the code is
+  installed.
+
+### Changed
+
+- `createPhoneInput` attaches as soon as it is called. Calling codes the application has not
+  installed leave the field pending until it installs them. The call threw
+  `EngineNotReadyError` before `ensureEngineReady` resolved.
+- The placeholder is `null` while the region it would show is not installed.
+- `createRegionList` with a `numberTypeFilter` throws `CallingCodeNotInstalledError` for a region
+  whose calling code is not installed, since the filter reads the number types of every region. It
+  threw `EngineNotReadyError` before `ensureEngineReady` resolved.
+- The peer dependency on `@telixon/core` moves to 2.0.0, where the application installs the regions
+  it serves. The quick start installs every region with `installAllRegions` from `@telixon/core/all`.
 
 ## [1.3.0] - 2026-10-20
 

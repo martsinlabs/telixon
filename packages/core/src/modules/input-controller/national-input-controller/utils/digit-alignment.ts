@@ -1,10 +1,11 @@
 import {
   formatNumber,
+  FormattedNumber,
+  FormattingContext,
   FormattingDirection,
   NationalPrefixRules,
   normalizeNationalNumber,
-  PhoneNumberFormattingContext,
-} from '@telixon/core/engine';
+} from '@telixon/engine';
 
 /**
  * Maps the typed digits onto the digit characters of the rendered value.
@@ -39,12 +40,16 @@ export function countDigitsBefore(value: string, position: number): number {
   return count;
 }
 
-function collectRenderedDigitPositions(formatted: string): number[] {
-  const positions: number[] = [];
+/** Whether the digit characters of `formatted` read exactly as `typedDigits`, the common case where no alignment is needed. */
+export function renderedDigitsEqualTyped(formatted: string, typedDigits: string): boolean {
+  let typedIndex = 0;
   for (let index = 0; index < formatted.length; index++) {
-    if (isDigitCharCode(formatted.charCodeAt(index))) positions.push(index);
+    const charCode: number = formatted.charCodeAt(index);
+    if (!isDigitCharCode(charCode)) continue;
+    if (typedIndex === typedDigits.length || typedDigits.charCodeAt(typedIndex) !== charCode) return false;
+    typedIndex++;
   }
-  return positions;
+  return typedIndex === typedDigits.length;
 }
 
 // The display caret for every typed boundary, read from the engine's single normalize pass.
@@ -64,27 +69,21 @@ function displayBoundariesByTyped(
 }
 
 /**
- * Builds the alignment for one rendered state. Returns `null` when the typed digits and the
- * rendered digit characters already match one to one (the common case).
+ * Builds the alignment for one rendered state whose digit characters differ from the typed digits
+ * (`renderedDigitsEqualTyped` is false).
  */
 export function buildDigitAlignment(
   typedDigits: string,
-  context: PhoneNumberFormattingContext,
-  formatted: string,
+  context: FormattingContext,
   prefixRules: NationalPrefixRules | undefined,
   direction: FormattingDirection,
-): DigitAlignment | null {
+): DigitAlignment {
   const displayDigits: string = context.nationalNumber;
-  const renderedDigitPositions: number[] = collectRenderedDigitPositions(formatted);
 
-  // No alignment is needed while the rendered digit characters equal the typed digits exactly.
-  let renderedDigits = '';
-  for (const position of renderedDigitPositions) renderedDigits += formatted[position];
-  if (renderedDigits === typedDigits) return null;
-
-  // The engine records where each display digit landed during its single format walk.
-  const positionByDisplay: number[] =
-    formatNumber(context, { caretIndex: 0, direction, collectDigitPositions: true }).digitPositions ?? [];
+  // The engine records where each display digit landed and where every rendered digit sits during one format walk.
+  const rendered: FormattedNumber = formatNumber(context, { caretIndex: 0, direction, collectDigitPositions: true });
+  const positionByDisplay: number[] = rendered.digitPositions ?? [];
+  const renderedDigitPositions: number[] = rendered.renderedDigitPositions ?? [];
 
   const displayByRenderedPosition = new Map<number, number>();
   for (let displayIndex = 0; displayIndex < positionByDisplay.length; displayIndex++) {

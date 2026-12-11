@@ -1,5 +1,5 @@
 import type { NumberType, RegionCode } from '@telixon/core';
-import { EngineNotReadyError, isEngineReady, regionSupportsNumberTypes } from '@telixon/core';
+import { regionSupportsNumberTypes } from '@telixon/core';
 import { readonlyArraysEqual } from '../../utils/readonly-arrays-equal';
 import type {
   RegionDataFactory,
@@ -28,11 +28,9 @@ const DEFAULT_LOCALE: string = 'en';
  * Generic `T` flows from the optional `dataFactory` return type; when omitted, `T` defaults to
  * `undefined` and the `data` slot is present but unused.
  *
- * Requires the engine to be ready (see `ensureEngineReady`); throws `EngineNotReadyError` otherwise.
+ * A `numberTypeFilter` reads the number types of every region, which needs them installed. Reading a region not installed throws `CallingCodeNotInstalledError`.
  */
 export function createRegionList<T = undefined>(options: RegionListOptions<T> = {}): RegionList<T> {
-  if (!isEngineReady()) throw new EngineNotReadyError();
-
   const dataFactory: RegionDataFactory<T> | undefined = options.dataFactory;
   const searchFn: RegionSearchFn<T> = options.searchFn ?? defaultSearch;
   const sortConfig: RegionListSort<T> | undefined = options.sort;

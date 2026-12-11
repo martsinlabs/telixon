@@ -4,29 +4,20 @@ Phone number processing library for JavaScript/TypeScript. Priorities: **perform
 
 ## Repository
 
-pnpm monorepo (`packages/*`).
-
-```
-packages/
-  core/       # @telixon/core: pure TS engine, all phone number logic
-  web-sdk/    # @telixon/web-sdk: headless DOM adapter
-  angular/    # @telixon/angular: phone field directive and region picker for Angular
-  react/      # (planned)
-  vue/        # (planned)
-  web-components/ # @telixon/web-components: custom elements around the page's own <input>, built on web-sdk
-```
+pnpm monorepo with four published packages under `packages/` (core, web-sdk, angular, web-components)
+and the docs site under `apps/docs`. The layout and the layer stack are in
+[ARCHITECTURE.md](ARCHITECTURE.md#repository-layout).
 
 ### Core package
 
-- `src/engine/`: generated DFA artifact compiled from Google's libphonenumber metadata; accessor (`index.js`/`index.d.ts`) plus `embedded/` (four base64-of-gzip ESM modules, eight layers). The library owns loading: fetch/import the modules, decode (native per environment, pure-JS floor), `parseEngine`/`assembleEngine`
-- `src/modules/`: feature modules (`number-resolver`, `input-controller`, …)
+- `@telixon/engine` (dependency): the typed accessor API plus data modules compiled from Google's libphonenumber metadata. `data/directory.js` holds the prefix automaton over calling codes and the region directory, `data/calling-codes/<n>.js` one packed calling code with its formats, `data/regions/<XX>.js` a region's calling code module under the region's code, `data/non-geographical.js` the nine non-geographical calling codes, and `data/all-calling-codes.js` every calling code. The library owns installing. The registry opens the directory on construction and `installRegions` adds calling code modules, each unpacked the first time a number under it is read
+- `src/modules/`: feature modules (`number-resolver`, `input-controller`, `regions` with `installRegions`, `isRegionInstalled`, `whenRegionInstalled`, `calling-codes` with `isCallingCodeInstalled`, `whenCallingCodeInstalled`, …)
 - `src/models/`: shared types
 - `src/utils/`: pure, reusable utilities
-- `src/resource-provider/`: process-wide engine singleton (one per process via `globalThis`)
-- `src/resource-loader/`: `LazyResourceLoader` (dynamic import, async, off-thread decode) and `EmbeddedResourceLoader` (static import, sync), each given a decode strategy (`decode-layer-native` / `-stream` / `-pure`)
-- Entry points: `index.ts` (shared API); `index.node.ts` / `index.browser.ts` / `index.edge.ts` (async default `ensureEngineReady`, per-env loader); `index.sync-init.ts` / `index.sync-init.node.ts` (the `@telixon/core/sync-init` sync entry, `ensureEngineReadySync`)
+- `src/registry/`: the process-wide registry of installed calling codes (one per process via `globalThis`); opens the directory, unpacks a calling code on first read, settles the `whenRegionInstalled` and `whenCallingCodeInstalled` waiters
+- Entry points: `index.ts` (the API, one build for every runtime); `index.all.ts` (`@telixon/core/all`, `installAllRegions`, every calling code carried in the bundle); `index.all-lazy.ts` (`@telixon/core/all-lazy`, `loadAndInstallAllRegions`, every calling code as a lazy chunk); `index.non-geographical.ts` (`@telixon/core/non-geographical`, `installNonGeographicalCallingCodes`, the nine non-geographical calling codes, which no region owns and no region module carries); `@telixon/core/regions/<XX>` modules written into `dist/regions` by `scripts/generate-region-modules.ts`
 
-Build: `tsup`. Engine binaries copied post-build via `cpy`.
+Build: `tsup`, then `tsx scripts/generate-region-modules.ts` writes the region modules.
 
 ## Stack
 

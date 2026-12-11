@@ -236,13 +236,12 @@ describe('telixon-region-picker: changes that reach it without a widget', () => 
     return triggerOf(picker).querySelector('telixon-flag')?.getAttribute('region') ?? null;
   }
 
-  it('shows a default region changed while the engine still loads', async () => {
+  it('shows a default region changed on the field', async () => {
     const host = mount(NESTED);
     const picker = pickerOf(host);
     expect(flagOf(picker)).toBe('US');
 
     fieldOf(host).setAttribute('default-region', 'GB');
-    expect(picker.picker).toBeNull();
     expect(flagOf(picker)).toBe('GB');
     await live(picker);
     expect(flagOf(picker)).toBe('GB');

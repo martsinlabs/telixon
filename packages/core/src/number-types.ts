@@ -1,4 +1,4 @@
-import { NumberType } from '@telixon/core/engine';
+import { NumberType } from '@telixon/engine';
 
 /** Every {@link NumberType} value, in a stable order. */
 export const NUMBER_TYPES = Object.freeze([

@@ -1,10 +1,9 @@
 ---
-// Sidebar override: a compact package switcher on top, a version switcher where a package has earlier
-// lines, then only the active line's tree below.
+// Sidebar override with a compact package switcher on top, a version switcher where a package has
+// earlier lines, and only the active line's tree below.
 import Default from '@astrojs/starlight/components/Sidebar.astro';
 import {
-  AVAILABLE_PACKAGES,
-  PLANNED_PACKAGES,
+  PACKAGES,
   archivedLineForPath,
   groupLabel,
   packageForPath,
@@ -16,8 +15,8 @@ const active = packageForPath(Astro.url.pathname);
 const archivedLine = active.lines === undefined ? null : archivedLineForPath(active.lines, Astro.url.pathname);
 const label = groupLabel(active, archivedLine);
 
-// The config defines one group per line, labeled through the registry; a missing group means the
-// registry and astro.config.mjs drifted apart, which must fail the build, not render silently.
+// The config defines one group per line, labeled through the registry. A missing group means the
+// registry and astro.config.mjs drifted apart, which must fail the build.
 const { sidebar } = Astro.locals.starlightRoute;
 const activeGroup = sidebar.find((entry) => entry.type === 'group' && entry.label === label);
 if (!activeGroup || activeGroup.type !== 'group') {
@@ -25,7 +24,7 @@ if (!activeGroup || activeGroup.type !== 'group') {
 }
 Astro.locals.starlightRoute.sidebar = activeGroup.entries;
 
-// Every line of the active package, latest first, with the same page on that line where it exists.
+// Every line of the active package, latest first, each linking the same page where the line has it.
 const currentBase = archivedLine?.base ?? active.base;
 const currentMajor = archivedLine?.major ?? active.lines?.latest;
 const lines =
@@ -54,20 +53,11 @@ const lines =
     </summary>
     <nav class="pkg-menu" aria-label="Packages">
       {
-        AVAILABLE_PACKAGES.map((pkg) => (
+        PACKAGES.map((pkg) => (
           <a href={`/${pkg.base}/`} aria-current={pkg.base === active.base ? 'true' : undefined}>
             <PackageMark logo={pkg.logo} />
             <span class="pkg-name">{pkg.label}</span>
           </a>
-        ))
-      }
-      {PLANNED_PACKAGES.length > 0 && <p class="pkg-section">Planned</p>}
-      {
-        PLANNED_PACKAGES.map((pkg) => (
-          <span class="pkg-planned" aria-disabled="true">
-            <PackageMark logo={pkg.logo} />
-            <span class="pkg-name">{pkg.label}</span>
-          </span>
         ))
       }
     </nav>
@@ -111,7 +101,7 @@ const lines =
 <Default><slot /></Default>
 
 <script>
-  // Close the package menu when clicking anywhere outside it.
+  // Close an open switcher menu when clicking anywhere outside it.
   document.querySelectorAll('.pkg-switch details').forEach((details) => {
     document.addEventListener('click', (event) => {
       if (details.hasAttribute('open') && event.target instanceof Node && !details.contains(event.target)) {

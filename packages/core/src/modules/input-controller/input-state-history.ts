@@ -41,6 +41,8 @@ export class InputStateHistory<State extends InputControllerState = InputControl
     const maxIndex: number = current.value.length;
     const start: number = Math.max(0, Math.min(selectionStart, maxIndex));
     const end: number = Math.max(start, Math.min(selectionEnd, maxIndex));
+    // Sequential typing hands back the selection the controller placed; the stored state already holds it.
+    if (start === current.selectionStart && end === current.selectionEnd) return;
 
     this.stack[this.index] = {
       ...current,

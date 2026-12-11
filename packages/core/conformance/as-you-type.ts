@@ -1,4 +1,3 @@
-import { REGION_CODES, RegionCode } from '@telixon/core';
 import { CorpusEntry, Oracle } from '../oracle';
 import { asYouTypeNationalWithTelixon, asYouTypeWithTelixon } from './subject';
 
@@ -33,27 +32,23 @@ export interface AsYouTypeCase {
 // Builds the per-keystroke case for one corpus number, or null to skip it.
 export type AsYouTypeProbe = (oracle: Oracle, entry: CorpusEntry) => AsYouTypeCase | null;
 
-function toRegionCode(region: string): RegionCode | null {
-  return REGION_CODES.find((id) => id === region) ?? null;
-}
-
 // International: type the full E.164 (with '+') into the international controller and Google's formatter.
 export const internationalProbe: AsYouTypeProbe = (oracle, entry) => ({
   input: entry.e164,
-  google: oracle.asYouType(entry.regionCode, entry.e164),
+  google: oracle.asYouType(entry.region, entry.e164),
   telixon: asYouTypeWithTelixon(entry.e164),
 });
 
 // National: type the national digits (national prefix + NSN) into the national controller and Google's formatter for the entry's region.
 export const nationalProbe: AsYouTypeProbe = (oracle, entry) => {
-  const region = toRegionCode(entry.regionCode);
-  if (!region) return null;
+  // A non-geographical calling code has no national form.
+  if (entry.region === null) return null;
   const input = oracle.nationalInputDigits(entry.e164);
   if (!input) return null;
   return {
     input,
-    google: oracle.asYouType(entry.regionCode, input),
-    telixon: asYouTypeNationalWithTelixon(region, input),
+    google: oracle.asYouType(entry.region, input),
+    telixon: asYouTypeNationalWithTelixon(entry.region, input),
   };
 };
 

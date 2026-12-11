@@ -1,6 +1,6 @@
 ---
 title: Build the complete field
-description: A phone field whose region picker sets the calling code.
+description: The phone field and the region picker wired into one widget, where the picker sets the calling code.
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
@@ -25,7 +25,7 @@ change itself, carrying the flag and the calling code with it. Cmd/Ctrl+Shift+Z 
 sequence.
 
 Search `united k` and press Enter, or walk the rows with the arrow keys. Select the United Kingdom
-and type `07400123456`. The leading zero is the UK trunk prefix and does not belong after `+44`.
+and type `07400123456`. The leading zero is the UK national prefix and does not belong after `+44`.
 The status reads `NATIONAL_PREFIX_PRESENT`.
 
 <CompleteFieldDemo />
@@ -41,13 +41,12 @@ builds the rows with US, CA, and GB pinned on top.
 [`callingCodeInInput: false`](/core/reference/input-controller/#internationalinputcontrollerconfig),
 which keeps the calling code out of the field and leaves it to the selected region.
 [`createRegionPicker`](/web-sdk/region-picker/#createregionpicker) takes both. From then on the
-phone owns the region. A pick calls the phone's [`setRegion`](/web-sdk/phone-input/#setregion). The
-picker follows the phone's resolved [`region`](/web-sdk/phone-input/#phoneinputstate) back and
-moves the flag when the digits land in another region on the same calling code.
+phone owns the region, as [Bound to a phone input](/web-sdk/region-picker/#bound-to-a-phone-input)
+describes.
 
 The [`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) call matches
-[Build a region picker](/web-sdk/guides/region-picker/), except that `renderTrigger` writes the
-calling code next to the flag and `returnFocusTo` sends focus to the input after a pick.
+[Build a region picker](/web-sdk/guides/region-picker/), except for `renderTrigger` writing the
+calling code next to the flag and `returnFocusTo` sending focus to the input after a pick.
 
 The demo positions the popup itself. `positionPopup` flips it above the field when there is no
 room below. `renderStatus` draws the placeholder and the status from each emitted

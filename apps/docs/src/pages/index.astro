@@ -1,15 +1,16 @@
 ---
-// Telixon landing page. Custom design outside the Starlight chrome; the docs live under /core/ and /web-sdk/.
-// Section order follows the claim-then-proof funnel: hero, verified, engine, input controller, DX, packages, get started.
-// Code blocks render through Expressive Code; the site-wide palette lives in ec.config.mjs.
+// Telixon landing page, a custom design outside the Starlight chrome. The docs live under /core/, /web-sdk/, /web-components/, and /angular/.
+// Section order follows the claim-then-proof funnel, from hero and get started through verified, engine, input controller, and DX to packages.
+// Code blocks render through Expressive Code, with the site-wide palette in ec.config.mjs.
 import { Code } from '@astrojs/starlight/components';
 import BrandLogo from '../components/BrandLogo.astro';
 import '../styles/tokens.css';
 import '@telixon/web-sdk/flags/flags.css';
 
-const quickstartCode = `import { ensureEngineReady, parsePhoneNumber } from '@telixon/core';
+const quickstartCode = `import { installRegions, parsePhoneNumber } from '@telixon/core';
+import US from '@telixon/core/regions/US';
 
-await ensureEngineReady();
+installRegions(US);
 
 const number = parsePhoneNumber('+1 (415) 555-0132');
 
@@ -109,13 +110,15 @@ const closedTypesCode = `controller.setRegion('USA')
           'https://github.com/martsinlabs/telixon',
           'https://www.npmjs.com/package/@telixon/core',
           'https://www.npmjs.com/package/@telixon/web-sdk',
+          'https://www.npmjs.com/package/@telixon/angular',
+          'https://www.npmjs.com/package/@telixon/web-components',
         ],
       })}
     />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#161618" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8f8" />
     <script is:inline>
-      // Resolve the theme before first paint; shares Starlight's storage key so the docs match.
+      // Resolves the theme before first paint under Starlight's storage key, which keeps the docs in step.
       (function () {
         var stored = null;
         try {
@@ -130,7 +133,7 @@ const closedTypesCode = `controller.setRegion('USA')
               ? 'light'
               : 'dark';
         document.documentElement.dataset.theme = theme;
-        // Gates the reveal animation's hidden state: without scripting nothing is ever hidden.
+        // Gates the reveal animation's hidden state, where nothing is hidden without scripting.
         document.documentElement.dataset.js = '';
       })();
     </script>
@@ -142,7 +145,7 @@ const closedTypesCode = `controller.setRegion('USA')
         --border: rgba(255, 255, 255, 0.08);
         --border-strong: rgba(255, 255, 255, 0.16);
         --text: #f2f3f4;
-        /* The wordmark runs harder than body text on purpose; it is not --text. */
+        /* The wordmark runs harder than body text on purpose and never uses --text. */
         --brand-ink: #ffffff;
         --muted: #9ba1a6;
         --faint: #93999f;
@@ -166,7 +169,7 @@ const closedTypesCode = `controller.setRegion('USA')
         --cta-fg: #161618;
         --surface: #272a2d;
         --surface-border: rgba(255, 255, 255, 0.12);
-        /* A black shadow cannot darken a near-black canvas, so the top edge carries the elevation. */
+        /* The top edge carries the elevation, since a black shadow cannot darken a near-black canvas. */
         --surface-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 2px rgba(0, 0, 0, 0.6),
           0 20px 40px -24px rgba(0, 0, 0, 0.95);
@@ -186,7 +189,7 @@ const closedTypesCode = `controller.setRegion('USA')
         --muted: #4c5257;
         --faint: #676d73;
         --green: var(--brand-solid);
-        /* Accent for text. --green may fill and border but never letter: it is 3.33:1 on this canvas. */
+        /* Accent for text, since --green reaches only 3.33:1 on this canvas and may fill and border but never letter. */
         --green-text: #1b7359;
         --green-glow: rgb(var(--brand) / 0.28);
         --green-dim: rgb(var(--brand) / 0.12);
@@ -236,7 +239,7 @@ const closedTypesCode = `controller.setRegion('USA')
         background:
           radial-gradient(720px 520px at 50% -80px, rgb(var(--brand) / 0.16), transparent),
           radial-gradient(1200px 760px at 50% -200px, rgb(var(--brand) / 0.07), transparent);
-        /* The whole layer dissolves long before its own edge, so scrolling never reveals a seam. */
+        /* The whole layer dissolves long before its own edge, where scrolling would otherwise reveal a seam. */
         -webkit-mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.45) 70%, transparent 92%);
         mask-image: linear-gradient(180deg, #000 45%, rgba(0, 0, 0, 0.45) 70%, transparent 92%);
       }
@@ -253,7 +256,7 @@ const closedTypesCode = `controller.setRegion('USA')
         color: inherit;
         text-decoration: none;
       }
-      /* Grid children default to min-width auto; code blocks would otherwise inflate their tracks past the viewport. */
+      /* Grid children default to min-width auto, where code blocks would inflate their tracks past the viewport. */
       .hero-grid > *,
       .verified-grid > *,
       .engine-grid > *,
@@ -320,7 +323,7 @@ const closedTypesCode = `controller.setRegion('USA')
         color: var(--muted);
         font-size: 14.5px;
         font-weight: 500;
-        /* Drops the links onto the wordmark's baseline; centring the boxes only matches their centres. */
+        /* Drops the links onto the wordmark's baseline, since centering the boxes only matches their centers. */
         transform: translateY(2.25px);
       }
       .nav-links a {
@@ -519,7 +522,7 @@ const closedTypesCode = `controller.setRegion('USA')
         border-radius: 999px;
         padding: 3px 10px;
         opacity: 0;
-        /* visibility, not opacity alone: opacity would leave the label in the accessibility tree. */
+        /* Visibility hides the label from the accessibility tree, where opacity alone would leave it. */
         visibility: hidden;
         transition:
           opacity 0.35s ease,
@@ -546,7 +549,7 @@ const closedTypesCode = `controller.setRegion('USA')
         border-color: var(--green);
         box-shadow: 0 0 0 3px var(--green-dim);
       }
-      /* Must follow .valid: equal specificity, and the seeded number is valid. */
+      /* Must follow .valid at equal specificity, since the seeded number is valid. */
       .demo-input:focus-within,
       .demo-input.valid:focus-within {
         border-color: var(--green-text);
@@ -641,7 +644,7 @@ const closedTypesCode = `controller.setRegion('USA')
       .sec-head {
         margin-bottom: 14px;
       }
-      /* Must rank below the h1 at every width, so its minimum and slope both stay under the h1's. */
+      /* Ranks below the h1 at every width, with its minimum and slope both under the h1's. */
       h2 {
         font-size: clamp(26px, 3vw, 36px);
         line-height: 1.12;
@@ -737,13 +740,6 @@ const closedTypesCode = `controller.setRegion('USA')
         border-bottom: 1px solid var(--link-underline);
         color: var(--green-text);
       }
-      .footnote {
-        color: var(--faint);
-        font-size: 13px;
-        max-width: 640px;
-        margin: 26px 0 0;
-      }
-
       /* ---------- Engine ---------- */
       .engine-grid {
         display: grid;
@@ -1117,7 +1113,7 @@ const closedTypesCode = `controller.setRegion('USA')
       .slab {
         position: relative;
         display: grid;
-        grid-template-columns: 230px 90px 1fr;
+        grid-template-columns: 230px 1fr;
         gap: 10px 22px;
         align-items: baseline;
         background: var(--surface);
@@ -1140,24 +1136,6 @@ const closedTypesCode = `controller.setRegion('USA')
         font-family: var(--font-mono);
         font-size: 14.5px;
         font-weight: 500;
-      }
-      .chip {
-        font-family: var(--font-mono);
-        font-size: 10.5px;
-        letter-spacing: 0.07em;
-        text-transform: uppercase;
-        border-radius: 999px;
-        padding: 3px 10px;
-        justify-self: start;
-      }
-      .chip-today {
-        color: var(--green-text);
-        border: 1px solid rgb(var(--brand) / 0.45);
-        background: var(--green-dim);
-      }
-      .chip-planned {
-        color: var(--faint);
-        border: 1px solid var(--border-strong);
       }
       .slab .desc {
         color: var(--muted);
@@ -1246,7 +1224,7 @@ const closedTypesCode = `controller.setRegion('USA')
         opacity: 1;
         transform: none;
       }
-      /* Script hides these and script reveals them; printing never scrolls. */
+      /* Script hides these and script reveals them, while printing never scrolls. */
       @media print {
         :root[data-js] .reveal {
           opacity: 1;
@@ -1260,7 +1238,7 @@ const closedTypesCode = `controller.setRegion('USA')
           transform: none;
           transition: none;
         }
-        /* .dcell.on outranks a bare .dcell, so it must be named here too. */
+        /* Named here too, since .dcell.on outranks a bare .dcell. */
         .dcell,
         .dcell.on {
           animation: none;
@@ -1347,7 +1325,7 @@ const closedTypesCode = `controller.setRegion('USA')
         .nav-right {
           gap: 6px;
         }
-        /* The playground stays reachable through the footer; the tight nav keeps Docs visible. */
+        /* The playground stays reachable through the footer, while the tight nav keeps Docs visible. */
         .nav-playground {
           display: none;
         }
@@ -1422,15 +1400,15 @@ const closedTypesCode = `controller.setRegion('USA')
     </header>
 
     <main>
-      <!-- 1 · HERO (owns: the claim, install, the live product) -->
+      <!-- 1. HERO, owning the claim, the install, and the live product -->
       <section class="hero">
       <div class="container hero-grid">
         <div>
           <h1>Phone number <span class="hl">toolkit</span> for JavaScript and TypeScript.</h1>
-          <p class="sub">Parsing, validation, formatting, and a headless input controller. Zero dependencies.</p>
+          <p class="sub">Parsing, validation, formatting, and a headless input controller.</p>
           <p class="hero-proof">
             <a class="link-green" href="https://proof.telixon.dev/parity.html" target="_blank" rel="noreferrer"
-              >100% geographic parity, verified against Google libphonenumber</a
+              >100% parity, verified against Google libphonenumber</a
             >
             <a class="link-green" href="https://proof.telixon.dev/benchmark.html" target="_blank" rel="noreferrer"
               >Order-of-magnitude faster parsing, measured in CI</a
@@ -1474,7 +1452,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
     <div class="hairline"></div>
 
-    <!-- 2 · GET STARTED (owns: the first-run code and the paths into the docs) -->
+    <!-- 2. GET STARTED, owning the first-run code and the paths into the docs -->
     <section id="get-started">
       <div class="container reveal">
         <div class="start-grid">
@@ -1482,8 +1460,8 @@ const closedTypesCode = `controller.setRegion('USA')
             <div class="sec-head"><h2>Get started</h2></div>
             <div class="install"><Code lang="sh" code="npm install @telixon/core" frame="none" /></div>
             <p class="lead">
-              One await at startup loads the <a class="link-green" href="#compiled-engine">engine</a> into memory.
-              The rest of the API is synchronous.
+              Install the regions you serve once per process. From there every query runs synchronously on the
+              <a class="link-green" href="#compiled-engine">compiled engine</a>.
             </p>
             <div class="cta-row">
               <a class="btn btn-primary" href="/core/">
@@ -1501,7 +1479,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
     <div class="hairline"></div>
 
-    <!-- 3 · VERIFIED AGAINST GOOGLE (owns: all accuracy and proof) -->
+    <!-- 3. VERIFIED AGAINST GOOGLE, owning all accuracy and proof -->
     <section id="verified">
       <div class="container reveal">
         <div class="sec-head"><h2>Verified against Google</h2></div>
@@ -1519,8 +1497,8 @@ const closedTypesCode = `controller.setRegion('USA')
                 href="https://github.com/martsinlabs/telixon/actions/workflows/ci.yml"
                 target="_blank"
                 rel="noreferrer">CI replays</a
-              > the whole conformance corpus against Google's source, across every supported region, and fails the build on
-              any divergence. Once a week, an <a
+              > the whole conformance corpus against Google's source across every region and non-geographical calling code.
+              Any divergence fails the build. Once a week, an <a
                 class="link-green"
                 href="https://github.com/martsinlabs/telixon/actions/workflows/fuzz.yml"
                 target="_blank"
@@ -1539,28 +1517,25 @@ const closedTypesCode = `controller.setRegion('USA')
             </p>
           </div>
           <div class="proof-card">
-            <div class="proof-big">1.8B+</div>
+            <div class="proof-big">1.7B+</div>
             <div class="proof-sub">inputs in the weekly exhaustive proof</div>
             <div class="proof-rows">
               <span class="k">Regions</span><span class="v">245</span>
+              <span class="k">Non-geographical calling codes</span><span class="v">9</span>
               <span class="k">Methods compared</span><span class="v">13</span>
               <span class="k">Allowlisted divergences</span><span class="v">0</span>
             </div>
           </div>
         </div>
-        <p class="footnote">
-          Parity is measured over geographic regions. Non-geographic ranges (Google's region 001, for example +800) are
-          out of scope.
-        </p>
       </div>
     </section>
 
     <div class="hairline"></div>
 
-    <!-- 4 · COMPILED ENGINE (owns: mechanism, size, loading, process model) -->
+    <!-- 4. COMPILED ENGINE, owning mechanism, size, install, and the process model -->
     <section id="compiled-engine">
       <div class="container reveal">
-        <div class="sec-head"><h2>Compiled Engine</h2></div>
+        <div class="sec-head"><h2>Compiled engine</h2></div>
         <div class="engine-grid">
           <div class="prose">
             <p>
@@ -1569,17 +1544,18 @@ const closedTypesCode = `controller.setRegion('USA')
                 href="https://github.com/google/libphonenumber/blob/master/resources/PhoneNumberMetadata.xml"
                 target="_blank"
                 rel="noreferrer">metadata and rules</a
-              > into a deterministic finite automaton (DFA), stored as compact binary tables. Google libphonenumber interprets
-              those rules at runtime, on every parse. Telixon does that work once, ahead of time.
+              > into a deterministic finite automaton (DFA), stored as packed tables. Google libphonenumber interprets
+              those rules at runtime, on every parse. Telixon does the work once, ahead of time.
             </p>
             <p>
               Parsing a number is a walk over the DFA, one digit per step. The state the walk ends on already holds the
               region, the number type, whether the number is valid, and how to format it.
             </p>
             <p>
-              The engine is lazy by design. Its tables stay out of your initial bundle until you call <code
-                >ensureEngineReady()</code
-              >, which loads and decodes them off the main thread. You choose the moment; nothing loads at import time.
+              The tables ship one module per region. Each application installs the regions it serves with <code
+                >installRegions</code
+              >, or every region at once from <code>@telixon/core/all</code>. Nothing loads at import time. The bundle
+              carries the regions the application installed.
             </p>
           </div>
           <div class="dfa">
@@ -1598,8 +1574,8 @@ const closedTypesCode = `controller.setRegion('USA')
         </div>
         <div class="bench-strip">
           <div class="bench">
-            <div class="num">85 KB</div>
-            <div class="label">the whole world's numbering rules, compiled and compressed</div>
+            <div class="num">45 kB</div>
+            <div class="label">the numbering rules of every calling code, compiled and compressed</div>
           </div>
           <div class="bench">
             <div class="num">&lt;1%</div>
@@ -1607,7 +1583,7 @@ const closedTypesCode = `controller.setRegion('USA')
           </div>
           <div class="bench">
             <div class="num">Every PR</div>
-            <div class="label">performance-gated; a regression cannot merge quietly</div>
+            <div class="label">performance-gated, where a regression cannot merge quietly</div>
           </div>
         </div>
         <p class="bench-note">
@@ -1623,21 +1599,22 @@ const closedTypesCode = `controller.setRegion('USA')
 
     <div class="hairline"></div>
 
-    <!-- 5 · INPUT CONTROLLER (owns: editing behavior, the AR hard case) -->
+    <!-- 5. INPUT CONTROLLER, owning editing behavior and the AR hard case -->
     <section id="input-controller">
       <div class="container reveal">
-        <div class="sec-head"><h2>Input Controller</h2></div>
+        <div class="sec-head"><h2>Input controller</h2></div>
         <p class="lead">
-          A complete API for a phone-number field. It handles every action a real input has: insert, delete forward or
-          backward, replace a selection, undo, redo. The caret and the format stay correct on every keystroke.
+          The complete API for a phone number field. It handles every action a real input has, from inserting,
+          deleting forward or backward, and replacing a selection to undo and redo. The caret and the format
+          stay correct on every keystroke.
         </p>
 
         <div class="io-grid">
           <div class="prose">
             <p class="case-label">Hard case, Argentina mobile</p>
             <p>
-              In Argentina, a mobile number carries two dialing prefixes that aren't part of the number itself: a
-              leading <code>0</code> and a mobile <code>15</code>. On every keystroke Telixon runs a full round-trip:
+              In Argentina, a mobile number carries two dialing prefixes outside the number itself, a leading
+              <code>0</code> and a mobile <code>15</code>. On every keystroke Telixon runs a full round-trip:
             </p>
             <ol class="steps-list">
               <li>
@@ -1683,11 +1660,11 @@ const closedTypesCode = `controller.setRegion('USA')
         <div class="paths">
           <div class="path">
             <h3>Wire it yourself</h3>
-            <p>Each editing method takes the current value and selection, and returns the next value and caret.</p>
+            <p>Each editing method takes the current value and selection and returns the next value and caret.</p>
             <div class="expressive-code" data-theme="dark"><Code lang="ts" code={coreControllerCode} /></div>
           </div>
           <div class="path">
-            <h3>Or let web-sdk do it</h3>
+            <h3>Let web-sdk wire it</h3>
             <p>
               <code>createPhoneInput</code> binds the controller to a real <code>&lt;input&gt;</code> and handles beforeinput,
               paste, drop, word delete, and IME.
@@ -1703,7 +1680,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
     <div class="hairline"></div>
 
-    <!-- 6 · DEVELOPER EXPERIENCE (owns: DX facts) -->
+    <!-- 6. DEVELOPER EXPERIENCE, owning the facts about working with the package -->
     <section id="features">
       <div class="container reveal">
         <div class="sec-head"><h2>Developer experience</h2></div>
@@ -1719,40 +1696,41 @@ const closedTypesCode = `controller.setRegion('USA')
           <div class="cell wide">
             <h3><span class="tick" aria-hidden="true">+</span> Closed types</h3>
             <p>
-              Region codes are a literal union generated from the metadata; number types mirror libphonenumber's. A
-              typo is a compile error.
+              Region codes are a literal union generated from the metadata. Number types mirror Google
+              libphonenumber's. Typos are compile errors.
             </p>
             <div class="expressive-code" data-theme="dark"><Code lang="ts" code={closedTypesCode} /></div>
           </div>
           <div class="cell">
             <h3><span class="tick" aria-hidden="true">+</span> Bad input never throws</h3>
-            <p>parsePhoneNumber always returns. Invalid input answers with null and a typed reason.</p>
+            <p>Bad input still returns a number, which reports the typed reason it is not valid.</p>
           </div>
           <div class="cell">
             <h3><span class="tick" aria-hidden="true">+</span> Nothing on import</h3>
-            <p>Importing runs no fetches and starts no work. The engine loads only when you call for it.</p>
+            <p>Importing runs no fetches and starts no work. The tables of a region install only when you call installRegions.</p>
           </div>
           <div class="cell">
             <h3><span class="tick" aria-hidden="true">+</span> One object, every query</h3>
-            <p>Validity, possibility with reason, type, region, and four formats: E.164, international, national, RFC 3966.</p>
+            <p>Validity, possibility with its reason, type, region, and the E.164, international, national, and RFC 3966 formats.</p>
           </div>
           <div class="cell">
             <h3><span class="tick" aria-hidden="true">+</span> Tree-shakeable</h3>
             <p>ESM, named exports only, sideEffects false. Bundlers drop what you don't use.</p>
           </div>
           <div class="cell">
-            <h3><span class="tick" aria-hidden="true">+</span> Synchronous entry</h3>
-            <p>A separate sync-init entry initializes the engine where async won't do.</p>
+            <h3><span class="tick" aria-hidden="true">+</span> Regions on demand</h3>
+            <p>One module per region. Install the regions you serve, or every region from one entry.</p>
           </div>
           <div class="cell">
             <h3><span class="tick" aria-hidden="true">+</span> Region list</h3>
-            <p>A searchable, locale-aware region list with a stable order, as pure state.</p>
+            <p>Searchable, locale-aware region rows in a stable order, as pure state.</p>
           </div>
           <div class="cell wide">
             <h3><span class="tick" aria-hidden="true">+</span> Every intent handled</h3>
             <p>
-              Twenty beforeinput types plus IME composition: typing, autocorrect, paste, drop, cut, word and line
-              deletion. Anything unrecognized is canceled. Nothing reaches the field except what the controller produced.
+              Eighteen beforeinput edit types plus IME composition cover typing, autocorrect, paste, drop, yank,
+              cut, drag, and character, word, and line deletion. Anything unrecognized is canceled. Nothing
+              reaches the field except what the controller produced.
             </p>
           </div>
           <div class="cell wide">
@@ -1768,7 +1746,7 @@ const closedTypesCode = `controller.setRegion('USA')
           </div>
           <div class="cell wide">
             <h3><span class="tick" aria-hidden="true">+</span> Real placeholders</h3>
-            <p>Each region's example number, run through the same format masks that format the input.</p>
+            <p>Each region's example number, formatted by the same masks as the input.</p>
           </div>
         </div>
       </div>
@@ -1776,7 +1754,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
     <div class="hairline"></div>
 
-    <!-- 7 · PACKAGES (owns: the install map, ecosystem framing) -->
+    <!-- 7. PACKAGES, owning the install map and the ecosystem framing -->
     <section id="packages">
       <div class="container reveal">
         <div class="sec-head"><h2>Packages</h2></div>
@@ -1786,37 +1764,23 @@ const closedTypesCode = `controller.setRegion('USA')
         <div class="stack">
           <a class="slab" href="/core/">
             <span class="name">@telixon/core</span>
-            <span class="chip chip-today">Today</span>
             <span class="desc">
-              The engine, the full query API, and the input controller. Runs in Node, browsers, edge runtimes, and
-              workers; one import resolves to the right build for each.
+              The engine, the full query API, and the input controller. One build runs in Node, browsers, edge
+              runtimes, and workers.
             </span>
           </a>
           <a class="slab" href="/web-sdk/">
             <span class="name">@telixon/web-sdk</span>
-            <span class="chip chip-today">Today</span>
             <span class="desc">The DOM layer for the input controller and the region picker, with a flag sprite. You bring your own markup.</span>
           </a>
           <a class="slab" href="/web-components/">
             <span class="name">@telixon/web-components</span>
-            <span class="chip chip-today">Today</span>
             <span class="desc">Custom elements for a phone field around your own input, a region picker, and a flag. Form-associated and server rendered.</span>
           </a>
           <a class="slab" href="/angular/">
             <span class="name">@telixon/angular</span>
-            <span class="chip chip-today">Today</span>
-            <span class="desc">A phone field directive and a region picker for Angular. Standalone, zoneless, and server rendered.</span>
+            <span class="desc">Phone field directives for Reactive Forms and Signal Forms, plus a region picker. Standalone, zoneless, and server rendered.</span>
           </a>
-          <div class="slab">
-            <span class="name">@telixon/react</span>
-            <span class="chip chip-planned">Planned</span>
-            <span class="desc">React bindings.</span>
-          </div>
-          <div class="slab">
-            <span class="name">@telixon/vue</span>
-            <span class="chip chip-planned">Planned</span>
-            <span class="desc">Vue bindings.</span>
-          </div>
         </div>
         <p class="stack-note">
           Every layer above core is optional.
@@ -1825,7 +1789,7 @@ const closedTypesCode = `controller.setRegion('USA')
     </section>
     </main>
 
-    <!-- 8 · FOOTER (owns: attribution and legal) -->
+    <!-- 8. FOOTER, owning attribution and legal -->
     <footer>
       <div class="container">
         <div class="meta">Built on Google libphonenumber metadata. Apache 2.0 License.</div>
@@ -1838,11 +1802,14 @@ const closedTypesCode = `controller.setRegion('USA')
       </div>
     </footer>
 
-    <!-- Live hero demo: the real packages, imported from the workspace. -->
+    <!-- Live hero demo on the real packages, imported from the workspace. -->
     <script>
-      import { ensureEngineReady } from '@telixon/core';
+      import { installAllRegions } from '@telixon/core/all';
       import { createPhoneInput } from '@telixon/web-sdk';
       import { flagTransform } from '@telixon/web-sdk/flags';
+
+      // Both demos read regions, which one install covers.
+      installAllRegions();
 
       const input = document.getElementById('hero-input') as HTMLInputElement | null;
       const shell = document.getElementById('hero-shell');
@@ -1856,105 +1823,92 @@ const closedTypesCode = `controller.setRegion('USA')
       const errorNoteEl = document.getElementById('hero-error-note');
 
       if (input && shell && flag && region && type && e164 && pill && errorEl && errorKindEl && errorNoteEl) {
-        // The seeded number is a US number; show its flag while the engine loads.
-        flag.style.transform = flagTransform('US');
-        ensureEngineReady()
-          .then(() => {
-            const phoneInput = createPhoneInput({
-              mode: 'international',
-              input,
-              display: { callingCodeInInput: true, plusPrefix: 'erasable' },
-            });
+        const phoneInput = createPhoneInput({
+          mode: 'international',
+          input,
+          display: { callingCodeInInput: true, plusPrefix: 'erasable' },
+        });
 
-            type HeroValidationError = NonNullable<ReturnType<typeof phoneInput.getState>['validationError']>;
+        type HeroValidationError = NonNullable<ReturnType<typeof phoneInput.getState>['validationError']>;
 
-            const describeError = (error: HeroValidationError): string => {
-              switch (error.kind) {
-                case 'TOO_SHORT':
-                  return 'min ' + error.minLength + ' digits';
-                case 'TOO_LONG':
-                  return 'max ' + error.maxLength + ' digits';
-                case 'INVALID_LENGTH':
-                  return 'expected ' + error.possibleLengths.join(' or ') + ' digits';
-                case 'NATIONAL_PREFIX_MISSING':
-                  return 'expected prefix ' + error.expectedPrefix;
-                default:
-                  return '';
-              }
-            };
+        const describeError = (error: HeroValidationError): string => {
+          switch (error.kind) {
+            case 'TOO_SHORT':
+              return 'min ' + error.minLength + ' digits';
+            case 'TOO_LONG':
+              return 'max ' + error.maxLength + ' digits';
+            case 'INVALID_LENGTH':
+              return 'expected ' + error.possibleLengths.join(' or ') + ' digits';
+            case 'NATIONAL_PREFIX_MISSING':
+              return 'expected prefix ' + error.expectedPrefix;
+            default:
+              return '';
+          }
+        };
 
-            const render = (): void => {
-              const state = phoneInput.getState();
-              const number = phoneInput.getPhoneNumber();
-              const valid = number.isValid();
+        const render = (): void => {
+          const state = phoneInput.getState();
+          const number = phoneInput.getPhoneNumber();
+          const valid = number.isValid();
 
-              const numberType = valid ? number.getNumberType() : null;
-              const e164Value = number.formatE164();
+          const numberType = valid ? number.getNumberType() : null;
+          const e164Value = number.isPossible() ? number.formatE164() : null;
 
-              flag.style.transform = flagTransform(state.region);
-              region.textContent = state.region ?? '';
-              region.classList.toggle('empty', !state.region);
-              type.textContent = numberType ?? '';
-              type.classList.toggle('empty', !numberType);
-              e164.textContent = e164Value ?? '';
-              e164.classList.toggle('empty', !e164Value);
+          flag.style.transform = flagTransform(state.region);
+          region.textContent = state.region ?? '';
+          region.classList.toggle('empty', !state.region);
+          type.textContent = numberType ?? '';
+          type.classList.toggle('empty', !numberType);
+          e164.textContent = e164Value ?? '';
+          e164.classList.toggle('empty', !e164Value);
 
-              const error = state.validationError;
-              const activeError = error && error.kind !== 'EMPTY' ? error : null;
-              errorKindEl.textContent = activeError ? activeError.kind : '';
-              errorNoteEl.textContent = activeError ? describeError(activeError) : '';
-              errorEl.classList.toggle('empty', !activeError);
-              errorEl.classList.toggle('has-error', !!activeError);
-              pill.classList.toggle('on', valid);
-              shell.classList.toggle('valid', valid);
-              input.placeholder = state.placeholder ?? '+1 415-555-0132';
-            };
+          const error = state.validationError;
+          const activeError = error && error.kind !== 'EMPTY' ? error : null;
+          errorKindEl.textContent = activeError ? activeError.kind : '';
+          errorNoteEl.textContent = activeError ? describeError(activeError) : '';
+          errorEl.classList.toggle('empty', !activeError);
+          errorEl.classList.toggle('has-error', !!activeError);
+          pill.classList.toggle('on', valid);
+          shell.classList.toggle('valid', valid);
+          input.placeholder = state.placeholder ?? '+1 415-555-0132';
+        };
 
-            phoneInput.subscribe(render);
-            render();
-            input.readOnly = false;
+        phoneInput.subscribe(render);
+        render();
+        input.readOnly = false;
 
-            phoneInput.setValue('+14155550132');
-            phoneInput.clearHistory();
-          })
-          .catch(() => {
-            // Engine failed to load; the field keeps its seeded value read-only.
-          });
+        phoneInput.setValue('+14155550132');
+        phoneInput.clearHistory();
       }
 
-      // Live AR demo in the Input Controller section: strict national, region pinned to AR.
+      // Live AR demo in the Input controller section, strict national with the region pinned to AR.
       const arInput = document.getElementById('ar-input') as HTMLInputElement | null;
       const arE164 = document.getElementById('ar-e164');
       const arFlag = document.getElementById('ar-flag');
       if (arFlag) arFlag.style.transform = flagTransform('AR');
 
       if (arInput && arE164) {
-        ensureEngineReady()
-          .then(() => {
-            const arPhoneInput = createPhoneInput({
-              mode: 'national',
-              defaultRegion: 'AR',
-              strict: true,
-              input: arInput,
-              initialValue: '0111523456789',
-            });
+        const arPhoneInput = createPhoneInput({
+          mode: 'national',
+          defaultRegion: 'AR',
+          strict: true,
+          input: arInput,
+          initialValue: '0111523456789',
+        });
 
-            const renderAr = (): void => {
-              const state = arPhoneInput.getState();
-              const e164Value = arPhoneInput.getPhoneNumber().formatE164();
+        const renderAr = (): void => {
+          const state = arPhoneInput.getState();
+          const arNumber = arPhoneInput.getPhoneNumber();
+          const e164Value = arNumber.isPossible() ? arNumber.formatE164() : null;
 
-              arE164.textContent = e164Value ?? '';
-              arE164.classList.toggle('empty', !e164Value);
-              arInput.placeholder = state.placeholder ?? '';
-            };
+          arE164.textContent = e164Value ?? '';
+          arE164.classList.toggle('empty', !e164Value);
+          arInput.placeholder = state.placeholder ?? '';
+        };
 
-            arPhoneInput.subscribe(renderAr);
-            renderAr();
-            arInput.readOnly = false;
-          })
-          .catch(() => {
-            // Engine failed to load; the field keeps its seeded value read-only.
-          });
+        arPhoneInput.subscribe(renderAr);
+        renderAr();
+        arInput.readOnly = false;
       }
     </script>
 
@@ -1981,7 +1935,7 @@ const closedTypesCode = `controller.setRegion('USA')
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
 
-      // The atmosphere rides up with the page; overscroll never drags it down (scrollY clamps at 0).
+      // The atmosphere rides up with the page, while overscroll never drags it down because scrollY clamps at 0.
       (function () {
         var atmosphere = document.querySelector('.atmosphere');
         if (!atmosphere) return;
@@ -2018,7 +1972,7 @@ const closedTypesCode = `controller.setRegion('USA')
         observer.observe(el);
       });
 
-      // Compiled Engine walk: digits type above while landing along a path through the state map.
+      // Compiled engine walk, where digits type above while landing along a path through the state map.
       (function () {
         var grid = document.getElementById('dfa-grid');
         var digitsEl = document.getElementById('walk-digits');
@@ -2054,7 +2008,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
         var replay = document.getElementById('walk-replay');
         var pending = null;
-        // Bumped per play: a step from a superseded run sees a stale token and stops typing.
+        // Bumped per play so a step from a superseded run sees a stale token and stops typing.
         var run = 0;
 
         function walk(step, token) {
@@ -2090,7 +2044,7 @@ const closedTypesCode = `controller.setRegion('USA')
           }, 800);
         }
 
-        // One run per visit; the replay control owns every repeat.
+        // One run per visit, with the replay control owning every repeat.
         if (replay) replay.addEventListener('click', play);
 
         var seen = false;

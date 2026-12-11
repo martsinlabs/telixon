@@ -1,39 +1,20 @@
-import { getRegionCallingCode, getRegionInternationalPrefix, getRegionNationalPrefix } from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { BinaryFilter, NumberTypeFilter } from '@telixon/core/models';
+import { getRegistry } from '@telixon/core/registry';
 import { DIGIT_CHARS, digitValue, FIRST_MAPPED_SCRIPT } from '@telixon/core/utils/digit-value';
-import { getProcessScopedCache } from '@telixon/core/utils/get-process-scoped-cache';
+import { requireRegion } from '@telixon/core/utils/require-region';
+import { getCallingCodeDigits, getRegionCallingCodeIndex, getRegionNationalPrefix, Segment } from '@telixon/engine';
 import { applyLeadingCallingCodeStrip } from './apply-leading-calling-code-strip';
 import { applyNationalPrefixStrip } from './apply-national-prefix-strip';
 import { NumberResolverSnapshot } from './models';
 import { NumberResolver } from './number-resolver';
 import { resolvePrimaryRegionIndex } from './utils/resolve-primary-region-index';
+import { stripIddPrefix } from './utils/strip-idd-prefix';
 
 // The single parse pipeline shared by parsePhoneNumber and the input controllers. Walks the raw input
 // (non-digits ignored) and strips IDD prefix, redundant leading calling code, and national prefix, so
 // every caller resolves a number identically. A seeded calling code walks the input literally instead.
 
 let cachedResolver: NumberResolver | null = null;
-
-// Compiled IDD matcher per region: the prefix is fixed metadata, so memoize (referentially
-// transparent). Process-scoped, so every bundled copy of this module shares the one memo.
-const iddMatcherCache = getProcessScopedCache('iddMatchers', () => new Map<number, RegExp | null>());
-function getIddMatcher(regionIndex: number): RegExp | null {
-  const cached: RegExp | null | undefined = iddMatcherCache.get(regionIndex);
-  if (cached !== undefined) return cached;
-  const internationalPrefix: string | undefined = getRegionInternationalPrefix(
-    getResourceProvider().engine,
-    regionIndex,
-  );
-  const matcher: RegExp | null = internationalPrefix === undefined ? null : new RegExp(`^(?:${internationalPrefix})`);
-  iddMatcherCache.set(regionIndex, matcher);
-  return matcher;
-}
-
-// Bench-only: reset the compiled IDD matcher memo so strict-cold scenarios measure true one-shot cost.
-export function __clearIddMatcherCache(): void {
-  iddMatcherCache.clear();
-}
 
 function collectDigits(input: string): string {
   let digits = '';
@@ -95,16 +76,6 @@ function collectDigitsDetectingExtensionSuspect(input: string): CollectedDigits 
   return { digits, extensionSuspect };
 }
 
-// libphonenumber maybeStripInternationalPrefixAndNormalize: strip a leading IDD prefix and re-parse the
-// remainder. Not an IDD when the next digit is '0', the national trunk digit.
-function stripIddPrefix(digits: string, matcher: RegExp): string | null {
-  const match: RegExpExecArray | null = matcher.exec(digits);
-  if (match === null || match[0].length === 0) return null;
-  const end: number = match[0].length;
-  if (digits.charCodeAt(end) === 0x30) return null;
-  return digits.slice(end);
-}
-
 function walkInput(resolver: NumberResolver, input: string): void {
   for (let index = 0; index < input.length; index++) {
     const charCode: number = input.charCodeAt(index);
@@ -159,13 +130,13 @@ function walkInputDetectingExtensionSuspect(resolver: NumberResolver, input: str
 export interface ResolveNumberInput {
   // Raw string; whitespace, '+', and formatting characters are ignored.
   readonly input: string;
-  // International input (had a leading '+', or an international controller); national otherwise.
+  // International input (had a leading '+', or an international controller); national otherwise. National input with no default region spells no calling code.
   readonly hasLeadingPlus: boolean;
-  // Calling code held outside the field: the input is the international significant number, walked literally with no parse leniency.
-  readonly seedCallingCode: string | null;
+  // Index of a calling code held outside the field, or -1: the input is the international significant number, walked literally with no parse leniency.
+  readonly seedCallingCodeIndex: number;
   readonly defaultRegionIndex: number;
   readonly regionFilter: BinaryFilter | null;
-  readonly numberTypeFilter: BinaryFilter | null;
+  readonly numberTypeFilter: NumberTypeFilter | null;
   readonly strict: boolean;
   // parsePhoneNumber only: detect extension-suspect characters during the first raw read.
   readonly detectExtensionSuspect?: boolean;
@@ -182,20 +153,34 @@ export interface ResolvedNumberState {
   readonly extensionSuspect: boolean;
 }
 
+// A query must not read past a calling code whose segment is not installed: it throws, naming the code's main region.
+function requireWalkedCallingCode(resolver: NumberResolver): void {
+  if (resolver.pendingCallingCodeIndex !== -1) requireRegion(resolvePrimaryRegionIndex(resolver.callingCodeState, -1));
+}
+
+// A walk that never entered the prefix, with no digit or a dead first one, answers the possibility checks from the default region's lengths, which needs its calling code installed.
+function requireDefaultRegionForLengths(resolver: NumberResolver, defaultRegionIndex: number): void {
+  if (resolver.callingCodeState === -1) requireRegion(defaultRegionIndex);
+}
+
 export function resolveNumber(params: ResolveNumberInput): ResolvedNumberState {
   const {
     input,
     hasLeadingPlus,
-    seedCallingCode,
+    seedCallingCodeIndex,
     defaultRegionIndex,
     regionFilter,
     numberTypeFilter,
     strict,
     detectExtensionSuspect = false,
   } = params;
-  const resourceProvider = getResourceProvider();
+  const registry = getRegistry();
 
-  const resolver: NumberResolver = cachedResolver ?? (cachedResolver = new NumberResolver());
+  // The cached resolver answers for the registry it was built on. A test's __resetRegistry() replaces the registry, which retires it.
+  const resolver: NumberResolver =
+    cachedResolver !== null && cachedResolver.registry === registry
+      ? cachedResolver
+      : (cachedResolver = new NumberResolver());
   resolver.setRegionFilter(regionFilter);
   resolver.setNumberTypeFilter(numberTypeFilter);
   resolver.setStrict(strict);
@@ -204,9 +189,10 @@ export function resolveNumber(params: ResolveNumberInput): ResolvedNumberState {
   let extensionSuspect = false;
   let rawReadDone = false;
 
-  if (seedCallingCode !== null) {
-    resolver.setCallingCode(seedCallingCode);
+  if (seedCallingCodeIndex !== -1) {
+    resolver.setCallingCodeIndex(seedCallingCodeIndex);
     walkInput(resolver, input);
+    requireWalkedCallingCode(resolver);
     return {
       snapshot: resolver.snapshot,
       nationalPrefixPresent: false,
@@ -216,33 +202,50 @@ export function resolveNumber(params: ResolveNumberInput): ResolvedNumberState {
     };
   }
 
+  // Digits with no leading '+' and no default region spell no calling code, which libphonenumber refuses to parse. The walk reads them as national digits under no code, which a query answers with INVALID_CALLING_CODE.
+  if (!hasLeadingPlus && defaultRegionIndex === -1) {
+    resolver.setNoCallingCode();
+    if (detectExtensionSuspect) {
+      extensionSuspect = walkInputDetectingExtensionSuspect(resolver, input);
+    } else {
+      walkInput(resolver, input);
+    }
+    return {
+      snapshot: resolver.snapshot,
+      nationalPrefixPresent: false,
+      readAsNational: false,
+      callingCodeSeeded: false,
+      extensionSuspect,
+    };
+  }
+
+  // National-mode input reads the default region's metadata before any walk, which needs its calling code installed.
+  if (!hasLeadingPlus && defaultRegionIndex !== -1) requireRegion(defaultRegionIndex);
+
   // National-mode digits beginning with the region's IDD prefix are internationally dialed: strip the
   // prefix and parse the remainder as international (libphonenumber FROM_NUMBER_WITH_IDD).
   let iddRemainder: string | null = null;
   let rawDigits: string | null = null;
   if (!hasLeadingPlus && defaultRegionIndex !== -1) {
-    const matcher: RegExp | null = getIddMatcher(defaultRegionIndex);
-    if (matcher !== null) {
-      if (detectExtensionSuspect) {
-        const collected: CollectedDigits = collectDigitsDetectingExtensionSuspect(input);
-        extensionSuspect = collected.extensionSuspect;
-        rawReadDone = true;
-        rawDigits = collected.digits;
-      } else {
-        rawDigits = collectDigits(input);
-      }
-      iddRemainder = stripIddPrefix(rawDigits, matcher);
+    if (detectExtensionSuspect) {
+      const collected: CollectedDigits = collectDigitsDetectingExtensionSuspect(input);
+      extensionSuspect = collected.extensionSuspect;
+      rawReadDone = true;
+      rawDigits = collected.digits;
+    } else {
+      rawDigits = collectDigits(input);
     }
+    iddRemainder = stripIddPrefix(rawDigits, registry.metadata, defaultRegionIndex);
   }
 
   const readAsNational: boolean = !hasLeadingPlus && defaultRegionIndex !== -1 && iddRemainder === null;
 
-  // True once a redundant leading calling code is dropped: from then on the number behaves as if dialed
-  // through that calling code, so the strip below prefers its main region over the default region.
+  // True once a redundant leading calling code is dropped. From then on the number behaves as if dialed
+  // through that calling code, which makes the strip below prefer its main region over the default region.
   let leadingCallingCodeStripped = false;
   if (readAsNational) {
-    const callingCode: string = String(getRegionCallingCode(resourceProvider.engine, defaultRegionIndex));
-    resolver.setCallingCode(callingCode);
+    const callingCodeIndex: number = getRegionCallingCodeIndex(registry.metadata, defaultRegionIndex);
+    resolver.setCallingCodeIndex(callingCodeIndex);
     if (detectExtensionSuspect && !rawReadDone) {
       extensionSuspect = walkInputDetectingExtensionSuspect(resolver, input);
     } else {
@@ -252,14 +255,19 @@ export function resolveNumber(params: ResolveNumberInput): ResolvedNumberState {
 
     // National digits that redundantly begin with the region's own calling code: drop it and re-walk.
     // The national-prefix strip still runs below, matching libphonenumber's second pass in parseHelper.
-    const leadingStripped: string | null = applyLeadingCallingCodeStrip(
-      resolver.getNationalNumber(),
-      resolver.callingCodeState,
-      callingCode,
-      defaultRegionIndex,
-    );
+    // The seeded code is a region's own, which guarantees a segment to judge the strip in.
+    const seededSegment: Segment | null = resolver.segment;
+    const leadingStripped: string | null =
+      seededSegment === null
+        ? null
+        : applyLeadingCallingCodeStrip(
+            resolver.getNationalNumber(),
+            seededSegment,
+            getCallingCodeDigits(registry.metadata, callingCodeIndex),
+            defaultRegionIndex,
+          );
     if (leadingStripped !== null) {
-      resolver.setCallingCode(callingCode);
+      resolver.setCallingCodeIndex(callingCodeIndex);
       walkInput(resolver, leadingStripped);
       leadingCallingCodeStripped = true;
     }
@@ -275,28 +283,29 @@ export function resolveNumber(params: ResolveNumberInput): ResolvedNumberState {
 
   // Strip the national prefix against the default region - but once a leading calling code is extracted
   // (or the input is international), against that calling code's main region (libphonenumber's region
-  // switch in maybeExtractCountryCode). An incomplete '+' calling code has no region, so no strip.
-  const callingCodeUsable: boolean = readAsNational || resolver.callingCodeCompleted;
+  // switch in maybeExtractCountryCode). The strip is judged in the calling code's segment. An incomplete
+  // '+' calling code has none, which skips the strip.
+  const segment: Segment | null = resolver.segment;
   const stripRegionIndex: number =
     readAsNational && !leadingCallingCodeStripped
       ? defaultRegionIndex
       : resolvePrimaryRegionIndex(resolver.callingCodeState, defaultRegionIndex);
   const nationalDigits: string = resolver.getNationalNumber();
-  const stripped: string | null = callingCodeUsable
-    ? applyNationalPrefixStrip(nationalDigits, resolver.endState, resolver.callingCodeState, stripRegionIndex)
-    : null;
+  const stripped: string | null =
+    segment === null ? null : applyNationalPrefixStrip(nationalDigits, resolver.endState, segment, stripRegionIndex);
 
   let nationalPrefixPresent = false;
   if (stripped !== null) {
     if (readAsNational) {
-      const nationalPrefix: string | undefined = getRegionNationalPrefix(resourceProvider.engine, defaultRegionIndex);
+      const nationalPrefix: string | undefined = getRegionNationalPrefix(registry.metadata, defaultRegionIndex);
       nationalPrefixPresent = !!nationalPrefix && nationalDigits.startsWith(nationalPrefix);
     }
-    const callingCodeDigits: string = resolver.getCallingCode();
-    resolver.setCallingCode(callingCodeDigits);
+    resolver.setCallingCodeIndex(resolver.callingCodeIndex);
     walkInput(resolver, stripped);
   }
 
+  requireWalkedCallingCode(resolver);
+  requireDefaultRegionForLengths(resolver, defaultRegionIndex);
   return {
     snapshot: resolver.snapshot,
     nationalPrefixPresent,

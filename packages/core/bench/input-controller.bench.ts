@@ -1,10 +1,11 @@
-import { createInternationalInputController, ensureEngineReady, type InputController } from '#dist';
+import { createInternationalInputController, type InputController } from '#dist';
+import { installAllRegions } from '#dist/all';
 import { afterAll, bench, describe } from 'vitest';
 import { consume, flushSink } from './consume';
 import { CORPUS } from './corpus';
 import './require-fresh-dist';
 
-await ensureEngineReady();
+installAllRegions();
 
 afterAll(flushSink);
 

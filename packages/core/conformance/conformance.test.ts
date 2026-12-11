@@ -1,17 +1,17 @@
 import { getCallingCodeForRegion, REGION_CODES } from '@telixon/core';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
 import { describe, expect, it } from 'vitest';
 import { buildCorpus, loadOracle } from '../oracle';
 import { exportArtifacts } from './artifacts';
 import { formatAsYouTypeMeasurement, internationalProbe, measureAsYouType, nationalProbe } from './as-you-type';
 import { buildConformanceReport } from './compare';
 import { buildConformanceCorpus, CorpusCaseKind } from './corpus';
-import { geographicDomain } from './enumeration-domain';
+import { buildEnumerationDomain } from './enumeration-domain';
 import { auditMismatches } from './known-divergences';
 import { sweepNumberMatch } from './number-match';
 import { sweepPossibilityPrefixes } from './prefix-sweep';
 import { formatConformanceReport, formatPrefixSweepReport, formatValidForRegionReport } from './report';
-import { evaluateWithTelixon } from './subject';
+import { evaluateWithTelixon, telixonNonGeographicalCallingCodes } from './subject';
 import { sweepValidForRegion, sweepValidForRegionCases } from './valid-for-region';
 
 // The case sweep spans every distinct engine case; lengths 1-15 match the case-coverage gate.
@@ -23,11 +23,11 @@ const examples = buildCorpus(oracle);
 const corpus = buildConformanceCorpus(oracle, examples);
 const report = buildConformanceReport(oracle, corpus);
 const prefixSweep = sweepPossibilityPrefixes(oracle, examples);
-const domain = geographicDomain(oracle);
+const domain = buildEnumerationDomain(oracle);
 const validForRegion = sweepValidForRegion(oracle, corpus, domain);
 const validForRegionCases = sweepValidForRegionCases(
   oracle,
-  getResourceProvider().engine,
+  getRegistry(),
   domain,
   CASE_SWEEP_MIN_LENGTH,
   CASE_SWEEP_MAX_LENGTH,
@@ -58,6 +58,11 @@ const EXPECTED_KINDS: readonly CorpusCaseKind[] = [
   'international-display',
   'national-display',
   'rfc3966-uri',
+  'rfc3966-isub',
+  'rfc3966-phone-context',
+  'rfc3966-phone-context-extension',
+  'rfc3966-domain-context',
+  'alpha-vanity',
   'extension-explicit-label',
   'extension-ambiguous-label',
   'extension-rfc3966',
@@ -66,14 +71,18 @@ const EXPECTED_KINDS: readonly CorpusCaseKind[] = [
   'extended',
   'first-national-digit-mutated',
   'unassigned-calling-code',
+  'national-without-region',
+  'trailing-letters',
+  'rfc3966-empty-context',
 ];
 
 describe('conformance vs Google libphonenumber', () => {
-  it('covers the region set with a fully parseable example corpus', () => {
+  it('covers every region and non-geographical calling code with a fully parseable example corpus', () => {
     expect(report.corpusSize).toBeGreaterThan(0);
     expect(report.compared).toBeGreaterThan(0);
     expect(report.skipped).toBe(0);
     expect(report.regionsCovered).toBe(report.regionsTotal);
+    expect(report.nonGeographicalCallingCodesCovered).toBe(report.nonGeographicalCallingCodesTotal);
   });
 
   it('exercises every corpus case kind', () => {
@@ -132,6 +141,12 @@ describe('getCallingCodeForRegion vs Google getCountryCodeForRegion', () => {
     }));
 
     expect(mismatches).toEqual([]);
+  });
+});
+
+describe('non-geographical calling codes vs Google getSupportedGlobalNetworkCallingCodes', () => {
+  it('carries exactly the calling codes Google files under no region', () => {
+    expect(telixonNonGeographicalCallingCodes()).toEqual([...domain.nonGeographicalCallingCodes]);
   });
 });
 

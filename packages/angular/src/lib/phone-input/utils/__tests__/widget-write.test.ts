@@ -34,7 +34,7 @@ describe('toWidgetWrite', () => {
     expect(toWidgetWrite('+1415', { mode: 'national', defaultRegion: 'GB' })).toEqual({ region: null, text: '+1415' });
   });
 
-  it('leaves text without a plus, and a calling code no region owns, as they are', () => {
+  it('leaves text without a plus, and a non-geographical calling code, as they are', () => {
     const options = { mode: 'national', defaultRegion: 'US' } as const;
 
     expect(toWidgetWrite('4155550132', options)).toEqual({ region: null, text: '4155550132' });

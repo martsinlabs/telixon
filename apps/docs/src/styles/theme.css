@@ -660,29 +660,6 @@ starlight-tabs a[role='tab'][aria-selected='true'] {
   color: var(--sl-color-text-accent);
 }
 
-/* Caption dividing released packages from the planned ones below: a tinted band
-   so the group break reads structurally, not just typographically. */
-.pkg-menu .pkg-section {
-  margin: 0;
-  padding: 0.4375rem 0.625rem 0.375rem;
-  font-size: 0.5625rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--sl-color-gray-4);
-  background: var(--tx-panel);
-}
-/* Planned packages: inert rows, no navigation. */
-#starlight__sidebar .pkg-menu .pkg-planned {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.625rem;
-  cursor: default;
-}
-.pkg-menu .pkg-planned .pkg-name {
-  color: var(--sl-color-gray-4);
-}
 /* Bare icon tiles: no chrome, just the mark in the icon column (packages and frameworks alike). */
 .pkg-icon-bare {
   border: none;

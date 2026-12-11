@@ -268,7 +268,7 @@ export class TelixonRegionPickerElement extends HTMLElement {
     if (slots.has(OPTION_TEMPLATE_SLOT)) this.reconnect();
   }
 
-  // Before the engine loads, the flag comes from the field's default region. An unchanged trigger is left as it is.
+  // Before the field reports a region, the flag comes from its default region. An unchanged trigger is left as it is.
   private paintTrigger(selected: RegionOption | null): void {
     const options: TelixonPhoneFieldOptions | null = this.target?.options ?? null;
     const region: RegionCode | null = selected?.region ?? options?.defaultRegion ?? null;

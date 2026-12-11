@@ -1,0 +1,173 @@
+---
+title: Install regions
+description: Install the regions an application serves, one at a time, all at once, or all as a lazy chunk, and the nine non-geographical calling codes.
+---
+
+Every read of a number runs on the tables of its calling code. The tables ship outside the main
+entry, as one module per region and one more for the nine non-geographical calling codes no region
+owns. The application installs what it serves, once per process.
+
+The directory of calling codes ships with the package. `REGION_CODES`, `NUMBER_TYPES`, and
+`getCallingCodeForRegion` read only the directory. Creating a controller needs nothing installed
+either.
+
+## installRegions
+
+```ts
+function installRegions(...regions: readonly PackedRegion[]): void;
+```
+
+Installs the regions given. Each one is the default export of `@telixon/core/regions/<code>`, with
+the two-letter region code in upper case. Regions under one calling code share a module and install
+together. Installing `US` installs `CA` and the rest of `+1` with it.
+
+```ts
+import { installRegions, parsePhoneNumber } from '@telixon/core';
+import US from '@telixon/core/regions/US';
+
+installRegions(US);
+
+parsePhoneNumber('+1 (415) 555-0132').isValid(); // true
+```
+
+The call returns synchronously, with the region readable on the next line. Installing a region
+twice, or a region already installed through another, changes nothing.
+
+## installAllRegions
+
+```ts
+function installAllRegions(): void;
+```
+
+Installs every region at once, from `@telixon/core/all`, the nine non-geographical calling codes
+included. The module carries the tables of every calling code, which land in the bundle importing
+it.
+
+```ts
+import { installAllRegions } from '@telixon/core/all';
+
+installAllRegions();
+```
+
+## loadAndInstallAllRegions
+
+```ts
+function loadAndInstallAllRegions(): Promise<void>;
+```
+
+Installs every region and the nine non-geographical calling codes from `@telixon/core/all-lazy`,
+loading the tables through a dynamic `import()`, which a bundler emits as one lazy chunk and keeps
+out of the initial bundle. Concurrent calls share one load. The import is tried three times, 200 ms
+and then 400 ms apart, before the promise rejects with the last error. The next call starts over.
+
+```ts
+import { loadAndInstallAllRegions } from '@telixon/core/all-lazy';
+
+await loadAndInstallAllRegions();
+```
+
+## installNonGeographicalCallingCodes
+
+```ts
+function installNonGeographicalCallingCodes(): void;
+```
+
+Installs the nine non-geographical calling codes from `@telixon/core/non-geographical`. These are
++800, +808, +870, +878, +881, +882, +883, +888, and +979, filed by Google libphonenumber under the
+region `001`. The region modules leave them out, while `@telixon/core/all` and
+`@telixon/core/all-lazy` install them with every region. Numbers under these codes have no national
+form. They read with a `+` or through the IDD prefix of a default region, report `null` from
+`getRegion`, and name the code in `getCallingCode`.
+
+```ts
+import { parsePhoneNumber } from '@telixon/core';
+import { installNonGeographicalCallingCodes } from '@telixon/core/non-geographical';
+
+installNonGeographicalCallingCodes();
+
+parsePhoneNumber('+800 1234 5678').isValid(); // true
+parsePhoneNumber('+800 1234 5678').getRegion(); // null
+parsePhoneNumber('+800 1234 5678').getCallingCode(); // '800'
+```
+
+## isRegionInstalled
+
+```ts
+function isRegionInstalled(region: RegionCode): boolean;
+```
+
+Whether the region's tables are installed, `false` for a code the engine does not know.
+
+## whenRegionInstalled
+
+```ts
+function whenRegionInstalled(region: RegionCode): Promise<void>;
+```
+
+Resolves once the region is installed, right away when it already is, and rejects with a
+`RangeError` for an unknown code.
+
+## isCallingCodeInstalled
+
+```ts
+function isCallingCodeInstalled(callingCode: string): boolean;
+```
+
+Whether the calling code's tables are installed, through one of its regions or through the
+non-geographical entry. Takes the digits without the `+`, as `getCallingCode` returns them, and
+gives `false` for an unknown code.
+
+## whenCallingCodeInstalled
+
+```ts
+function whenCallingCodeInstalled(callingCode: string): Promise<void>;
+```
+
+Resolves once the calling code is installed, right away when it already is, and rejects with a
+`RangeError` for an unknown code. Field adapters await it for the code a controller reports as
+`pendingCallingCode`.
+
+## CallingCodeNotInstalledError
+
+```ts
+class CallingCodeNotInstalledError extends Error {
+  readonly callingCode: string;
+  readonly region: RegionCode | null;
+}
+```
+
+Thrown by a read of a calling code not installed:
+
+- [`parsePhoneNumber`](/core/reference/parse-phone-number/) and `matchPhoneNumbers`, for a number
+  under the code
+- a controller's [`getPhoneNumber`](/core/reference/input-controller/#getphonenumber) while the
+  field waits for its code
+- [`getPlaceholders`](/core/reference/region-data/#getplaceholders),
+  [`isNationalPrefixOptional`](/core/reference/region-data/#isnationalprefixoptional), and
+  [`regionSupportsNumberTypes`](/core/reference/region-data/#regionsupportsnumbertypes), for a
+  region whose code is not installed
+
+`callingCode` holds the digits without the `+`. `region` is a region of the code, the one the call
+named or else the code's main region, and `null` for a non-geographical calling code. The message
+names the code and the import installing it.
+
+```ts
+import { CallingCodeNotInstalledError, parsePhoneNumber } from '@telixon/core';
+
+try {
+  parsePhoneNumber('+44 20 7946 0958');
+} catch (error) {
+  error instanceof CallingCodeNotInstalledError; // true while +44 is not installed
+  (error as CallingCodeNotInstalledError).callingCode; // '44'
+  (error as CallingCodeNotInstalledError).region; // 'GB'
+}
+```
+
+Edits never throw it. The controller keeps the digits as typed and names the code as
+[`pendingCallingCode`](/core/reference/input-controller/#inputstate) in its state.
+
+## One engine per process
+
+Every install fills the same process-wide engine, with no instance to pass around. The regions one
+bundle installs are installed for every other bundle of the same `@telixon/core` version in the
+process.

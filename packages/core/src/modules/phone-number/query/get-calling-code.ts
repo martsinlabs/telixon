@@ -1,6 +1,6 @@
 import { ResolvedPhoneNumber } from '../models';
 
-// Resolved calling code digits (e.g. '1', '44'), or null when none has resolved.
+// The calling code the walk completed, such as '1' or '44', or null while the digits spell none.
 export function getCallingCode(resolved: ResolvedPhoneNumber): string | null {
-  return resolved.callingCode.length > 0 ? resolved.callingCode : null;
+  return resolved.callingCodeIndex === -1 ? null : resolved.callingCode;
 }

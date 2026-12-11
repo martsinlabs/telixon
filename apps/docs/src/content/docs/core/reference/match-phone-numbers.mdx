@@ -30,8 +30,8 @@ type PhoneNumberMatch = 'EXACT_MATCH' | 'NSN_MATCH' | 'SHORT_NSN_MATCH' | 'NO_MA
 | `NO_MATCH`        | Both sides read as numbers and they differ                               |
 | `NOT_A_NUMBER`    | No number could be read from one of the inputs                           |
 
-A difference only in a leading zero or in one side carrying an extension also grades as
-`SHORT_NSN_MATCH`; two different explicit extensions never match.
+Sides differing only in a leading zero, or in one of them carrying an extension, also grade
+`SHORT_NSN_MATCH`, while two different explicit extensions never match.
 
 ```ts
 matchPhoneNumbers('555 0132', '+1 415 555 0132'); // 'SHORT_NSN_MATCH'
@@ -42,13 +42,17 @@ matchPhoneNumbers('abc', '+14155550132'); // 'NOT_A_NUMBER'
 
 ## Reading strings
 
-A string with an explicit `+` reads as international. Without one it reads as national digits;
-when the other side carries a calling code, that code's main region parses the digits. The grade
-caps at `NSN_MATCH`, since the string never named the calling code itself.
+Strings with an explicit `+` read as international. Without one, a string reads as national digits,
+which the main region of the other side's calling code parses. The grade caps at `NSN_MATCH`, since
+the string never named the calling code itself.
 
 ```ts
 matchPhoneNumbers('020 7183 8750', '+44 20 7183 8750'); // 'NSN_MATCH'
 ```
+
+National digits against a number under a non-geographical calling code grade `NOT_A_NUMBER`, since
+no region can parse them. Either side under a calling code the application has not installed throws
+[`CallingCodeNotInstalledError`](/core/install-regions/#callingcodenotinstallederror).
 
 ## Conformance
 
