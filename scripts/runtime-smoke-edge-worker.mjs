@@ -1,11 +1,14 @@
 /* global Response */
-// The worker half of the edge runtime smoke: runs inside workerd, imports the edge build, and
-// reports the quick-start assertions through its fetch handler.
-import { ensureEngineReady, parsePhoneNumber } from '../packages/core/dist/index.edge.js';
+// The worker half of the edge runtime smoke: runs inside workerd, installs one region, and reports
+// the quick-start assertions through its fetch handler.
+import { installRegions, parsePhoneNumber } from '../packages/core/dist/index.js';
+import US from '../packages/core/dist/regions/US.js';
+
+// Installed once at startup, the way an application does it.
+installRegions(US);
 
 export default {
-  async fetch() {
-    await ensureEngineReady();
+  fetch() {
     const international = parsePhoneNumber('+12015550123');
     const national = parsePhoneNumber('(415) 555-0132', { defaultRegion: 'US' });
     return Response.json({

@@ -1,7 +1,7 @@
 name: Fuzz
 
 # Weekly airtight parity proof. Heavier than the per-push gate, so it runs on a schedule (and on demand)
-# rather than on every push: every deciding-digit combination at every length, 1,847,667,900 inputs,
+# rather than on every push: every deciding-digit combination at every length, 1,766,548,200 inputs,
 # checked against Google's libphonenumber. The per-push gate lives in ci.yml.
 on:
   schedule:
@@ -39,7 +39,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: packages/core/oracle/.cache
-          key: lpn-source-${{ hashFiles('packages/core/src/engine/PROVENANCE.json') }}
+          key: lpn-source-${{ hashFiles('packages/core/node_modules/@telixon/engine/PROVENANCE.json') }}
 
       # Each shard proves a disjoint tenth of the airtight space; together the ten cover all of it. The
       # slice is derived from the runtime total inside the fuzzer (FUZZ_SHARD_COUNT/FUZZ_SHARD_INDEX), so
