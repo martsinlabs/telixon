@@ -1,37 +1,22 @@
-import { defineConfig, type Options } from 'tsup';
+import { defineConfig } from 'tsup';
 
-type EsbuildPlugin = NonNullable<Options['esbuildPlugins']>[number];
-
-// Keep the shipped EMBEDDED channel modules external so the host bundler code-splits the real engine/embedded/*.js files (esbuild can't mark relative paths external via `external`).
-const externalEmbedded: EsbuildPlugin = {
-  name: 'external-embedded-engine',
-  setup(build) {
-    build.onResolve({ filter: /\/engine\/embedded\// }, (args) => ({ path: args.path, external: true }));
-  },
-};
-
+// Four entries share one copy of the registry through code splitting; the engine stays a dependency the host bundler resolves.
 export default defineConfig({
   entry: {
-    'index.browser': 'src/index.browser.ts',
-    'index.node': 'src/index.node.ts',
-    'index.edge': 'src/index.edge.ts',
-    'index.sync-init': 'src/index.sync-init.ts',
-    'index.sync-init.node': 'src/index.sync-init.node.ts',
+    index: 'src/index.ts',
+    all: 'src/index.all.ts',
+    'all-lazy': 'src/index.all-lazy.ts',
+    'non-geographical': 'src/index.non-geographical.ts',
   },
   format: ['esm'],
-  // Types only for the entries the `exports` map resolves to. browser/edge share index.node's API types
-  // (only the runtime loader differs), so a second .d.ts would just duplicate them or get split into a
-  // hashed shared chunk. Two self-contained entries instead.
-  dts: {
-    entry: {
-      index: 'src/index.node.ts',
-      'index.sync-init': 'src/index.sync-init.node.ts',
-    },
-  },
+  dts: true,
   clean: true,
-  splitting: false,
+  splitting: true,
   sourcemap: false,
   treeshake: true,
   target: 'node18',
-  esbuildPlugins: [externalEmbedded],
+  // The one shared chunk holds the registry and takes its name. A second shared chunk would collide on it and fail the build, which keeps every file in dist named on purpose.
+  esbuildOptions(options) {
+    options.chunkNames = 'registry';
+  },
 });

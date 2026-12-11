@@ -78,6 +78,11 @@ const VIABLE_PHONE_NUMBER_PATTERN = new RegExp(
   'i',
 );
 
+/** Whether `text` is a phone number libphonenumber would read at all (VALID_PHONE_NUMBER_PATTERN_). */
+export function isViablePhoneNumber(text: string): boolean {
+  return VIABLE_PHONE_NUMBER_PATTERN.test(text);
+}
+
 export interface StrippedExtension {
   readonly base: string;
   readonly extension: string | null;

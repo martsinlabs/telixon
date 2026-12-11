@@ -4,9 +4,9 @@
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@telixon/core": ["./src/index.node.ts"],
+      "@telixon/core": ["./src/index.ts"],
       "@telixon/core/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "scripts"]
 }

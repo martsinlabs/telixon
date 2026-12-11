@@ -1,5 +1,5 @@
-import { getRegionPreferredExtnPrefix } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { getRegistry } from '@telixon/core/registry';
+import { getRegionPreferredExtensionPrefix } from '@telixon/engine';
 import { resolvePrimaryRegionIndex } from '../../number-resolver/utils/resolve-primary-region-index';
 import { ResolvedPhoneNumber } from '../models';
 
@@ -13,7 +13,7 @@ export function appendExtensionSuffix(formatted: string, resolved: ResolvedPhone
 
   const regionIndex: number = resolvePrimaryRegionIndex(resolved.callingCodeState, resolved.defaultRegionIndex);
   const preferredPrefix: string | undefined =
-    regionIndex >= 0 ? getRegionPreferredExtnPrefix(getResourceProvider().engine, regionIndex) : undefined;
+    regionIndex >= 0 ? getRegionPreferredExtensionPrefix(getRegistry().metadata, regionIndex) : undefined;
 
   return formatted + (preferredPrefix ?? DEFAULT_EXTENSION_PREFIX) + resolved.extension;
 }

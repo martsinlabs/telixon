@@ -10,11 +10,11 @@ const GB_MOBILE_WITH_PREFIX = '0' + getExampleNumber('GB', 'MOBILE');
 const GB_MOBILE_E164 = '+44' + getExampleNumber('GB', 'MOBILE');
 
 describe('PhoneNumber.formatE164: national', () => {
-  it('returns null while the number is incomplete', () => {
+  it('returns the digits read so far while the number is incomplete', () => {
     const controller = createNationalInputController({ defaultRegion: 'US' });
     controller.setValue('21255');
 
-    expect(controller.getPhoneNumber().formatE164()).toBeNull();
+    expect(controller.getPhoneNumber().formatE164()).toBe('+121255');
   });
 
   it('returns the canonical E.164 for a valid number', () => {
@@ -33,11 +33,11 @@ describe('PhoneNumber.formatE164: national', () => {
 });
 
 describe('PhoneNumber.formatE164: international', () => {
-  it('returns null for calling-code only', () => {
+  it('returns the bare calling code while no national digit is typed', () => {
     const controller = createInternationalInputController({});
     controller.setValue('+1');
 
-    expect(controller.getPhoneNumber().formatE164()).toBeNull();
+    expect(controller.getPhoneNumber().formatE164()).toBe('+1');
   });
 
   it('returns the canonical E.164 for a full number', () => {

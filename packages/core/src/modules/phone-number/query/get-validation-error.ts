@@ -1,17 +1,24 @@
-import { getFormatIndex, getMaxLength, getRegionNationalPrefix, isFormatPrefixOptional } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { getCallingCodeIndexByRegionIndex } from '@telixon/core/utils/get-calling-code-index-by-region-index';
+import { getRegistry } from '@telixon/core/registry';
+import {
+  getMaxLength,
+  getMinLength,
+  getRegionCallingCodeIndex,
+  getRegionNationalPrefix,
+  isFormatNationalPrefixOptional,
+} from '@telixon/engine';
 import { ResolvedNumberState, resolveNumber } from '../../number-resolver/resolve-number';
+import { EVERY_FORMAT_MASK } from '../../number-resolver/utils/every-format-mask';
 import {
   PossibilityLengthMasks,
   resolvePossibilityLengthMasks,
 } from '../../number-resolver/utils/resolve-possibility-length-masks';
 import { resolvePrimaryRegionIndex } from '../../number-resolver/utils/resolve-primary-region-index';
+import { resolveSatisfiedFormatMask } from '../../number-resolver/utils/resolve-satisfied-format-mask';
 import { selectNationalFormatIndex } from '../../number-resolver/utils/select-national-format';
 import { PossibilityResult, ResolvedPhoneNumber, ValidationError } from '../models';
 import { toResolvedPhoneNumber } from '../to-resolved-phone-number';
 import { getNumberType } from './get-number-type';
-import { getMinLength, getPossibleLengths } from './length-utils';
+import { getPossibleLengths } from './get-possible-lengths';
 
 /** Returns the highest-precedence validation error for the resolved number, or `null` when none apply. */
 export function getValidationError(
@@ -45,7 +52,7 @@ export function getValidationError(
   }
 
   const regionIndex: number = resolvePrimaryRegionIndex(callingCodeState, defaultRegionIndex);
-  // The same masks the possibility check read, so the reported lengths always agree with the reason.
+  // The same masks the possibility check read, which keeps the reported lengths in agreement with the reason.
   const masks: PossibilityLengthMasks = resolvePossibilityLengthMasks(
     callingCodeState,
     defaultRegionIndex,
@@ -64,28 +71,32 @@ export function getValidationError(
 
   // International input legitimately omits the trunk prefix; only national-mode input can be missing it.
   if (readAsNational && !nationalPrefixPresent) {
-    return detectNationalPrefixMissing(regionIndex, nationalDigits);
+    return detectNationalPrefixMissing(resolved, regionIndex);
   }
 
   return null;
 }
 
 /** Returns `NATIONAL_PREFIX_MISSING` when the matching format requires the national prefix and the typed digits omit it; otherwise `null`. */
-function detectNationalPrefixMissing(regionIndex: number, nationalDigits: string): ValidationError | null {
-  const resourceProvider = getResourceProvider();
+function detectNationalPrefixMissing(resolved: ResolvedPhoneNumber, regionIndex: number): ValidationError | null {
+  const registry = getRegistry();
   if (regionIndex < 0) return null;
 
-  const nationalPrefix: string | undefined = getRegionNationalPrefix(resourceProvider.engine, regionIndex);
+  const nationalPrefix: string | undefined = getRegionNationalPrefix(registry.metadata, regionIndex);
   if (!nationalPrefix) return null;
 
-  const callingCodeIndex: number = getCallingCodeIndexByRegionIndex(regionIndex);
-  if (callingCodeIndex === -1) return null;
-
-  const formatPosition: number = selectNationalFormatIndex(callingCodeIndex, nationalDigits, false);
+  const callingCodeIndex: number = getRegionCallingCodeIndex(registry.metadata, regionIndex);
+  const satisfiedFormatMask: number = resolveSatisfiedFormatMask(registry.segmentOf(callingCodeIndex), resolved);
+  const formatPosition: number = selectNationalFormatIndex(
+    callingCodeIndex,
+    satisfiedFormatMask,
+    resolved.nationalDigits.length,
+    false,
+    EVERY_FORMAT_MASK,
+  );
   if (formatPosition < 0) return null;
 
-  const formatIndex: number = getFormatIndex(resourceProvider.engine, callingCodeIndex, formatPosition);
-  if (isFormatPrefixOptional(resourceProvider.engine, formatIndex)) return null;
+  if (isFormatNationalPrefixOptional(registry.formatsOf(callingCodeIndex), formatPosition)) return null;
 
   return { kind: 'NATIONAL_PREFIX_MISSING', expectedPrefix: nationalPrefix };
 }
@@ -99,7 +110,7 @@ function detectNationalPrefixPresent(resolved: ResolvedPhoneNumber): ValidationE
   const reparsed: ResolvedNumberState = resolveNumber({
     input: `+${callingCode}${nationalDigits}`,
     hasLeadingPlus: true,
-    seedCallingCode: null,
+    seedCallingCodeIndex: -1,
     defaultRegionIndex,
     regionFilter,
     numberTypeFilter,

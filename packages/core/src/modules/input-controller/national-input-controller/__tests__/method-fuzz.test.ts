@@ -1,6 +1,6 @@
+import type { NumberType, RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { createNationalInputController } from '..';
-import type { NumberType, RegionCode } from '../../../../engine';
 import { parsePhoneNumber } from '../../../parse-phone-number';
 import {
   caretViolation,

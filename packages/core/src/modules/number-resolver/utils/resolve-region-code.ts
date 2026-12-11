@@ -1,92 +1,89 @@
+import { getRegistry } from '@telixon/core/registry';
 import {
-  forEachExactRegion,
-  getCallingCodeStateRegions,
-  getRegionCallingCode,
-  getVerdict,
+  forEachSegmentExactRegion,
+  getPrefixRegions,
+  getRegionCallingCodeIndex,
+  getSegmentVerdict,
+  getVerdictRegionIndex,
+  hasRegionLeadingDigits,
   isRegionLeadingDigitsSatisfied,
+  NO_REGION,
   RegionCode,
+  Segment,
   VERDICT_LENGTH_COUNT,
-  VERDICT_REGION_NONE,
-  verdictIsDecided,
-  verdictRegion,
-} from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+  VERDICT_NO_REGION,
+} from '@telixon/engine';
+import { ResolvedWalk } from '../models';
 import { resolveExactMatchedTypeIdMask } from './resolve-exact-matched-types';
+import { walkEndState } from './walk-end-state';
+
+const NO_REGIONS: readonly number[] = [];
 
 // Regions with any exact acceptance at (endState, length), collected in one scan of the state's exact list.
-function collectExactRegions(endState: number, nationalLength: number): number[] {
+function collectExactRegions(segment: Segment, endState: number, nationalLength: number): readonly number[] {
   const exactRegions: number[] = [];
-  forEachExactRegion(getResourceProvider().engine, endState, nationalLength, (regionIndex) => {
+  forEachSegmentExactRegion(segment, endState, nationalLength, (regionIndex) => {
     exactRegions.push(regionIndex);
   });
   return exactRegions;
 }
 
-// libphonenumber getRegionCodeForNumberFromRegionList: a region matches by leadingDigits, or (no leadingDigits) by a concrete type accepting the number.
-function matchesRegion(
-  regionIndex: number,
-  nationalDigits: string,
-  endState: number,
-  exactRegions: readonly number[],
-): boolean {
-  const resourceProvider = getResourceProvider();
-  if (resourceProvider.regionHasLeadingDigits[regionIndex]) {
-    const callingCode: number = getRegionCallingCode(resourceProvider.engine, regionIndex);
-    const callingCodeIndex: number | undefined = resourceProvider.callingCodeIndexByCode[callingCode];
-    if (callingCodeIndex === undefined) return false;
-    return isRegionLeadingDigitsSatisfied(resourceProvider.engine, callingCodeIndex, regionIndex, nationalDigits);
+// libphonenumber getRegionCodeForNumberFromRegionList: a region with leadingDigits matches when the national digits, walked through the region's own calling code, satisfy them; a region without matches when a concrete type accepts the number. A region whose calling code is not installed has nothing to match against.
+function matchesRegion(regionIndex: number, walk: ResolvedWalk, exactRegions: readonly number[]): boolean {
+  const registry = getRegistry();
+  const callingCodeIndex: number = getRegionCallingCodeIndex(registry.metadata, regionIndex);
+  if (!registry.isCallingCodeInstalled(callingCodeIndex)) return false;
+  if (hasRegionLeadingDigits(registry.metadata, regionIndex)) {
+    const regionSegment: Segment = registry.segmentOf(callingCodeIndex);
+    const endState: number = walkEndState(regionSegment, 0, walk.nationalDigits);
+    return isRegionLeadingDigitsSatisfied(regionSegment, endState, regionIndex);
   }
-  if (!exactRegions.includes(regionIndex)) return false;
-  return resolveExactMatchedTypeIdMask(endState, nationalDigits.length, regionIndex, null) !== 0;
+  if (walk.segment === null || !exactRegions.includes(regionIndex)) return false;
+  return (
+    resolveExactMatchedTypeIdMask(walk.segment, walk.endState, walk.nationalDigits.length, regionIndex, null) !== 0
+  );
 }
 
-// libphonenumber getRegionCodeForNumber: first region (main-first) the number matches, or null; a region filter narrows the scan.
-export function resolveRegionCode(
-  callingCodeState: number,
-  endState: number,
-  nationalDigits: string,
-  regionFilter: BinaryFilter | null,
-): RegionCode | null {
-  if (callingCodeState === -1) return null;
+// libphonenumber getRegionCodeForNumber as a row index: the first region (main-first) the number matches, or NO_REGION; a region filter narrows the scan. The row of a non-geographical calling code counts, although it names no region.
+export function resolveRegionIndex(walk: ResolvedWalk): number {
+  const { callingCodeState, segment, endState, nationalDigits, regionFilter } = walk;
+  if (callingCodeState === -1) return NO_REGION;
 
-  const resourceProvider = getResourceProvider();
-  const regions: Uint8Array = getCallingCodeStateRegions(resourceProvider.engine, callingCodeState);
+  const registry = getRegistry();
+  const regions: Uint16Array = getPrefixRegions(registry.prefix, callingCodeState);
 
   if (regions.length === 1) {
     const regionIndex: number = regions[0]!;
-    if (regionFilter !== null && regionFilter[regionIndex] === 0) return null;
-    return resourceProvider.regionIds[regionIndex] ?? null;
+    return regionFilter !== null && regionFilter[regionIndex] === 0 ? NO_REGION : regionIndex;
   }
 
-  const exactRegions: number[] = collectExactRegions(endState, nationalDigits.length);
+  const exactRegions: readonly number[] =
+    segment === null ? NO_REGIONS : collectExactRegions(segment, endState, nationalDigits.length);
   for (const regionIndex of regions) {
     if (regionFilter !== null && regionFilter[regionIndex] === 0) continue;
-    if (matchesRegion(regionIndex, nationalDigits, endState, exactRegions)) {
-      return resourceProvider.regionIds[regionIndex] ?? null;
-    }
+    if (matchesRegion(regionIndex, walk, exactRegions)) return regionIndex;
   }
 
-  return null;
+  return NO_REGION;
 }
 
-// Verdict-first region resolution: one baked lookup at (endState, length). Verdicts are unfiltered, so a region filter takes the explicit path.
-export function resolveRegionCodeFast(
-  callingCodeState: number,
-  endState: number,
-  nationalDigits: string,
-  regionFilter: BinaryFilter | null,
-): RegionCode | null {
+// libphonenumber getRegionCodeForNumber: the region of the matched row, or null when no row matches or the row names no region.
+export function resolveRegionCode(walk: ResolvedWalk): RegionCode | null {
+  const regionIndex: number = resolveRegionIndex(walk);
+  if (regionIndex === NO_REGION) return null;
+  return getRegistry().regionIds[regionIndex] ?? null;
+}
+
+// Verdict-first region resolution: one baked lookup at (endState, length). Verdicts are unfiltered, which sends a region filter down the explicit path.
+export function resolveRegionCodeFast(walk: ResolvedWalk): RegionCode | null {
+  const { segment, endState, nationalDigits, regionFilter } = walk;
   const length: number = nationalDigits.length;
 
-  if (regionFilter === null && length < VERDICT_LENGTH_COUNT) {
-    const verdict: number = getVerdict(getResourceProvider().engine, endState, length);
-    if (verdictIsDecided(verdict)) {
-      const regionIndex: number = verdictRegion(verdict);
-      if (regionIndex === VERDICT_REGION_NONE) return null;
-      return getResourceProvider().regionIds[regionIndex] ?? null;
-    }
+  if (regionFilter === null && segment !== null && length < VERDICT_LENGTH_COUNT) {
+    const regionIndex: number = getVerdictRegionIndex(getSegmentVerdict(segment, endState, length));
+    if (regionIndex === VERDICT_NO_REGION) return null;
+    return getRegistry().regionIds[regionIndex] ?? null;
   }
 
-  return resolveRegionCode(callingCodeState, endState, nationalDigits, regionFilter);
+  return resolveRegionCode(walk);
 }

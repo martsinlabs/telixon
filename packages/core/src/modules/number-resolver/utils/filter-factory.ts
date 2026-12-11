@@ -1,18 +1,17 @@
-import { NumberType, RegionCode } from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { ResourceProvider } from '@telixon/core/resource-provider/models';
-import { resolveMetadataTypes } from './resolve-metadata-types';
+import { BinaryFilter, NumberTypeFilter } from '@telixon/core/models';
+import { getRegistry } from '@telixon/core/registry';
+import { Registry } from '@telixon/core/registry/models';
+import { findRegionIndex, NumberType, RegionCode, TYPE_ID_MASK_BY_NUMBER_TYPE } from '@telixon/engine';
 
 export function createRegionFilter(regionIds: readonly RegionCode[]): BinaryFilter {
-  const resourceProvider: ResourceProvider = getResourceProvider();
+  const registry: Registry = getRegistry();
 
-  const filter: BinaryFilter = new Uint8Array(resourceProvider.regionIds.length);
+  const filter: BinaryFilter = new Uint8Array(registry.regionIds.length);
 
   for (const regionId of regionIds) {
-    const regionIndex: number | undefined = resourceProvider.regionKeyToIndex[regionId];
+    const regionIndex: number = findRegionIndex(registry.metadata, regionId);
 
-    if (regionIndex !== undefined) {
+    if (regionIndex !== -1) {
       filter[regionIndex] = 1;
     }
   }
@@ -20,26 +19,12 @@ export function createRegionFilter(regionIds: readonly RegionCode[]): BinaryFilt
   return filter;
 }
 
-export function createNumberTypeFilter(numberTypes: readonly NumberType[]): BinaryFilter {
-  const resourceProvider: ResourceProvider = getResourceProvider();
-  const typeNames: readonly string[] = resourceProvider.numberTypeNames;
-
-  const filter: BinaryFilter = new Uint8Array(typeNames.length);
+// FIXED_LINE_OR_MOBILE admits both of its types; UNKNOWN and a name outside the vocabulary admit nothing.
+export function createNumberTypeFilter(numberTypes: readonly NumberType[]): NumberTypeFilter {
+  let filter: NumberTypeFilter = 0;
 
   for (const type of numberTypes) {
-    for (const metadataType of resolveMetadataTypes(type)) {
-      const typeId: number = typeNames.indexOf(metadataType);
-
-      if (typeId !== -1) {
-        filter[typeId] = 1;
-      }
-    }
-  }
-
-  // GENERAL_DESC must always pass: structural fallback for non-matching types.
-  const generalDescTypeId: number = typeNames.indexOf('GENERAL_DESC');
-  if (generalDescTypeId !== -1) {
-    filter[generalDescTypeId] = 1;
+    filter |= TYPE_ID_MASK_BY_NUMBER_TYPE[type] ?? 0;
   }
 
   return filter;

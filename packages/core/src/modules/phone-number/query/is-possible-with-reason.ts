@@ -1,5 +1,4 @@
-import { containsLength, isCallingCodeComplete } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { containsLength } from '@telixon/engine';
 import {
   PossibilityLengthMasks,
   resolvePossibilityLengthMasks,
@@ -9,13 +8,11 @@ import { PossibilityResult, ResolvedPhoneNumber } from '../models';
 import { validationResultFromLength } from './validation-result-from-length';
 
 export function isPossibleWithReason(resolved: ResolvedPhoneNumber): PossibilityResult {
-  const { nationalDigits, callingCodeState, defaultRegionIndex, regionFilter, numberTypeFilter } = resolved;
+  const { nationalDigits, segment, callingCodeState, defaultRegionIndex, regionFilter, numberTypeFilter } = resolved;
 
-  // A '+' number whose calling code never reached a terminal state is not a valid calling code
-  // (libphonenumber rejects it at parse).
-  if (callingCodeState !== -1 && !isCallingCodeComplete(getResourceProvider().engine, callingCodeState)) {
-    return 'INVALID_CALLING_CODE';
-  }
+  // Digits after '+' spelling only part of a calling code never crossed into a segment; libphonenumber
+  // rejects such a number at parse.
+  if (callingCodeState !== -1 && segment === null) return 'INVALID_CALLING_CODE';
 
   const regionIndex: number = resolvePrimaryRegionIndex(callingCodeState, defaultRegionIndex);
   if (regionIndex < 0) return 'INVALID_CALLING_CODE';

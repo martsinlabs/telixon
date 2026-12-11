@@ -37,6 +37,14 @@ describe('matchPhoneNumbers (libphonenumber isNumberMatch)', () => {
     expect(matchPhoneNumbers('+999 123', '+14155550132')).toBe('NOT_A_NUMBER');
   });
 
+  it('grades a national string against a non-geographical number NOT_A_NUMBER, as no region reads it', () => {
+    expect(matchPhoneNumbers('+800 1234 5678', '+800 1234 5678')).toBe('EXACT_MATCH');
+    expect(matchPhoneNumbers('+800 1234 5678', '+800 1234 5679')).toBe('NO_MATCH');
+    expect(matchPhoneNumbers('1234 5678', '+800 1234 5678')).toBe('NOT_A_NUMBER');
+    expect(matchPhoneNumbers('+800 1234 5678', '1234 5678')).toBe('NOT_A_NUMBER');
+    expect(matchPhoneNumbers('5678', parsePhoneNumber('+800 1234 5678'))).toBe('NOT_A_NUMBER');
+  });
+
   it('accepts parsed values on either side', () => {
     const parsed = parsePhoneNumber('+14155550132');
 

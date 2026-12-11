@@ -1,32 +1,30 @@
-import { getRegionTypeCount, getRegionTypeId, NumberType, RegionCode } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { resolveMetadataTypes } from '../number-resolver/utils/resolve-metadata-types';
+import { getRegistry } from '@telixon/core/registry';
+import { requireRegion } from '@telixon/core/utils/require-region';
+import {
+  findRegionIndex,
+  getRegionTypeIdMask,
+  NumberType,
+  RegionCode,
+  TYPE_ID_MASK_BY_NUMBER_TYPE,
+} from '@telixon/engine';
 
 /**
  * Whether `region` supports at least one of `types`. `FIXED_LINE_OR_MOBILE` matches either side;
- * `UNKNOWN` and an empty list match nothing.
+ * `UNKNOWN` and an empty list match nothing. Throws {@link CallingCodeNotInstalledError} when `region` is not installed.
  *
  * @example regionSupportsNumberTypes('US', ['MOBILE']); // true
  */
 export function regionSupportsNumberTypes(region: RegionCode, types: readonly NumberType[]): boolean {
   if (types.length === 0) return false;
 
-  const resourceProvider = getResourceProvider();
-  const regionIndex: number | undefined = resourceProvider.regionKeyToIndex[region];
-  if (regionIndex === undefined) return false;
+  const registry = getRegistry();
+  const regionIndex: number = findRegionIndex(registry.metadata, region);
+  if (regionIndex === -1) return false;
+  requireRegion(regionIndex);
 
-  const typeCount: number = getRegionTypeCount(resourceProvider.engine, regionIndex);
-  const supportedTypeIds: Set<number> = new Set();
-  for (let typePosition = 0; typePosition < typeCount; typePosition++) {
-    supportedTypeIds.add(getRegionTypeId(resourceProvider.engine, regionIndex, typePosition));
-  }
+  // A name outside the vocabulary asks for nothing, like UNKNOWN.
+  let askedTypeIdMask = 0;
+  for (const type of types) askedTypeIdMask |= TYPE_ID_MASK_BY_NUMBER_TYPE[type] ?? 0;
 
-  for (const type of types) {
-    for (const metadataType of resolveMetadataTypes(type)) {
-      const typeId: number = resourceProvider.numberTypeNames.indexOf(metadataType);
-      if (typeId !== -1 && supportedTypeIds.has(typeId)) return true;
-    }
-  }
-
-  return false;
+  return (getRegionTypeIdMask(registry.metadata, regionIndex) & askedTypeIdMask) !== 0;
 }

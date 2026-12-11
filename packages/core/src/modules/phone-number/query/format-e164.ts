@@ -1,9 +1,7 @@
 import { ResolvedPhoneNumber } from '../models';
-import { isPossible } from './is-possible';
 
-// Canonical E.164, or null until possible (formats possible-but-invalid numbers, like libphonenumber).
+// E.164 from the calling code and the national digits, possible or not (libphonenumber formats E164 for every parsed number); null while the digits spell no calling code.
 export function formatE164(resolved: ResolvedPhoneNumber): string | null {
-  // E.164 carries a calling code, which digits the walk read none from cannot supply.
-  if (resolved.callingCode === '' || !isPossible(resolved)) return null;
+  if (resolved.callingCodeIndex === -1) return null;
   return `+${resolved.callingCode}${resolved.nationalDigits}`;
 }

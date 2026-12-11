@@ -1,18 +1,11 @@
-import { MetadataNumberType, RegionCode } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { NUMBER_TYPES } from '@telixon/core/number-types';
+import { getRegistry } from '@telixon/core/registry';
+import { findRegionIndex, GENERAL_DESC_TYPE_ID, RegionCode, TYPE_ID_MASK_BY_NUMBER_TYPE } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { createNumberTypeFilter, createRegionFilter } from '../filter-factory';
 
-function metadataTypeIndex(type: MetadataNumberType): number {
-  return getResourceProvider().numberTypeNames.indexOf(type);
-}
-
 function regionIndex(id: RegionCode): number {
-  return getResourceProvider().regionKeyToIndex[id] ?? -1;
-}
-
-function bitsSetAt(filter: Uint8Array, indices: readonly number[]): boolean {
-  return indices.every((i) => filter[i] === 1);
+  return findRegionIndex(getRegistry().metadata, id);
 }
 
 function countBits(filter: Uint8Array): number {
@@ -55,65 +48,40 @@ describe('createRegionFilter', () => {
 });
 
 describe('createNumberTypeFilter', () => {
-  it('always sets the GENERAL_DESC bit, even for an empty input', () => {
-    const filter = createNumberTypeFilter([]);
+  const { FIXED_LINE, MOBILE, TOLL_FREE, VOIP } = TYPE_ID_MASK_BY_NUMBER_TYPE;
 
-    expect(filter[metadataTypeIndex('GENERAL_DESC')]).toBe(1);
-    expect(countBits(filter)).toBe(1);
+  it('admits nothing for an empty list', () => {
+    expect(createNumberTypeFilter([])).toBe(0);
   });
 
-  it('sets the concrete type bit plus GENERAL_DESC', () => {
-    const filter = createNumberTypeFilter(['MOBILE']);
-
-    expect(bitsSetAt(filter, [metadataTypeIndex('MOBILE'), metadataTypeIndex('GENERAL_DESC')])).toBe(true);
-    expect(countBits(filter)).toBe(2);
+  it('sets the bit of a concrete type', () => {
+    expect(createNumberTypeFilter(['MOBILE'])).toBe(MOBILE);
   });
 
   it('expands FIXED_LINE_OR_MOBILE to both FIXED_LINE and MOBILE bits', () => {
-    const filter = createNumberTypeFilter(['FIXED_LINE_OR_MOBILE']);
-
-    expect(
-      bitsSetAt(filter, [
-        metadataTypeIndex('FIXED_LINE'),
-        metadataTypeIndex('MOBILE'),
-        metadataTypeIndex('GENERAL_DESC'),
-      ]),
-    ).toBe(true);
-    expect(countBits(filter)).toBe(3);
+    expect(createNumberTypeFilter(['FIXED_LINE_OR_MOBILE'])).toBe(FIXED_LINE | MOBILE);
   });
 
-  it('treats UNKNOWN as a no-op (only GENERAL_DESC is set)', () => {
-    const filter = createNumberTypeFilter(['UNKNOWN']);
-
-    expect(filter[metadataTypeIndex('GENERAL_DESC')]).toBe(1);
-    expect(countBits(filter)).toBe(1);
+  it('treats UNKNOWN as a no-op', () => {
+    expect(createNumberTypeFilter(['UNKNOWN'])).toBe(0);
   });
 
   it('accumulates bits across multiple types', () => {
-    const filter = createNumberTypeFilter(['MOBILE', 'TOLL_FREE', 'VOIP']);
-
-    expect(
-      bitsSetAt(filter, [
-        metadataTypeIndex('MOBILE'),
-        metadataTypeIndex('TOLL_FREE'),
-        metadataTypeIndex('VOIP'),
-        metadataTypeIndex('GENERAL_DESC'),
-      ]),
-    ).toBe(true);
-    expect(countBits(filter)).toBe(4);
+    expect(createNumberTypeFilter(['MOBILE', 'TOLL_FREE', 'VOIP'])).toBe(MOBILE | TOLL_FREE | VOIP);
   });
 
   it('FIXED_LINE_OR_MOBILE combined with MOBILE does not double-count the MOBILE bit', () => {
-    const filter = createNumberTypeFilter(['FIXED_LINE_OR_MOBILE', 'MOBILE']);
-
-    expect(countBits(filter)).toBe(3);
+    expect(createNumberTypeFilter(['FIXED_LINE_OR_MOBILE', 'MOBILE'])).toBe(FIXED_LINE | MOBILE);
   });
 
   it('silently skips a type that is not in the metadata vocabulary', () => {
     // @ts-expect-error 'GIBBERISH' is not a NumberType: runtime safeguard test
     const filter = createNumberTypeFilter(['MOBILE', 'GIBBERISH']);
 
-    expect(filter[metadataTypeIndex('MOBILE')]).toBe(1);
-    expect(countBits(filter)).toBe(2);
+    expect(filter).toBe(MOBILE);
+  });
+
+  it('never sets the general description bit, even for every type at once', () => {
+    expect(createNumberTypeFilter(NUMBER_TYPES) & (1 << GENERAL_DESC_TYPE_ID)).toBe(0);
   });
 });

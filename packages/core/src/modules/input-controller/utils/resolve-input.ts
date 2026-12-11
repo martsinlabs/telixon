@@ -1,19 +1,15 @@
 import { digitValue, FIRST_MAPPED_SCRIPT } from '@telixon/core/utils/digit-value';
-import { CaretIndex, InputChange } from '../models';
+import { CaretIndex, DigitSink, InputChange } from '../models';
 
 /**
- * Extracts digits from the resulting input and invokes callback for each digit in order.
+ * Extracts the digits of the value after the change and hands them to `sink` in order.
  *
  * @param value Raw input value.
  * @param change Input change description.
- * @param onDigit Callback invoked for each extracted digit (digit, digitIndex).
+ * @param sink Receives each extracted digit through `advance`.
  * @returns Caret index relative to the extracted digit sequence.
  */
-export function resolveInput(
-  value: string,
-  change: InputChange,
-  onDigit: (digit: number, digitIndex: number) => void,
-): CaretIndex {
+export function resolveInput(value: string, change: InputChange, sink: DigitSink): CaretIndex {
   const valueLength: number = value.length;
   const selectionStart: number = Math.max(0, Math.min(change.selectionStart, valueLength));
   const selectionEnd: number = Math.max(selectionStart, Math.min(change.selectionEnd, valueLength));
@@ -32,7 +28,7 @@ export function resolveInput(
       digit = digitValue(code);
       if (digit === -1) continue;
     }
-    onDigit(digit, digitIndex);
+    sink.advance(digit);
     digitIndex++;
   }
 
@@ -45,7 +41,7 @@ export function resolveInput(
       digit = digitValue(code);
       if (digit === -1) continue;
     }
-    onDigit(digit, digitIndex);
+    sink.advance(digit);
     digitIndex++;
   }
 
@@ -60,7 +56,7 @@ export function resolveInput(
       digit = digitValue(code);
       if (digit === -1) continue;
     }
-    onDigit(digit, digitIndex);
+    sink.advance(digit);
     digitIndex++;
   }
 

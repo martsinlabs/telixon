@@ -1,6 +1,5 @@
-import { containsLength, getMaxLength } from '@telixon/core/engine';
+import { containsLength, getMaxLength, getMinLength } from '@telixon/engine';
 import { PossibilityResult } from '../models';
-import { getMinLength } from './length-utils';
 
 export function validationResultFromLength(mask: number, length: number): PossibilityResult {
   if (containsLength(mask, length)) return 'IS_POSSIBLE';

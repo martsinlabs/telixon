@@ -1,5 +1,4 @@
-import { ENGINE_DEAD, hasExactMatch } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { SEGMENT_DEAD, hasSegmentExactMatch } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { NumberResolver } from '../number-resolver';
 import { createNumberTypeFilter, createRegionFilter } from '../utils/filter-factory';
@@ -12,12 +11,18 @@ function advanceAll(resolver: NumberResolver, digits: string): void {
   for (const digit of digitsOf(digits)) resolver.advance(digit);
 }
 
+// Exact acceptance lives in the calling code's segment; a walk still spelling the calling code has none.
+function hasExactMatch(resolver: NumberResolver): boolean {
+  return resolver.segment !== null && hasSegmentExactMatch(resolver.segment, resolver.endState);
+}
+
 describe('NumberResolver: initial state', () => {
   it('starts at state 0 with empty digits and no terminal', () => {
     const resolver = new NumberResolver();
 
     expect(resolver.state).toBe(0);
-    expect(hasExactMatch(getResourceProvider().engine, resolver.endState)).toBe(false);
+    expect(resolver.segment).toBeNull();
+    expect(hasExactMatch(resolver)).toBe(false);
     expect(resolver.getCallingCode()).toBe('');
     expect(resolver.getNationalNumber()).toBe('');
     expect(resolver.callingCodeCompleted).toBe(false);
@@ -29,6 +34,8 @@ describe('NumberResolver: initial state', () => {
     const resolver = new NumberResolver();
     const snap = resolver.snapshot;
 
+    expect(snap.segment).toBeNull();
+    expect(snap.callingCodeIndex).toBe(-1);
     expect(snap.endState).toBe(0);
     expect(snap.callingCodeDigits).toBe('');
     expect(snap.nationalDigits).toBe('');
@@ -49,6 +56,24 @@ describe('NumberResolver: advance', () => {
     expect(resolver.callingCodeCompleted).toBe(true);
   });
 
+  it("crosses into the calling code's segment at the portal and restarts the state at its root", () => {
+    const resolver = new NumberResolver();
+    resolver.advance(4);
+
+    expect(resolver.segment).toBeNull();
+    expect(resolver.callingCodeCompleted).toBe(false);
+    expect(resolver.state).not.toBe(0);
+
+    resolver.advance(4);
+
+    expect(resolver.getCallingCode()).toBe('44');
+    expect(resolver.segment).not.toBeNull();
+    expect(resolver.callingCodeIndex).not.toBe(-1);
+    expect(resolver.callingCodeCompleted).toBe(true);
+    expect(resolver.state).toBe(0);
+    expect(resolver.endState).toBe(0);
+  });
+
   it('accumulates national digits after the calling code is completed', () => {
     const resolver = new NumberResolver();
     resolver.setCallingCode('1');
@@ -65,7 +90,7 @@ describe('NumberResolver: advance', () => {
     // 26 digits, well past any real national length, must hit the dead state.
     advanceAll(resolver, '99999999999999999999999999');
 
-    expect(resolver.state).toBe(ENGINE_DEAD);
+    expect(resolver.state).toBe(SEGMENT_DEAD);
     expect(resolver.getNationalNumber().length).toBe(26);
   });
 
@@ -74,19 +99,19 @@ describe('NumberResolver: advance', () => {
     resolver.setCallingCode('1');
     advanceAll(resolver, '99999999999999999999999999');
     const stateAfterFirst = resolver.state;
-    expect(stateAfterFirst).toBe(ENGINE_DEAD);
+    expect(stateAfterFirst).toBe(SEGMENT_DEAD);
 
     resolver.advance(0);
-    expect(resolver.state).toBe(ENGINE_DEAD);
+    expect(resolver.state).toBe(SEGMENT_DEAD);
   });
 
   it('reaches a state carrying exact acceptance as the walk crosses terminals', () => {
     const resolver = new NumberResolver();
     resolver.setCallingCode('1');
-    expect(hasExactMatch(getResourceProvider().engine, resolver.endState)).toBe(false);
+    expect(hasExactMatch(resolver)).toBe(false);
 
     advanceAll(resolver, '4165551234');
-    expect(hasExactMatch(getResourceProvider().engine, resolver.endState)).toBe(true);
+    expect(hasExactMatch(resolver)).toBe(true);
   });
 });
 
@@ -111,7 +136,9 @@ describe('NumberResolver: setCallingCode / reset', () => {
     resolver.reset();
 
     expect(resolver.state).toBe(0);
-    expect(hasExactMatch(getResourceProvider().engine, resolver.endState)).toBe(false);
+    expect(resolver.segment).toBeNull();
+    expect(resolver.callingCodeIndex).toBe(-1);
+    expect(hasExactMatch(resolver)).toBe(false);
     expect(resolver.getCallingCode()).toBe('');
     expect(resolver.getNationalNumber()).toBe('');
     expect(resolver.callingCodeCompleted).toBe(false);

@@ -7,6 +7,7 @@ export const toInputState = (state: InputControllerState): InputState => {
   return {
     value: state.value,
     region: state.region,
+    pendingCallingCode: state.pendingCallingCode,
     selectionStart: state.selectionStart,
     selectionEnd: state.selectionEnd,
   };
@@ -20,6 +21,7 @@ export const toInputStateWithSelection = (
   return {
     value: state.value,
     region: state.region,
+    pendingCallingCode: state.pendingCallingCode,
     selectionStart,
     selectionEnd,
   };

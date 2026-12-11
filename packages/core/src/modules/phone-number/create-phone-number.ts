@@ -1,4 +1,4 @@
-import { NumberType, RegionCode } from '@telixon/core/engine';
+import { NumberType, RegionCode } from '@telixon/engine';
 import { PhoneNumber, PossibilityResult, ResolvedPhoneNumber, ValidationError } from './models';
 import { formatE164 } from './query/format-e164';
 import { formatInternational } from './query/format-international';

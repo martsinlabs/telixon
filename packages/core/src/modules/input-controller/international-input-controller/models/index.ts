@@ -1,4 +1,4 @@
-import { RegionCode } from '@telixon/core/engine';
+import { RegionCode } from '@telixon/engine';
 
 /**
  * How the leading `+` renders: `none` never shows it, `fixed` always shows it, `erasable` shows it

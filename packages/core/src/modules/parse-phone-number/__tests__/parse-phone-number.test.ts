@@ -21,11 +21,24 @@ describe('parsePhoneNumber: international', () => {
     expect(phone.formatE164()).toBe(US_MOBILE_E164);
   });
 
-  it('infers the calling code when the + is missing', () => {
+  it('reads no calling code from digits without a + and without defaultRegion, as Google refuses to parse them', () => {
     const phone = parsePhoneNumber(US_MOBILE_INTL);
 
-    expect(phone.getRegion()).toBe('US');
-    expect(phone.formatE164()).toBe(US_MOBILE_E164);
+    expect(phone.isPossibleWithReason()).toBe('INVALID_CALLING_CODE');
+    expect(phone.getValidationError()).toEqual({ kind: 'INVALID_CALLING_CODE' });
+    expect(phone.getCallingCode()).toBeNull();
+    expect(phone.getRegion()).toBeNull();
+    expect(phone.getNationalNumber()).toBe(US_MOBILE_INTL);
+    expect(phone.formatE164()).toBeNull();
+    expect(parsePhoneNumber(US_MOBILE_INTL, { defaultRegion: 'US' }).formatE164()).toBe(US_MOBILE_E164);
+  });
+
+  it('keeps an extension written after digits that spell no calling code', () => {
+    const phone = parsePhoneNumber(`${US_MOBILE_NATIONAL} ext. 22`);
+
+    expect(phone.isPossibleWithReason()).toBe('INVALID_CALLING_CODE');
+    expect(phone.getExtension()).toBe('22');
+    expect(phone.getNationalNumber()).toBe(US_MOBILE);
   });
 
   it('takes the calling code from the + prefix over defaultRegion', () => {

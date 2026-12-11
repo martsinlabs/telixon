@@ -1,4 +1,5 @@
 import { ResolvedNumberState } from '../number-resolver/resolve-number';
+import { capLeadingZeros } from './cap-leading-zeros';
 import { ResolvedPhoneNumber } from './models';
 
 // Builds the query view from one resolved state; every method reads a consistent point-in-time capture.
@@ -9,10 +10,12 @@ export function toResolvedPhoneNumber(
 ): ResolvedPhoneNumber {
   const { snapshot } = resolved;
   return {
-    nationalDigits: snapshot.nationalDigits,
-    callingCode: snapshot.callingCodeDigits,
-    callingCodeState: snapshot.callingCodeState,
+    segment: snapshot.segment,
     endState: snapshot.endState,
+    callingCodeState: snapshot.callingCodeState,
+    nationalDigits: capLeadingZeros(snapshot.nationalDigits),
+    callingCode: snapshot.callingCodeDigits,
+    callingCodeIndex: snapshot.callingCodeIndex,
     defaultRegionIndex,
     regionFilter: snapshot.regionFilter,
     numberTypeFilter: snapshot.numberTypeFilter,

@@ -1,1 +1,1 @@
-export { EngineNotReadyError } from './engine-not-ready-error';
+export { CallingCodeNotInstalledError } from './calling-code-not-installed-error';

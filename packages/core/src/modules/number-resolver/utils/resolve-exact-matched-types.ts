@@ -1,55 +1,58 @@
+import { NumberTypeFilter } from '@telixon/core/models';
+import { getRegistry } from '@telixon/core/registry';
 import {
   containsLength,
-  getExactTypeMask,
+  getRegionGeneralDescTypePosition,
   getRegionPossibleLengthMask,
-  getRegionTypeCount,
   getRegionTypeId,
+  getRegionTypePositionMask,
   getRegionTypePossibleLengthMask,
-} from '@telixon/core/engine';
-import { BinaryFilter } from '@telixon/core/models';
-import { getResourceProvider } from '@telixon/core/resource-provider';
-import { isNumberTypeAllowed } from './is-number-type-allowed';
+  getSegmentExactTypeMask,
+  Segment,
+} from '@telixon/engine';
 
 // general-desc pattern matches the whole number (libphonenumber maybeStripNationalPrefix viability test); pattern-only.
-export function isGeneralDescExactMatch(endState: number, nationalLength: number, regionIndex: number): boolean {
-  const { engine } = getResourceProvider();
-  const generalDescPosition: number = getRegionTypeCount(engine, regionIndex) - 1;
+export function isGeneralDescExactMatch(
+  segment: Segment,
+  endState: number,
+  nationalLength: number,
+  regionIndex: number,
+): boolean {
+  const generalDescPosition: number = getRegionGeneralDescTypePosition(getRegistry().metadata, regionIndex);
   if (generalDescPosition < 0) return false;
 
-  const exactMask: number = getExactTypeMask(engine, endState, regionIndex, nationalLength);
+  const exactMask: number = getSegmentExactTypeMask(segment, endState, regionIndex, nationalLength);
   return (exactMask & (1 << generalDescPosition)) !== 0;
 }
 
 // libphonenumber getNumberTypeHelper over exact acceptance: type-id bitset matching the whole number and its length, gated by general-desc. Zero = UNKNOWN.
 export function resolveExactMatchedTypeIdMask(
+  segment: Segment,
   endState: number,
   nationalLength: number,
   regionIndex: number,
-  numberTypeFilter: BinaryFilter | null,
+  numberTypeFilter: NumberTypeFilter | null,
 ): number {
-  const { engine } = getResourceProvider();
-  const typeCount: number = getRegionTypeCount(engine, regionIndex);
-  if (typeCount === 0) return 0;
+  const { metadata } = getRegistry();
+  const generalDescPosition: number = getRegionGeneralDescTypePosition(metadata, regionIndex);
+  if (generalDescPosition < 0) return 0;
 
-  const generalDescPosition: number = typeCount - 1;
-  const exactMask: number = getExactTypeMask(engine, endState, regionIndex, nationalLength);
+  const exactMask: number = getSegmentExactTypeMask(segment, endState, regionIndex, nationalLength);
   if ((exactMask & (1 << generalDescPosition)) === 0) return 0;
-  if (!containsLength(getRegionPossibleLengthMask(engine, regionIndex), nationalLength)) return 0;
+  if (!containsLength(getRegionPossibleLengthMask(metadata, regionIndex), nationalLength)) return 0;
+
+  let mask: number = exactMask & ~(1 << generalDescPosition);
+  if (numberTypeFilter !== null) mask &= getRegionTypePositionMask(metadata, regionIndex, numberTypeFilter);
 
   let matchedTypeIdMask = 0;
-  let mask: number = exactMask & ~(1 << generalDescPosition);
   while (mask !== 0) {
     const typePosition: number = 31 - Math.clz32(mask & -mask);
     mask &= mask - 1;
 
-    if (numberTypeFilter && !isNumberTypeAllowed(numberTypeFilter, regionIndex, typePosition)) continue;
-    // A type without declared lengths inherits the region's general-desc lengths, as libphonenumber does.
-    const typeLengthMask: number =
-      getRegionTypePossibleLengthMask(engine, regionIndex, typePosition) ??
-      getRegionPossibleLengthMask(engine, regionIndex);
-    if (!containsLength(typeLengthMask, nationalLength)) continue;
+    // The engine's per-type mask already carries the general-desc length inheritance.
+    if (!containsLength(getRegionTypePossibleLengthMask(metadata, regionIndex, typePosition), nationalLength)) continue;
 
-    matchedTypeIdMask |= 1 << getRegionTypeId(engine, regionIndex, typePosition);
+    matchedTypeIdMask |= 1 << getRegionTypeId(metadata, regionIndex, typePosition);
   }
 
   return matchedTypeIdMask;

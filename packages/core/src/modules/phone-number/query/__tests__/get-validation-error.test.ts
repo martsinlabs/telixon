@@ -79,7 +79,7 @@ describe('PhoneNumber.getValidationError', () => {
     const number = parsePhoneNumber('+1' + '2'.repeat(42));
     expect(number.isPossibleWithReason()).toBe('TOO_LONG');
     expect(number.getValidationError()).toEqual({ kind: 'TOO_LONG', maxLength: 10 });
-    expect(number.formatE164()).toBeNull();
+    expect(number.formatE164()).toBe('+1' + '2'.repeat(42));
   });
 
   it('returns PATTERN_MISMATCH when length is valid but the pattern does not match', () => {

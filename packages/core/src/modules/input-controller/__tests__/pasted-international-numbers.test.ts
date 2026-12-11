@@ -1,6 +1,6 @@
-import { MetadataNumberType, RegionCode } from '@telixon/core/engine';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { REGION_CODES } from '@telixon/core/region-codes';
 import { getExampleNumber } from '@telixon/core/testing';
+import { NumberType, RegionCode } from '@telixon/engine';
 import { describe, expect, it } from 'vitest';
 import { getCallingCodeForRegion } from '../../calling-code-for-region';
 import { parsePhoneNumber } from '../../parse-phone-number';
@@ -19,7 +19,7 @@ type Example = {
 };
 
 function exampleOf(region: RegionCode): string | null {
-  for (const type of ['MOBILE', 'FIXED_LINE'] as const satisfies readonly MetadataNumberType[]) {
+  for (const type of ['MOBILE', 'FIXED_LINE'] as const satisfies readonly NumberType[]) {
     try {
       return getExampleNumber(region, type);
     } catch {
@@ -34,7 +34,7 @@ function collectDigits(value: string): string {
 }
 
 const examples: Example[] = [];
-for (const region of getResourceProvider().regionIds) {
+for (const region of REGION_CODES) {
   const national: string | null = exampleOf(region);
   if (national === null) continue;
   const text: string = `+${getCallingCodeForRegion(region)} ${national}`;

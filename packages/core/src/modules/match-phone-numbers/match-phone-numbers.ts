@@ -1,10 +1,14 @@
-import { REGION_CODES, RegionCode } from '@telixon/core/engine';
-import { requireEngineReady } from '@telixon/core/utils/require-engine-ready';
-import { resolveNumber } from '../number-resolver/resolve-number';
-import { resolvePrimaryRegionIndex } from '../number-resolver/utils/resolve-primary-region-index';
+import { getRegistry } from '@telixon/core/registry';
+import { Registry } from '@telixon/core/registry/models';
+import {
+  findCallingCodeIndex,
+  getCallingCodePrefixState,
+  getPrefixMainRegion,
+  NO_REGION,
+  RegionCode,
+} from '@telixon/engine';
 import { parsePhoneNumber } from '../parse-phone-number';
-import { extractPossibleNumber } from '../parse-phone-number/utils/extract-possible-number';
-import { stripExtension } from '../parse-phone-number/utils/strip-extension';
+import { prepareParseInput } from '../parse-phone-number/utils/prepare-parse-input';
 import { PhoneNumber } from '../phone-number';
 import { PhoneNumberMatch } from './models';
 
@@ -111,7 +115,7 @@ interface StringRead {
 // explicit plus reads as international, anything else as national digits with no calling code.
 // `null` means no number could be read.
 function readString(input: string): StringRead {
-  const { base, extension } = stripExtension(extractPossibleNumber(input).candidate);
+  const { base, extension } = prepareParseInput(input);
 
   const firstCode: number = base.charCodeAt(0);
   if (firstCode !== 0x2b && firstCode !== 0xff0b) {
@@ -132,31 +136,28 @@ function readString(input: string): StringRead {
   return { comparable: toComparable(parsed), internationalRead: true };
 }
 
-// The main region of a calling code (libphonenumber getRegionCodeForCountryCode), or null.
-function mainRegionForCallingCode(callingCode: string): RegionCode | null {
-  if (callingCode === '') return null;
-  const resolved = resolveNumber({
-    input: `+${callingCode}`,
-    hasLeadingPlus: true,
-    seedCallingCode: null,
-    defaultRegionIndex: -1,
-    regionFilter: null,
-    numberTypeFilter: null,
-    strict: false,
-  });
-  const regionIndex: number = resolvePrimaryRegionIndex(resolved.snapshot.callingCodeState, -1);
-  return regionIndex >= 0 ? (REGION_CODES[regionIndex] ?? null) : null;
+// The main region index of a calling code (libphonenumber getRegionCodeForCountryCode), NO_REGION for
+// no or an unknown calling code.
+function mainRegionIndexForCallingCode(registry: Registry, callingCode: string): number {
+  if (callingCode === '') return NO_REGION;
+  const callingCodeIndex: number = findCallingCodeIndex(registry.metadata, Number(callingCode));
+  if (callingCodeIndex === -1) return NO_REGION;
+  return getPrefixMainRegion(registry.prefix, getCallingCodePrefixState(registry.prefix, callingCodeIndex));
 }
 
 // A national string against a side with a calling code: the string parses again under that calling
 // code's main region, and an exact agreement demotes to NSN_MATCH, since the string never named
-// the calling code itself.
+// the calling code itself. A non-geographical calling code has no region to parse the string under,
+// which grades the pair NOT_A_NUMBER, as libphonenumber does with the 001 it names for such a code.
 function matchNationalStringAgainstResolved(nationalInput: string, resolved: ComparableNumber): PhoneNumberMatch {
-  const region: RegionCode | null = mainRegionForCallingCode(resolved.callingCode);
-  if (region === null) {
-    const { base, extension } = stripExtension(extractPossibleNumber(nationalInput).candidate);
+  const registry: Registry = getRegistry();
+  const regionIndex: number = mainRegionIndexForCallingCode(registry, resolved.callingCode);
+  if (regionIndex === NO_REGION) {
+    const { base, extension } = prepareParseInput(nationalInput);
     return compareResolved(toComparableWithoutCallingCode(base, extension), resolved);
   }
+  const region: RegionCode | null = registry.regionIds[regionIndex] ?? null;
+  if (region === null) return 'NOT_A_NUMBER';
 
   const reparsedNumber: PhoneNumber = parsePhoneNumber(nationalInput, { defaultRegion: region });
   if (nationalNumberLengthOutOfBounds(reparsedNumber.getNationalNumber())) return 'NOT_A_NUMBER';
@@ -175,8 +176,6 @@ function matchNationalStringAgainstResolved(nationalInput: string, resolved: Com
  * matchPhoneNumbers('415 555 0132', '+1 415 555 0132'); // 'NSN_MATCH'
  */
 export function matchPhoneNumbers(first: string | PhoneNumber, second: string | PhoneNumber): PhoneNumberMatch {
-  requireEngineReady();
-
   if (typeof first === 'string' && typeof second === 'string') {
     const firstRead: StringRead = readString(first);
     if (firstRead.comparable === null) return 'NOT_A_NUMBER';

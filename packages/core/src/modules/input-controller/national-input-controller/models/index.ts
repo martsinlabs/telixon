@@ -1,4 +1,4 @@
-import { RegionCode } from '@telixon/core/engine';
+import { RegionCode } from '@telixon/engine';
 import { InputControllerState } from '../../models';
 import { DigitAlignment } from '../utils/digit-alignment';
 

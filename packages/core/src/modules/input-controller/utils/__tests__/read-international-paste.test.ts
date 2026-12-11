@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { readInternationalPaste } from '../read-international-paste';
 
 const GB_MOBILE = getExampleNumber('GB', 'MOBILE');
-const read = (text: string): string | null => readInternationalPaste(text, -1, null, null)?.text ?? null;
+const read = (text: string): string | null => {
+  const pasted = readInternationalPaste(text, -1, null, null);
+  return pasted !== null && !pasted.pending ? pasted.text : null;
+};
 
 describe('readInternationalPaste', () => {
   it('reads the calling code and the national number of a complete number', () => {
@@ -30,8 +33,10 @@ describe('readInternationalPaste', () => {
   it('carries the snapshot of the number it read', () => {
     const pasted = readInternationalPaste('+44 ' + GB_MOBILE, -1, null, null);
 
-    expect(pasted?.snapshot.callingCodeDigits).toBe('44');
-    expect(pasted?.snapshot.nationalDigits).toBe(GB_MOBILE);
+    expect(pasted?.pending).toBe(false);
+    if (pasted === null || pasted.pending) return;
+    expect(pasted.snapshot.callingCodeDigits).toBe('44');
+    expect(pasted.snapshot.nationalDigits).toBe(GB_MOBILE);
   });
 
   it('skips whatever a clipboard puts before the plus', () => {
