@@ -187,18 +187,20 @@
       <div class="stat-card">
         <div class="stat-value">{{initialGzip}}</div>
         <div class="stat-label">initial bundle</div>
-        <div class="stat-sub">the entry chunk gzipped, holding the public API and the loader with no metadata</div>
+        <div class="stat-sub">
+          the entry chunk gzipped, holding the public API, the engine's directory, and one installed region
+        </div>
       </div>
       <div class="stat-card">
         <div class="stat-value muted">{{engineGzip}}</div>
-        <div class="stat-label">engine, {{engineChunkCount}} lazy chunks</div>
-        <div class="stat-sub">fetched by <code>ensureEngineReady()</code> after first paint</div>
+        <div class="stat-label">every region, lazy</div>
+        <div class="stat-sub">fetched by <code>loadAndInstallAllRegions()</code> after first paint</div>
       </div>
       <div class="stat-card">
         <div class="stat-value muted">{{inlinedGzip}}</div>
         <div class="stat-label">what an analyzer reports</div>
         <div class="stat-sub">
-          bundlephobia and Import Cost inline the lazy chunks, reporting initial plus engine as one number
+          bundlephobia and Import Cost inline the lazy chunk, reporting initial plus every region as one number
         </div>
       </div>
     </div>
@@ -209,15 +211,15 @@
     </div>
     <div class="split-caption">
       <span class="swatch initial"></span>initial bundle ({{initialGzip}}) &nbsp;
-      <span class="swatch engine"></span>engine, lazy ({{engineGzip}}). One bar, gzipped bytes to scale. The green slice
-      is everything that ships before the engine is needed.
+      <span class="swatch engine"></span>every region, lazy ({{engineGzip}}). One bar, gzipped bytes to scale. The green
+      slice is everything shipping before the full region set is needed.
     </div>
 
     <h2 id="chunks">Chunks</h2>
     <div class="section-note">
-      Every JavaScript file the build emitted, gzipped at level 9 and brotli-compressed at quality 11. The engine's four
-      base64-of-gzip modules are referenced through dynamic <code>import()</code>, which makes the bundler split each
-      into its own lazy chunk.
+      Every JavaScript file the build emitted, gzipped at level 9 and brotli-compressed at quality 11. The module
+      holding every region is referenced through dynamic <code>import()</code>, which makes the bundler split it into a
+      lazy chunk of its own.
     </div>
     <table>
       <thead>
@@ -238,12 +240,12 @@
     <div class="section-note">
       <p>
         bundlephobia and the Import Cost editor extension estimate size by inlining every <code>import()</code> back
-        into the entry, since neither models code-splitting. For a library that ships its data through lazy chunks, that
-        collapses the initial bundle and the on-demand engine into one figure ({{inlinedGzip}}).
+        into the entry, since neither models code-splitting. For a library fetching its full region set through a lazy
+        chunk, this collapses the initial bundle and the on-demand regions into one figure ({{inlinedGzip}}).
       </p>
       <p>
-        A production bundler keeps the split. The engine layers download in parallel, off the critical path, when
-        <code>ensureEngineReady()</code> runs. The entry chunk is what reaches a user on first paint, at
+        A production bundler keeps the split. The region set downloads off the critical path when
+        <code>loadAndInstallAllRegions()</code> runs. The entry chunk is what reaches a user on first paint, at
         <strong>{{initialGzip}} gzipped</strong>.
       </p>
     </div>
@@ -254,7 +256,7 @@ cd telixon &amp;&amp; pnpm install
 pnpm --filter @telixon/core build
 pnpm --filter @telixon/example-core-bundle-size build</code></pre>
     <div class="section-note">
-      The build prints the same chunk sizes as the table above. The engine splits because it loads through dynamic
+      The build prints the same chunk sizes as the table above. The region set splits because it loads through dynamic
       <code>import()</code>, exactly as it does in a consumer's build.
     </div>
 

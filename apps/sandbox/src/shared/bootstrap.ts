@@ -1,8 +1,8 @@
-import { ensureEngineReady } from '@telixon/core';
+import { loadAndInstallAllRegions } from '@telixon/core/all-lazy';
 
 export async function bootstrapResources(onError?: (message: string) => void): Promise<boolean> {
   try {
-    await ensureEngineReady();
+    await loadAndInstallAllRegions();
     return true;
   } catch (err) {
     const message: string = err instanceof Error ? err.message : 'Unknown error';

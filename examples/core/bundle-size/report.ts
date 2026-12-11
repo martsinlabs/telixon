@@ -44,8 +44,8 @@ const ASSET_DIR = join(EXAMPLE_DIR, 'dist', 'assets');
 const REPORT_DIR = join(EXAMPLE_DIR, 'report');
 const TEMPLATE_PATH = join(EXAMPLE_DIR, 'bundle.template.html');
 
-// Engine layers are emitted as `<layer>.bin-<hash>.js`; every other chunk is the app's initial code.
-const ENGINE_CHUNK_PATTERN = /\.bin-[\w-]+\.js$/;
+// The module holding every calling code is emitted as `all-calling-codes-<hash>.js`. Every other chunk is the app's initial code.
+const ENGINE_CHUNK_PATTERN = /^all-calling-codes-[\w-]+\.js$/;
 
 // ── Entry ────────────────────────────────────────────────
 
@@ -73,7 +73,7 @@ function collectBundleData(): BundleData {
   const initialChunks = chunks.filter((chunk) => chunk.role === 'initial');
   const engineChunks = chunks.filter((chunk) => chunk.role === 'engine');
   if (engineChunks.length === 0) {
-    throw new Error('No engine chunks matched; the lazy-chunk split or its naming changed.');
+    throw new Error('No engine chunk matched. The lazy-chunk split or its naming changed.');
   }
 
   return {
@@ -104,10 +104,11 @@ function byReportOrder(a: Chunk, b: Chunk): number {
   return b.gzip - a.gzip;
 }
 
-// Read the engine's source commit from the resolved package's published artifact, the same file a consumer installs.
+// Read the engine's source commit from the provenance file of the engine package core resolves, the same file a consumer installs.
 function readEngineCommit(): string {
   const require = createRequire(import.meta.url);
-  const provenancePath = join(dirname(require.resolve('@telixon/core')), 'engine', 'PROVENANCE.json');
+  const engineRequire = createRequire(require.resolve('@telixon/core'));
+  const provenancePath = engineRequire.resolve('@telixon/engine/PROVENANCE.json');
   const provenance = JSON.parse(readFileSync(provenancePath, 'utf8')) as Provenance;
   return provenance.source.commit;
 }
@@ -149,7 +150,7 @@ function renderChunkRows(data: BundleData): string {
 }
 
 function renderChunkRow(chunk: Chunk): string {
-  const roleLabel: string = chunk.role === 'initial' ? 'initial' : 'engine, lazy';
+  const roleLabel: string = chunk.role === 'initial' ? 'initial' : 'every region, lazy';
   return (
     `<tr><td><code>${escapeHtml(chunk.file)}</code></td>` +
     `<td class="role-${chunk.role}">${roleLabel}</td>` +
@@ -168,9 +169,10 @@ function renderTotalRow(data: BundleData): string {
 }
 
 function renderOgDescription(data: BundleData, inlinedGzip: number): string {
+  const chunkCount: string = data.engineChunkCount === 1 ? 'one lazy chunk' : `${data.engineChunkCount} lazy chunks`;
   return (
-    `Initial bundle ${formatBytes(data.initialGzip)} gzip; the engine ships as ${data.engineChunkCount} lazy chunks ` +
-    `(${formatBytes(data.engineGzip)}) fetched on demand. Analyzers that inline dynamic imports report ` +
+    `Initial bundle ${formatBytes(data.initialGzip)} gzip. Every region arrives in ${chunkCount} ` +
+    `(${formatBytes(data.engineGzip)}) fetched on demand. Analyzers inlining dynamic imports report ` +
     `${formatBytes(inlinedGzip)}.`
   );
 }
