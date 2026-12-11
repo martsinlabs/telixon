@@ -1,7 +1,7 @@
 # @telixon/core
 
-Phone number toolkit for JavaScript and TypeScript. Parsing, validation, formatting, and a headless
-input controller.
+Fast, small, and exact phone number toolkit for JavaScript and TypeScript. Parsing, validation,
+formatting, and a headless input controller.
 
 [![conformance](https://img.shields.io/endpoint?url=https://proof.telixon.dev/parity-badge.json)](https://proof.telixon.dev/parity.html)
 [![benchmarks](https://img.shields.io/endpoint?url=https://proof.telixon.dev/bench-badge.json)](https://proof.telixon.dev/benchmark.html)

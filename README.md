@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  Phone number toolkit for JavaScript and TypeScript. Parsing, validation, formatting, and a
-    headless input controller.
+  Fast, small, and exact phone number toolkit for JavaScript and TypeScript. Parsing, validation,
+    formatting, and a headless input controller.
 </p>
 
 <p align="center">
