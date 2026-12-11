@@ -1,6 +1,6 @@
 # Security Policy
 
-This document is the private channel for reporting vulnerabilities in Telixon.
+This document describes the private channel for reporting vulnerabilities in Telixon.
 
 ## Reporting a vulnerability
 
@@ -15,8 +15,10 @@ Do not file a public issue. Do not post details on social media or blogs before 
 
 **In scope:**
 
-- Vulnerabilities in `@telixon/core` engine logic (parsing, validation, formatting)
-- Vulnerabilities in `@telixon/web-sdk` input handling
+- Vulnerabilities in `@telixon/core` and `@telixon/engine` (parsing, validation, formatting, region
+  data)
+- Vulnerabilities in the input handling of `@telixon/web-sdk`, `@telixon/angular`, and
+  `@telixon/web-components`
 - ReDoS or CPU exhaustion via crafted phone-number input
 - Prototype pollution via the public API
 - Supply-chain attacks on published `@telixon/*` artifacts
@@ -24,31 +26,35 @@ Do not file a public issue. Do not post details on social media or blogs before 
 **Out of scope:**
 
 - Vulnerabilities in third-party dependencies. Report those to the dependency upstream.
-- Issues in downstream applications that use Telixon. Those are the application's responsibility.
+- Issues in downstream applications using Telixon. They are the application's responsibility.
 - Theoretical attacks without a reproducible proof of concept.
 - Denial of service via legitimate but expensive input.
 
 ## Supported versions
 
-| Version | Supported |
-| ------- | --------- |
-| 1.x     | Yes       |
+| Version                            | Supported |
+| ---------------------------------- | --------- |
+| The latest release of each package | Yes       |
+| Earlier releases                   | No        |
 
-Security fixes land in the latest `1.x` release.
+Security fixes land in the latest release of each package.
 
 ## Response timeline
 
-- Acknowledgment: within **5 business days** of report receipt.
-- Initial assessment and triage: within **14 days**.
-- Fix and coordinated disclosure: case-by-case, embargo typically 30 to 90 days.
+| Step                           | Within                                                   |
+| ------------------------------ | -------------------------------------------------------- |
+| Acknowledgment                 | 5 business days of report receipt                        |
+| Initial assessment and triage  | 14 days                                                  |
+| Fix and coordinated disclosure | case by case, with an embargo typically of 30 to 90 days |
 
 ## Disclosure process
 
 1. You submit a private report through the GitHub Security Advisory form.
 2. The maintainer acknowledges within 5 business days.
 3. You and the maintainer agree on the impact assessment and embargo timeline.
-4. A patch is prepared and released in a new version.
-5. A public advisory is published, with a CVE identifier if appropriate and credit to the reporter.
+4. The maintainer prepares a patch and releases it in a new version.
+5. The maintainer publishes a public advisory, with a CVE identifier if appropriate and credit to
+   the reporter.
 
 ## Acknowledgment
 

@@ -2,7 +2,7 @@
   "name": "telixon",
   "version": "0.0.0",
   "private": true,
-  "description": "Phone-number library for JavaScript and TypeScript.",
+  "description": "Phone number toolkit for JavaScript and TypeScript.",
   "keywords": [],
   "license": "Apache-2.0",
   "author": "Myroslav Martsin <myroslav@martsinlabs.com>",
