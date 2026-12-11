@@ -5,7 +5,6 @@ import {
   DestroyRef,
   Directive,
   ElementRef,
-  ErrorHandler,
   forwardRef,
   inject,
   Injector,
@@ -25,7 +24,6 @@ import {
   type Validator,
 } from '@angular/forms';
 import { FormField } from '@angular/forms/signals';
-import { ensureEngineReady } from '@telixon/core';
 import type { PhoneInput, PhoneInputState } from '@telixon/web-sdk';
 import type { TelixonPhoneHost, TelixonPhoneInputOptions } from './models';
 import { createFormControlBridge, type FormControlBridge } from './utils/form-control-bridge';
@@ -40,7 +38,7 @@ const NOOP = (): void => undefined;
  * The form value is the number in E.164 while it is valid and `null` otherwise. The validator reports
  * an invalid number under `telixonPhone` with the kind of the fault. A field with no digits after the
  * calling code reports none, which leaves emptiness to `Validators.required`. The field comes to life
- * once the engine has loaded in the browser. On the server it stays a plain input.
+ * in the browser after the first render. On the server it stays a plain input.
  *
  * ```html
  * <input telixonPhoneInput [formControl]="phone" />
@@ -102,13 +100,7 @@ export class TelixonPhoneInput implements ControlValueAccessor, Validator, Telix
   readonly disabled: Signal<boolean> = this.isDisabled.asReadonly();
 
   constructor() {
-    const errorHandler: ErrorHandler = inject(ErrorHandler);
-
-    afterNextRender(() => {
-      ensureEngineReady()
-        .then((): void => this.bridge.attach(this.options()))
-        .catch((error: unknown): void => errorHandler.handleError(error));
-    });
+    afterNextRender(() => this.bridge.attach(this.options()));
 
     afterRenderEffect(() => {
       const options: TelixonPhoneInputOptions = this.options();

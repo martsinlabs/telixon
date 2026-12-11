@@ -55,9 +55,10 @@ export function createFormControlBridge(options: FormControlBridgeOptions): Form
 
   function sync(widget: PhoneInput, widgetState: PhoneInputState): void {
     state.set(widgetState);
-    const phoneNumber: PhoneNumber = widget.getPhoneNumber();
-    const nextValue: string | null = formValue(phoneNumber);
-    const nextError: ValidationError | null = formError(phoneNumber);
+    // A calling code not installed yet leaves the number without a verdict, with no value and no error.
+    const phoneNumber: PhoneNumber | null = widgetState.pendingCallingCode === null ? widget.getPhoneNumber() : null;
+    const nextValue: string | null = phoneNumber === null ? null : formValue(phoneNumber);
+    const nextError: ValidationError | null = phoneNumber === null ? null : formError(phoneNumber);
     const valueChanged: boolean = nextValue !== heldValue;
     const errorChanged: boolean = !sameValidationError(heldError, nextError);
     const textChanged: boolean = widgetState.value !== heldText;
@@ -127,11 +128,12 @@ export function createFormControlBridge(options: FormControlBridgeOptions): Form
   }
 
   function rebuild(widget: PhoneInput, nextOptions: TelixonPhoneInputOptions): void {
-    const phoneNumber: PhoneNumber = widget.getPhoneNumber();
-    // A valid number moves over whole, whatever the new options show. Other text stays for the new widget to read.
-    const carried: string | null = phoneNumber.isValid() ? phoneNumber.formatE164() : null;
+    const phoneNumber: PhoneNumber | null =
+      widget.getState().pendingCallingCode === null ? widget.getPhoneNumber() : null;
+    // A valid number moves over whole, whatever the new options show. Other text stays for the new widget to read, as do digits of a calling code not installed yet.
+    const carried: string | null = phoneNumber !== null && phoneNumber.isValid() ? phoneNumber.formatE164() : null;
     // Without national digits the field holds a calling code at most, which the new options seed again.
-    const startsOver: boolean = carried !== null || phoneNumber.getNationalNumber() === '';
+    const startsOver: boolean = carried !== null || (phoneNumber !== null && phoneNumber.getNationalNumber() === '');
     teardown();
     if (startsOver) renderer.setProperty(element, 'value', '');
     build('options', nextOptions, carried);

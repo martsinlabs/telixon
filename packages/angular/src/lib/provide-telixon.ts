@@ -1,49 +1,35 @@
-import { isPlatformBrowser } from '@angular/common';
-import {
-  afterNextRender,
-  type EnvironmentProviders,
-  ErrorHandler,
-  inject,
-  makeEnvironmentProviders,
-  PLATFORM_ID,
-  provideEnvironmentInitializer,
-} from '@angular/core';
-import { ensureEngineReady } from '@telixon/core';
+import { type EnvironmentProviders, makeEnvironmentProviders, provideEnvironmentInitializer } from '@angular/core';
+import { installRegions, type PackedRegion } from '@telixon/core';
 
 /**
  * Options for {@link provideTelixon}.
  *
- * - `preloadEngine`: start loading the engine right after the application's first render, in the
- *   browser only. `false` by default. The first widget that needs the engine then loads it.
+ * - `regions`: the regions to install when the application starts, each imported from
+ *   `@telixon/core/regions/<code>`. A field whose region is not installed waits for it.
  */
 export type TelixonOptions = {
-  preloadEngine?: boolean;
+  regions?: readonly PackedRegion[];
 };
 
 /**
  * Add Telixon's providers to an Angular application.
  *
- * With `preloadEngine: true` the engine starts loading right after the first render. A phone field
- * on the first screen finds it ready. The load never holds up that render, while a failed load
- * reports to `ErrorHandler`. Without it the engine loads when the first widget calls
- * `ensureEngineReady` itself.
+ * The regions given install when the application starts, on the server and in the browser alike. An
+ * application serving every region calls `installAllRegions` from `@telixon/core/all` instead.
  *
  * ```ts
+ * import US from '@telixon/core/regions/US';
+ *
  * export const appConfig: ApplicationConfig = {
- *   providers: [provideTelixon({ preloadEngine: true })],
+ *   providers: [provideTelixon({ regions: [US] })],
  * };
  * ```
  */
 export function provideTelixon(options: TelixonOptions = {}): EnvironmentProviders {
+  const regions: readonly PackedRegion[] = options.regions ?? [];
   return makeEnvironmentProviders([
     provideEnvironmentInitializer((): void => {
-      if (options.preloadEngine !== true || !isPlatformBrowser(inject(PLATFORM_ID))) return;
-      const errorHandler: ErrorHandler = inject(ErrorHandler);
-
-      // The engine loads after the first render.
-      afterNextRender((): void => {
-        ensureEngineReady().catch((error: unknown): void => errorHandler.handleError(error));
-      });
+      if (regions.length > 0) installRegions(...regions);
     }),
   ]);
 }

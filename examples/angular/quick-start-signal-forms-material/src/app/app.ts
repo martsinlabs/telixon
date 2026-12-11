@@ -30,7 +30,7 @@ import { TelixonPhoneField, TelixonRegionPicker } from '@telixon/angular';
         />
 
         <mat-error>{{ contactForm.phone().errors()[0]?.message }}</mat-error>
-        <mat-hint>Pick the country, then type the number.</mat-hint>
+        <mat-hint>Pick the region, then type the number.</mat-hint>
       </mat-form-field>
 
       <dl>

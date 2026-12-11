@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { TelixonPhoneInput, type ValidationError } from '@telixon/angular';
+import { TelixonPhoneInput } from '@telixon/angular';
+import type { ValidationError } from '@telixon/core';
 
 @Component({
   selector: 'app-contact',

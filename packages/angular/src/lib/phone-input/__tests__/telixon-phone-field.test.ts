@@ -372,7 +372,7 @@ describe('TelixonPhoneField: values from the form', () => {
     expect(host.f.phone().dirty()).toBe(false);
   });
 
-  it('keeps a value written before the engine loads and reports its fault once live', async () => {
+  it('keeps a value the form holds before the first render and reports its fault once live', async () => {
     const fixture = await mount(PartialSeedHost);
     const host = fixture.componentInstance;
     expect(inputOf(fixture).value).toBe('1 415-');
@@ -442,17 +442,6 @@ describe('TelixonPhoneField: values from the form', () => {
     expect(host.model().phone).toBe('+1415');
     expect(host.f.phone().errors()[0]).toMatchObject({ fault: { kind: 'TOO_SHORT' } });
     expect(host.f.phone().dirty()).toBe(false);
-  });
-
-  it('hands text typed before the engine loads to the form', async () => {
-    configure();
-    const fixture = TestBed.createComponent(FieldHost);
-    fixture.detectChanges();
-    inputOf(fixture).value = '+14155550132';
-    await settle(fixture);
-
-    expect(fixture.componentInstance.model().phone).toBe('+14155550132');
-    expect(fixture.componentInstance.f.phone().dirty()).toBe(true);
   });
 
   it('writes a value without echoing it back', async () => {

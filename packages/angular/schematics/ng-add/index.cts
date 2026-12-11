@@ -3,10 +3,11 @@ import { readWorkspace } from '@schematics/angular/utility';
 import { APPLICATION_PROJECT_TYPE } from './constants.cjs';
 import type { NgAddOptions } from './schema.cjs';
 import { addFlagsStylesheet } from './utils/add-flags-stylesheet.cjs';
+import { addPeerDependencies } from './utils/add-peer-dependencies.cjs';
 import { addProvider } from './utils/add-provider.cjs';
 import { findProject } from './utils/find-project.cjs';
 
-/** Adds the flags stylesheet to the application's styles and `provideTelixon` to its root providers. */
+/** Adds the `@telixon` peers to the application's dependencies, the flags stylesheet to its styles, and `provideTelixon` to its root providers. */
 export function ngAdd(options: NgAddOptions): Rule {
   return async (tree: Tree, context: SchematicContext): Promise<Rule> => {
     const workspace = await readWorkspace(tree);
@@ -16,6 +17,6 @@ export function ngAdd(options: NgAddOptions): Rule {
       return noop();
     }
     const sourceRoot: string = project.sourceRoot ?? `${project.root}/src`;
-    return chain([addFlagsStylesheet(name), addProvider(name, sourceRoot, options.preloadEngine)]);
+    return chain([addPeerDependencies(), addFlagsStylesheet(name), addProvider(name, sourceRoot)]);
   };
 }

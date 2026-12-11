@@ -386,16 +386,6 @@ describe('TelixonPhoneInput: writing a value', () => {
     expect(control.errors?.['telixonPhone'].kind).toBe('TOO_SHORT');
   });
 
-  it('hands text typed before the engine loads to the form', async () => {
-    configure();
-    const fixture = TestBed.createComponent(ReactiveHost);
-    fixture.detectChanges();
-    inputOf(fixture).value = '+14155550132';
-    await settle(fixture);
-
-    expect(fixture.componentInstance.control.value).toBe('+14155550132');
-  });
-
   it('keeps text typed before hydration when the control binds with no value', async () => {
     configure();
     const fixture = TestBed.createComponent(ReactiveHost);
