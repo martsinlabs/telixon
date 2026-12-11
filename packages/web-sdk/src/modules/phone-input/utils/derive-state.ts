@@ -11,6 +11,7 @@ export function deriveState(
   return {
     value: inputState.value,
     region: inputState.region,
+    pendingCallingCode: inputState.pendingCallingCode,
     selectionStart: inputState.selectionStart,
     selectionEnd: inputState.selectionEnd,
     regionFilter,

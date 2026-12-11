@@ -1,6 +1,6 @@
 # @telixon/web-sdk
 
-The DOM adapter for [`@telixon/core`](https://www.npmjs.com/package/@telixon/core), shipping three headless widgets. `PhoneInput` drives a plain `<input>`, `RegionPicker` runs a picker's trigger and list, and `RegionList` supplies its rows. A flag sprite covers every region.
+Headless phone fields for a plain `<input>`, built on [`@telixon/core`](https://www.npmjs.com/package/@telixon/core). `PhoneInput` drives the input, while `RegionPicker` and `RegionList` run a searchable picker. The flag sprite under `@telixon/web-sdk/flags` shows every region.
 
 [![conformance](https://img.shields.io/endpoint?url=https://proof.telixon.dev/parity-badge.json)](https://proof.telixon.dev/parity.html)
 [![benchmarks](https://img.shields.io/endpoint?url=https://proof.telixon.dev/bench-badge.json)](https://proof.telixon.dev/benchmark.html)
@@ -8,6 +8,15 @@ The DOM adapter for [`@telixon/core`](https://www.npmjs.com/package/@telixon/cor
 [![downloads](https://img.shields.io/npm/dm/%40telixon%2Fweb-sdk?color=26997b&label=downloads)](https://www.npmjs.com/package/@telixon/web-sdk)
 
 **[Documentation](https://telixon.dev/web-sdk/)** &middot; **[Playground](https://telixon.dev/playground/input/)**
+
+## At a glance
+
+<table>
+  <tr><td><b>Input</b></td><td>Formatting on every keystroke with a stable caret, across mid-string edits, deletions, and paste</td></tr>
+  <tr><td><b>History</b></td><td>Undo and redo restore the exact prior value and selection</td></tr>
+  <tr><td><b>Headless</b></td><td>You own the markup and the styles, in React, Vue, Angular, Svelte, or vanilla JS</td></tr>
+  <tr><td><b>Size</b></td><td>7.5 kB brotli on top of <code>@telixon/core</code></td></tr>
+</table>
 
 ## Install
 
@@ -17,13 +26,11 @@ npm install @telixon/core @telixon/web-sdk
 
 ## Quick start
 
-`createPhoneInput` turns a plain `<input>` into a phone field, handling the events, the caret, and the history:
-
 ```ts
-import { ensureEngineReady } from '@telixon/core';
+import { installAllRegions } from '@telixon/core/all';
 import { createPhoneInput } from '@telixon/web-sdk';
 
-await ensureEngineReady(); // once per process; createPhoneInput throws until it resolves
+installAllRegions(); // once per process
 
 const phone = createPhoneInput({
   mode: 'international',
@@ -38,65 +45,9 @@ phone.subscribe((state) => {
 });
 ```
 
-`createRegionList` feeds a region picker, with search, sorting, and pinned rows already applied:
-
-```ts
-import { createRegionList, regionToFlagEmoji } from '@telixon/web-sdk';
-
-const regions = createRegionList({
-  prioritize: ['US', 'CA', 'GB'],
-  dataFactory: ({ region }) => regionToFlagEmoji(region),
-});
-
-regions.getState().options[0];
-// { region: 'US', callingCode: '1', displayName: 'United States', data: '🇺🇸' }
-
-regions.search('united');
-regions.getState().options.map((option) => option.region); // ['US', 'GB', 'AE']
-```
-
-`createRegionPicker` holds the open state, the keyboard cursor, and the selection. Bound to a phone,
-it follows the phone's resolved region:
-
-```ts
-import { createRegionPicker } from '@telixon/web-sdk';
-
-const picker = createRegionPicker({ regions, phone });
-
-picker.open();
-picker.search('can');
-picker.select(picker.getState().active!); // phone.setRegion('CA')
-picker.close();
-```
-
-`attachRegionPicker` wires a trigger, a popup with a search field, and a listbox to the picker. It
-handles the clicks, the keys, outside presses, the ARIA attributes, and the row rendering.
-`bindRegionPicker` wires the same behavior where a framework already renders the rows.
-
-`@telixon/web-sdk/flags` ships a sprite sheet with a flag for every region. A flag is two nested
-spans. The stylesheet brings the image:
-
-```html
-<span class="tlx-flag" aria-hidden="true"><span class="tlx-flag__image"></span></span>
-```
-
-The transform selects the region's cell:
-
-```ts
-import '@telixon/web-sdk/flags/flags.css';
-import { flagTransform } from '@telixon/web-sdk/flags';
-
-const image = document.querySelector<HTMLElement>('.tlx-flag__image')!;
-image.style.transform = flagTransform('US'); // 'translate(-18.75%, -87.5%)'
-```
-
-## Highlights
-
-- **Full input controller.** Live formatting on every keystroke with a stable caret, across
-  mid-string edits, deletions, and paste.
-- **Controlled history.** Undo and redo restore the exact prior value and selection.
-- **Headless.** You own the markup and the styles. The widgets bind a plain `<input>` in React,
-  Vue, Angular, Svelte, or vanilla JS.
+The [region picker](https://telixon.dev/web-sdk/region-picker/), the
+[region list](https://telixon.dev/web-sdk/region-list/), and the
+[flags](https://telixon.dev/web-sdk/flags/) have their own pages.
 
 ## Support
 

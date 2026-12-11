@@ -19,6 +19,7 @@ function phoneStub(
   let state: PhoneInputState = {
     value: '',
     region: 'US',
+    pendingCallingCode: null,
     selectionStart: 0,
     selectionEnd: 0,
     regionFilter: null,

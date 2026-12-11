@@ -1,4 +1,5 @@
 import type { InputController, NumberType, PhoneNumber, RegionCode } from '@telixon/core';
+import { whenCallingCodeInstalled } from '@telixon/core';
 import { readonlyArraysEqual } from '../../utils/readonly-arrays-equal';
 import {
   isBackwardDeleteInputType,
@@ -32,17 +33,17 @@ function assertInputIsAvailable(input: HTMLInputElement): void {
  * Wires DOM events (`beforeinput`, `compositionend`, undo/redo keyboard shortcuts) to a Telixon
  * input controller and synchronizes the input value, selection, and resolved phone metadata.
  *
- * Throws if the element is not `type="text"` or `type="tel"`, if another PhoneInput is already
- * attached to the same element, or if the engine is not ready (`EngineNotReadyError`). Call
- * {@link PhoneInput.destroy} to release.
+ * Throws if the element is not `type="text"` or `type="tel"` or if another PhoneInput is already
+ * attached to the same element. A calling code the application has not installed leaves the field
+ * pending. The digits stay as typed while `pendingCallingCode` names the code. Once the code is
+ * installed the state is emitted again. Call {@link PhoneInput.destroy} to release.
  */
 export function createPhoneInput(options: PhoneInputOptions): PhoneInput {
   const { input } = options;
   assertSupportedInputType(input);
   assertInputIsAvailable(input);
 
-  // Build the controller first: it throws EngineNotReadyError when the engine is not ready, so the
-  // element must not be registered as attached until construction succeeds (else a retry would fail).
+  // The controller validates the options; the element counts as attached only once it exists.
   const inputController: InputController = buildController(options);
   ATTACHED_INPUTS.add(input);
   const placeholderConfig: PlaceholderConfig = buildPlaceholderConfig(options);
@@ -71,12 +72,13 @@ export function createPhoneInput(options: PhoneInputOptions): PhoneInput {
   function buildState(): PhoneInputState {
     const inputState = inputController.currentState;
 
+    // While the region is not installed, the digits stand unresolved and the number has no verdict yet.
     return deriveState(
       inputState,
       currentRegionFilter,
       currentNumberTypeFilter,
       currentPlaceholder(inputState.region),
-      inputController.getPhoneNumber().getValidationError(),
+      inputState.pendingCallingCode === null ? inputController.getPhoneNumber().getValidationError() : null,
     );
   }
 
@@ -84,11 +86,24 @@ export function createPhoneInput(options: PhoneInputOptions): PhoneInput {
     for (const listener of listeners) listener(state);
   }
 
+  // Each pending calling code is awaited once. The controller resolves the digits on the next read, which the state emitted then shows.
+  const awaitedCallingCodes: Set<string> = new Set();
+
+  function awaitCallingCode(callingCode: string): void {
+    if (awaitedCallingCodes.has(callingCode)) return;
+    awaitedCallingCodes.add(callingCode);
+    void whenCallingCodeInstalled(callingCode).then((): void => {
+      awaitedCallingCodes.delete(callingCode);
+      if (!isDestroyed) notify(buildState());
+    });
+  }
+
   function notify(state: PhoneInputState): void {
     if (isDestroyed) return;
 
     applyInputState(input, state);
     emit(state);
+    if (state.pendingCallingCode !== null) awaitCallingCode(state.pendingCallingCode);
   }
 
   function commit(change: () => void): void {

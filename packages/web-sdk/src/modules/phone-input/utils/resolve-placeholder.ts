@@ -1,5 +1,5 @@
 import type { NumberType, RegionCode } from '@telixon/core';
-import { getCallingCodeForRegion, getPlaceholders, isNationalPrefixOptional } from '@telixon/core';
+import { getCallingCodeForRegion, getPlaceholders, isNationalPrefixOptional, isRegionInstalled } from '@telixon/core';
 import type { PhoneInputOptions } from '../models';
 
 /** Placeholder-relevant subset of `PhoneInputOptions`, captured at construction. */
@@ -28,9 +28,9 @@ export function buildPlaceholderConfig(options: PhoneInputOptions): PlaceholderC
   return { mode: 'international', callingCodeInInput: true, plusPrefix: display.plusPrefix !== 'none', numberType };
 }
 
-/** Compute the placeholder string for `(region, config)`, or `null` if unresolved. */
+/** The placeholder for `(region, config)`, or `null` while there is no region or the region is not installed. */
 export function resolvePlaceholder(region: RegionCode | null, config: PlaceholderConfig): string | null {
-  if (region === null) return null;
+  if (region === null || !isRegionInstalled(region)) return null;
 
   const placeholders = getPlaceholders(region, config.numberType);
   if (placeholders === null) return null;
