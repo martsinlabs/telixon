@@ -1,19 +1,29 @@
-import {
-  ensureEngineReady,
-  getCallingCodeForRegion,
-  getPlaceholders,
-  parsePhoneNumber,
-  REGION_CODES,
-} from '@telixon/core';
+import { parsePhoneNumber } from '@telixon/core';
 import { describe, expect, it } from 'vitest';
-import { loadOracle } from '../oracle';
+import { buildCorpus, CorpusEntry, loadOracle } from '../oracle';
+import { describeOrigin } from './describe-origin';
 import { COMPARED_METHODS, MethodName } from './models';
 
 // A clipboard carries the digits of the page it came from. Google maps three non-ASCII scripts in
-// DIGIT_MAPPINGS and reads no others; every region's example is compared in all four.
+// DIGIT_MAPPINGS and reads no others; one example per region and non-geographical calling code is
+// compared in all four.
 
-await ensureEngineReady();
 const oracle = await loadOracle();
+
+// The first sampled example of every region and non-geographical calling code.
+function firstExamplePerOrigin(entries: readonly CorpusEntry[]): CorpusEntry[] {
+  const seen = new Set<string>();
+  const firsts: CorpusEntry[] = [];
+  for (const entry of entries) {
+    const origin: string = describeOrigin(entry);
+    if (seen.has(origin)) continue;
+    seen.add(origin);
+    firsts.push(entry);
+  }
+  return firsts;
+}
+
+const examples: readonly CorpusEntry[] = firstExamplePerOrigin(buildCorpus(oracle));
 
 const SCRIPTS = [
   { name: 'fullwidth', zero: 0xff10, mapped: true },
@@ -38,15 +48,13 @@ function telixonAnswers(input: string): Record<string, string> {
 }
 
 describe('Digit scripts resolve exactly like Google', () => {
-  it('answers every region example written in each script the way Google answers it', () => {
+  it('answers every example written in each script the way Google answers it', () => {
     let compared = 0;
     let rejected = 0;
 
-    for (const region of REGION_CODES) {
-      const example: string | undefined =
-        getPlaceholders(region, 'MOBILE')?.international ?? getPlaceholders(region, 'FIXED_LINE')?.international;
-      if (example === undefined) continue;
-      const digits = `${getCallingCodeForRegion(region)}${example.replace(/\D/g, '')}`;
+    for (const example of examples) {
+      const origin: string = describeOrigin(example);
+      const digits: string = example.e164.slice(1);
 
       for (const script of SCRIPTS) {
         const input = `+${inScript(digits, script.zero)}`;
@@ -55,14 +63,14 @@ describe('Digit scripts resolve exactly like Google', () => {
 
         if (theirs === null) {
           // Google rejects the input, so the script is one it does not read; neither do we.
-          expect(script.mapped, `${region} ${script.name}`).toBe(false);
-          expect(ours['isValid'], `${region} ${script.name}`).toBe('false');
+          expect(script.mapped, `${origin} ${script.name}`).toBe(false);
+          expect(ours['isValid'], `${origin} ${script.name}`).toBe('false');
           rejected++;
           continue;
         }
 
         for (const method of COMPARED_METHODS as readonly MethodName[]) {
-          expect(ours[method], `${region} ${script.name} ${method}`).toBe(String(theirs[method]));
+          expect(ours[method], `${origin} ${script.name} ${method}`).toBe(String(theirs[method]));
         }
         compared++;
       }

@@ -1,8 +1,9 @@
 import { REGION_CODES } from '@telixon/core';
 import { Oracle } from '../oracle';
 import { CorpusCase, CorpusCaseKind } from './corpus';
+import { describeOrigin } from './describe-origin';
 import { COMPARED_METHODS, ConformanceReport, KindBreakdown, MethodName, MethodReport, Mismatch } from './models';
-import { evaluateWithTelixon } from './subject';
+import { evaluateWithTelixon, telixonNonGeographicalCallingCodes } from './subject';
 
 // Both sides return string | boolean | null; render to one comparable string.
 function render(value: string | boolean | null): string {
@@ -18,13 +19,15 @@ export function buildConformanceReport(oracle: Oracle, corpus: readonly CorpusCa
   const casesByKind = new Map<CorpusCaseKind, number>();
   const rejectionMismatches: Mismatch[] = [];
   const regions = new Set<string>();
+  const nonGeographicalCallingCodes = new Set<string>();
   let compared = 0;
   let skipped = 0;
   let rejected = 0;
   let rejectionAgreed = 0;
 
   for (const corpusCase of corpus) {
-    const { family, kind, input, defaultRegion, regionCode } = corpusCase;
+    const { family, kind, input, defaultRegion, source } = corpusCase;
+    const origin: string = describeOrigin(source);
     casesByKind.set(kind, (casesByKind.get(kind) ?? 0) + 1);
 
     const expected = oracle.evaluate(input, defaultRegion);
@@ -41,16 +44,30 @@ export function buildConformanceReport(oracle: Oracle, corpus: readonly CorpusCa
         rejectionMismatches.push({
           method: 'isPossible',
           kind,
-          regionCode,
+          origin,
           input,
           expected: GOOGLE_REJECTS_AT_PARSE,
           actual: render(actual.isPossible),
         });
       }
+      // A verdict of INVALID_CALLING_CODE names no calling code, as Google names none for an input it rejects.
+      if (actual.isPossibleWithReason === 'INVALID_CALLING_CODE' && actual.getCallingCode !== null) {
+        rejectionMismatches.push({
+          method: 'getCallingCode',
+          kind,
+          origin,
+          input,
+          expected: 'null',
+          actual: render(actual.getCallingCode),
+        });
+      }
       continue;
     }
 
-    if (kind === 'example') regions.add(regionCode);
+    if (kind === 'example' && source !== null) {
+      if (source.region === null) nonGeographicalCallingCodes.add(source.callingCode);
+      else regions.add(source.region);
+    }
     compared += 1;
     const actual = evaluateWithTelixon(input, defaultRegion);
 
@@ -61,7 +78,7 @@ export function buildConformanceReport(oracle: Oracle, corpus: readonly CorpusCa
         mismatchesByMethod.get(method)!.push({
           method,
           kind,
-          regionCode,
+          origin,
           input,
           expected: expectedValue,
           actual: actualValue,
@@ -85,6 +102,8 @@ export function buildConformanceReport(oracle: Oracle, corpus: readonly CorpusCa
     skipped,
     regionsCovered: regions.size,
     regionsTotal: REGION_CODES.length,
+    nonGeographicalCallingCodesCovered: nonGeographicalCallingCodes.size,
+    nonGeographicalCallingCodesTotal: telixonNonGeographicalCallingCodes().length,
     commit: oracle.commit,
     composition,
     methods,

@@ -5,19 +5,7 @@ import { COMPARED_METHODS, MethodName } from './models';
 import { evaluateWithTelixon } from './subject';
 
 // Shared one-input comparison against Google, used by the fuzz sweep and the case-coverage gate:
-// out-of-scope check, single-input compare, and folding many comparisons into a few patterns.
-
-// Non-geographic codes (region 001: +800, +870, +888, ...) are out of scope - the parity claim is geographic.
-const NON_GEO_CODES: readonly string[] = ['800', '808', '870', '878', '881', '882', '883', '888', '979', '991'];
-
-export function isNonGeographic(input: string, expected: MethodResults | null): boolean {
-  if (expected && expected.getRegion === '001') return true;
-  if (input.startsWith('+')) {
-    const digits = input.slice(1);
-    return NON_GEO_CODES.some((code) => digits.startsWith(code));
-  }
-  return false;
-}
+// single-input compare, and folding many comparisons into a few patterns.
 
 // One method-level disagreement between Telixon and the oracle for a single input.
 export interface Divergence {
@@ -31,14 +19,9 @@ function render(value: string | boolean | null): string {
   return value === null ? 'null' : String(value);
 }
 
-// Compare one input across all methods: null if out of scope, [] if it fully agrees, else one entry per diff.
-export function compareAgainstOracle(
-  oracle: Oracle,
-  input: string,
-  region: RegionCode | undefined,
-): Divergence[] | null {
+// Compare one input across all methods: [] if it fully agrees, else one entry per diff.
+export function compareAgainstOracle(oracle: Oracle, input: string, region: RegionCode | undefined): Divergence[] {
   const expected = oracle.evaluate(input, region);
-  if (isNonGeographic(input, expected)) return null;
 
   let actual: MethodResults;
   try {
@@ -74,7 +57,6 @@ export interface DivergencePattern extends Divergence {
 
 export interface DivergenceCollector {
   readonly total: number;
-  readonly skipped: number;
   add(input: string, region: RegionCode | undefined): void;
   // Distinct patterns, most frequent first.
   patterns(): DivergencePattern[];
@@ -85,22 +67,13 @@ export interface DivergenceCollector {
 export function createDivergenceCollector(oracle: Oracle): DivergenceCollector {
   const patterns = new Map<string, DivergencePattern>();
   let total = 0;
-  let skipped = 0;
 
   return {
     get total() {
       return total;
     },
-    get skipped() {
-      return skipped;
-    },
     add(input, region) {
-      const divergences = compareAgainstOracle(oracle, input, region);
-      if (divergences === null) {
-        skipped += 1;
-        return;
-      }
-      for (const divergence of divergences) {
+      for (const divergence of compareAgainstOracle(oracle, input, region)) {
         total += 1;
         const key = `${divergence.method}|${divergence.expected}|${divergence.actual}`;
         const existing = patterns.get(key);

@@ -10,7 +10,7 @@ function percent(rate: number): string {
 }
 
 function formatMismatchLine(mismatch: Mismatch): string {
-  return `      ${mismatch.kind} ${mismatch.regionCode} ${JSON.stringify(mismatch.input)}  expected=${mismatch.expected}  actual=${mismatch.actual}`;
+  return `      ${mismatch.kind} ${mismatch.origin} ${JSON.stringify(mismatch.input)}  expected=${mismatch.expected}  actual=${mismatch.actual}`;
 }
 
 function formatMismatchLines(mismatches: readonly Mismatch[]): string[] {
@@ -35,7 +35,7 @@ export function formatConformanceReport(report: ConformanceReport): string {
   return [
     'Telixon conformance vs Google libphonenumber',
     `oracle and engine pinned to google/libphonenumber@${report.commit.slice(0, 7)} · no metadata drift`,
-    `${report.corpusSize} cases · ${report.compared} compared · ${report.regionsCovered}/${report.regionsTotal} regions · ${report.skipped} skipped`,
+    `${report.corpusSize} cases · ${report.compared} compared · ${report.regionsCovered}/${report.regionsTotal} regions · ${report.nonGeographicalCallingCodesCovered}/${report.nonGeographicalCallingCodesTotal} non-geographical calling codes · ${report.skipped} skipped`,
     `  ${formatComposition(report)}`,
     `  google-rejected mutations judged not possible: ${rejection.agreed}/${rejection.total}`,
     ...formatMismatchLines(rejection.mismatches),

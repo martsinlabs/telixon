@@ -7,9 +7,10 @@ import {
   parsePhoneNumber,
   PhoneNumber,
 } from '@telixon/core';
+import { capLeadingZeros } from '@telixon/core/modules/phone-number/cap-leading-zeros';
 import { describe, expect, it } from 'vitest';
 import { loadOracle } from '../oracle';
-import { geographicDomain } from './enumeration-domain';
+import { buildEnumerationDomain } from './enumeration-domain';
 import { COMPARED_METHODS, MethodName } from './models';
 import { createNumberEnumerator } from './number-enumerator';
 
@@ -18,7 +19,7 @@ import { createNumberEnumerator } from './number-enumerator';
 // path, so this transitively holds the controllers to the same parity.
 
 const oracle = await loadOracle();
-const { regions, callingCodes } = geographicDomain(oracle);
+const { regions, callingCodes } = buildEnumerationDomain(oracle);
 
 function typeInto(controller: InputController, input: string): InputState {
   let state: InputState = controller.currentState;
@@ -30,6 +31,11 @@ function typeInto(controller: InputController, input: string): InputState {
 
 function collectDigits(value: string): string {
   return value.replace(/\D/g, '');
+}
+
+// An international field reads its value as an international number whether or not the display renders the `+`. Adding it back lets parsePhoneNumber read the displayed value the same way.
+function forcedPlus(value: string): string {
+  return value.startsWith('+') ? value : `+${value}`;
 }
 
 function methods(phoneNumber: PhoneNumber): Record<string, string> {
@@ -52,9 +58,12 @@ describe('Input controllers resolve identically to parsePhoneNumber', () => {
           : createNationalInputController({ defaultRegion: number.region });
 
       const state: InputState = typeInto(controller, number.input);
-      const options = number.region === undefined ? undefined : { defaultRegion: number.region };
+      const parsed: PhoneNumber =
+        number.region === undefined
+          ? parsePhoneNumber(forcedPlus(state.value))
+          : parsePhoneNumber(state.value, { defaultRegion: number.region });
 
-      expect(methods(controller.getPhoneNumber())).toEqual(methods(parsePhoneNumber(state.value, options)));
+      expect(methods(controller.getPhoneNumber())).toEqual(methods(parsed));
     }
   }, 120_000);
 
@@ -79,8 +88,8 @@ describe('Input controllers resolve identically to parsePhoneNumber', () => {
       const literal: PhoneNumber = controller.getPhoneNumber();
       const literalError = literal.getValidationError();
 
-      // The literal read never rewrites the typed digits.
-      expect(literal.getNationalNumber()).toBe(literalDigits);
+      // The literal read never rewrites the typed digits, beyond the ten leading zeros Google keeps.
+      expect(literal.getNationalNumber()).toBe(capLeadingZeros(literalDigits));
 
       // Soundness: the reported prefix plus the parse-side number reconstructs the typed digits exactly.
       if (literalError?.kind === 'NATIONAL_PREFIX_PRESENT') {

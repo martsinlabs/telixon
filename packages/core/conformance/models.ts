@@ -33,7 +33,8 @@ export type MismatchKind = CorpusCaseKind | 'possibility-prefix' | 'valid-for-re
 export interface Mismatch {
   readonly method: AuditedMethod;
   readonly kind: MismatchKind;
-  readonly regionCode: string;
+  // The region or calling code the case derives from, as the report prints it.
+  readonly origin: string;
   // The exact input string both sides parsed.
   readonly input: string;
   readonly expected: string;
@@ -69,6 +70,9 @@ export interface ConformanceReport {
   readonly skipped: number;
   readonly regionsCovered: number;
   readonly regionsTotal: number;
+  // Non-geographical calling codes with an example case, over the ones the registry carries.
+  readonly nonGeographicalCallingCodesCovered: number;
+  readonly nonGeographicalCallingCodesTotal: number;
   // The google/libphonenumber commit shared by the engine and the oracle.
   readonly commit: string;
   readonly composition: readonly KindBreakdown[];

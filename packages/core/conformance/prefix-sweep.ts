@@ -1,5 +1,6 @@
 import { CorpusEntry, Oracle } from '../oracle';
 import { GOOGLE_REJECTS_AT_PARSE } from './compare';
+import { describeOrigin } from './describe-origin';
 import { Mismatch } from './models';
 import { evaluateWithTelixon } from './subject';
 
@@ -45,7 +46,7 @@ export function sweepPossibilityPrefixes(oracle: Oracle, examples: readonly Corp
           mismatches.push({
             method: 'isPossible',
             kind: 'possibility-prefix',
-            regionCode: example.regionCode,
+            origin: describeOrigin(example),
             input: prefix,
             expected: GOOGLE_REJECTS_AT_PARSE,
             actual: String(actual.isPossible),
@@ -61,7 +62,7 @@ export function sweepPossibilityPrefixes(oracle: Oracle, examples: readonly Corp
         mismatches.push({
           method: 'isPossibleWithReason',
           kind: 'possibility-prefix',
-          regionCode: example.regionCode,
+          origin: describeOrigin(example),
           input: prefix,
           expected: expected.isPossibleWithReason,
           actual: actual.isPossibleWithReason,

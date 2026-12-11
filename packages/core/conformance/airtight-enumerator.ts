@@ -1,5 +1,5 @@
-import { ENGINE_DEAD, Engine } from '@telixon/core/engine';
-import { decidingDigits, positionAfterCallingCode } from './number-reader';
+import { Registry } from '@telixon/core/registry/models';
+import { decidingDigits, segmentOfCallingCode } from './number-reader';
 
 // Past its deciding depth the engine stops reacting to digit values, so trying every deciding-digit
 // combination once per calling code and length, with a zero tail, covers every distinct case exactly
@@ -21,7 +21,7 @@ export interface AirtightEnumerator {
 }
 
 export function createAirtightEnumerator(
-  engine: Engine,
+  registry: Registry,
   callingCodes: readonly string[],
   minLength: number,
   maxLength: number,
@@ -31,10 +31,10 @@ export function createAirtightEnumerator(
   let callingCodeCount = 0;
 
   for (const callingCode of callingCodes) {
-    const afterCode = positionAfterCallingCode(engine, callingCode);
-    if (afterCode === ENGINE_DEAD) continue;
+    const segment = segmentOfCallingCode(registry, callingCode);
+    if (segment === null) continue;
     callingCodeCount++;
-    const decidingDepth = decidingDigits(engine, afterCode, maxLength + 1);
+    const decidingDepth = decidingDigits(segment, 0, maxLength + 1);
 
     for (let nationalLength = minLength; nationalLength <= maxLength; nationalLength++) {
       const decidingDigitCount = Math.min(nationalLength, decidingDepth);

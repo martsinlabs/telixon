@@ -1,4 +1,4 @@
-import { type RegionCode } from '@telixon/core/engine';
+import { type RegionCode } from '@telixon/engine';
 import { buildCorpus, loadOracle } from '../oracle';
 
 export interface CorpusEntry {
@@ -8,7 +8,7 @@ export interface CorpusEntry {
 
 const oracle = await loadOracle();
 
-export const CORPUS: readonly CorpusEntry[] = buildCorpus(oracle).map((entry) => ({
-  e164: entry.e164,
-  region: entry.regionCode as RegionCode,
-}));
+// The bench parses every example with its region; a non-geographical calling code has none, which keeps the bench corpus unchanged.
+export const CORPUS: readonly CorpusEntry[] = buildCorpus(oracle).flatMap((entry) =>
+  entry.region === null ? [] : [{ e164: entry.e164, region: entry.region }],
+);

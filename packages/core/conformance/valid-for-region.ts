@@ -1,8 +1,9 @@
 import { getCallingCodeForRegion, parsePhoneNumber, PhoneNumber, RegionCode } from '@telixon/core';
-import { Engine } from '@telixon/core/engine';
+import { Registry } from '@telixon/core/registry/models';
 import { Oracle } from '../oracle';
 import { buildCaseCoverage } from './case-coverage';
 import { CorpusCase } from './corpus';
+import { describeOrigin } from './describe-origin';
 import { EnumerationDomain } from './enumeration-domain';
 import { Mismatch, MismatchKind } from './models';
 
@@ -10,7 +11,8 @@ import { Mismatch, MismatchKind } from './models';
 // the corpus sweep checks real Google examples and their variants; the case sweep checks one number per
 // distinct engine case, which covers the method's entire reachable domain. Candidates are the regions
 // sharing the number's calling code (the only regions where the answer is non-trivial) plus two fixed
-// foreign probes confirming the cross-calling-code guard returns false on both sides.
+// foreign probes confirming the cross-calling-code guard returns false on both sides. No region shares a
+// non-geographical calling code, which leaves its numbers the two probes.
 // getCallingCodeForRegion is itself gated against the oracle, so both sides derive identical clusters.
 
 const FOREIGN_PROBE_COUNT = 2;
@@ -34,7 +36,7 @@ export interface ValidForRegionSweep {
   readonly mismatches: readonly Mismatch[];
 }
 
-// Candidate regions per calling code: the cluster sharing the code, plus two foreign probes, sorted.
+// Candidate regions per calling code of the domain: the cluster sharing the code, plus two foreign probes, sorted.
 export function buildCandidatesByCallingCode(domain: EnumerationDomain): ReadonlyMap<string, readonly RegionCode[]> {
   const sortedRegions: readonly RegionCode[] = [...domain.regions].sort();
 
@@ -47,7 +49,8 @@ export function buildCandidatesByCallingCode(domain: EnumerationDomain): Readonl
   }
 
   const candidates = new Map<string, readonly RegionCode[]>();
-  for (const [code, cluster] of clusters) {
+  for (const code of domain.callingCodes) {
+    const cluster: readonly RegionCode[] = clusters.get(code) ?? [];
     const probes: RegionCode[] = [];
     for (const region of sortedRegions) {
       if (probes.length === FOREIGN_PROBE_COUNT) break;
@@ -96,7 +99,7 @@ function compareOne(
   oracle: Oracle,
   counters: SweepCounters,
   kind: MismatchKind,
-  regionCode: string,
+  origin: string,
   input: string,
   defaultRegion: RegionCode | undefined,
   candidates: readonly RegionCode[],
@@ -115,7 +118,7 @@ function compareOne(
       counters.mismatches.push({
         method: 'isValidForRegion',
         kind,
-        regionCode,
+        origin,
         input,
         expected: GOOGLE_REJECTS_VALID_FOR_NONE,
         actual,
@@ -131,7 +134,7 @@ function compareOne(
     counters.mismatches.push({
       method: 'isValidForRegion',
       kind,
-      regionCode,
+      origin,
       input,
       expected: expected === '' ? '(none)' : expected,
       actual: actual === '' ? '(none)' : actual,
@@ -146,15 +149,16 @@ export function sweepValidForRegion(
   domain: EnumerationDomain,
 ): ValidForRegionSweep {
   const candidatesByCode = buildCandidatesByCallingCode(domain);
-  const regions = new Set<string>(domain.regions);
   const counters = newCounters();
 
   for (const corpusCase of corpus) {
-    const { input, defaultRegion, regionCode } = corpusCase;
-    if (!regions.has(regionCode)) continue;
-    const candidates = candidatesByCode.get(getCallingCodeForRegion(regionCode as RegionCode));
-    if (!candidates) continue;
-    compareOne(oracle, counters, 'valid-for-region', regionCode, input, defaultRegion, candidates);
+    const { input, defaultRegion, source } = corpusCase;
+    // A standalone case derives from no example and names no cluster.
+    if (source === null) continue;
+    const candidates = candidatesByCode.get(source.callingCode);
+    if (candidates === undefined)
+      throw new Error(`calling code +${source.callingCode} is outside the enumeration domain`);
+    compareOne(oracle, counters, 'valid-for-region', describeOrigin(source), input, defaultRegion, candidates);
   }
 
   return counters;
@@ -163,7 +167,7 @@ export function sweepValidForRegion(
 // Case sweep: one number per distinct engine case (the method's whole reachable domain), per calling code.
 export function sweepValidForRegionCases(
   oracle: Oracle,
-  engine: Engine,
+  registry: Registry,
   domain: EnumerationDomain,
   minLength: number,
   maxLength: number,
@@ -173,14 +177,14 @@ export function sweepValidForRegionCases(
 
   for (const callingCode of domain.callingCodes) {
     const candidates = candidatesByCode.get(callingCode);
-    const numbers = candidates === undefined ? [] : buildCaseCoverage(engine, [callingCode], minLength, maxLength);
+    const numbers = candidates === undefined ? [] : buildCaseCoverage(registry, [callingCode], minLength, maxLength);
     if (candidates === undefined || numbers.length === 0) {
       // A domain calling code the sweep cannot cover is a broken enumeration, never a smaller domain.
       counters.emptyCallingCodes.push(callingCode);
       continue;
     }
     for (const input of numbers) {
-      compareOne(oracle, counters, 'valid-for-region-case', callingCode, input, undefined, candidates);
+      compareOne(oracle, counters, 'valid-for-region-case', `+${callingCode}`, input, undefined, candidates);
     }
   }
 
