@@ -254,13 +254,11 @@ describe('telixon-phone-field: the form', () => {
     expect(inputOf(field).readOnly).toBe(true);
   });
 
-  it('restores text under its region, whether the field is live yet or not', async () => {
+  it('restores text under its region, right after connecting and later on', async () => {
     const markup: string =
       '<telixon-phone-field name="phone" default-region="US" calling-code-in-input="false"><input /></telixon-phone-field>';
     const early = fieldOf(mount(markup));
     early.formStateRestoreCallback(toFormState({ region: 'GB', text: '20 7183 8750' }));
-    expect(early.value).toBeNull();
-    await live(early);
     expect(early.state?.region).toBe('GB');
     expect(inputOf(early).value).toBe('20 7183 8750');
     expect(early.value).toBe('+442071838750');

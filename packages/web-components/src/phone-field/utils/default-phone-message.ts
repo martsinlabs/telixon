@@ -4,7 +4,7 @@ import type { ValidationError } from '@telixon/core';
 export function defaultPhoneMessage(fault: ValidationError): string {
   switch (fault.kind) {
     case 'INVALID_CALLING_CODE':
-      return 'No country uses this calling code.';
+      return 'This calling code does not exist.';
     case 'EMPTY':
     case 'TOO_SHORT':
     case 'POSSIBLE_LOCAL_ONLY':

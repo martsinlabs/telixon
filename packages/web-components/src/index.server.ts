@@ -1,6 +1,3 @@
-export * from '@telixon/core';
-export * from '@telixon/web-sdk';
-export * from '@telixon/web-sdk/flags';
 export { FLAG_TAG, PHONE_FIELD_TAG, REGION_PICKER_TAG } from './constants/tag-names';
 export { CHANGE_EVENT, STATE_EVENT } from './phone-field/constants/events';
 export type {

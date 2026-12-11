@@ -64,15 +64,17 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
-    "@telixon/core": "workspace:^",
-    "@telixon/web-sdk": "workspace:^"
-  },
   "devDependencies": {
+    "@telixon/core": "workspace:*",
+    "@telixon/web-sdk": "workspace:*",
     "@types/react": "^19.3.0",
     "@vitest/browser": "^4.1.11",
     "@vitest/browser-playwright": "^4.1.11",
     "vue": "^3.5.0"
+  },
+  "peerDependencies": {
+    "@telixon/core": "workspace:^",
+    "@telixon/web-sdk": "workspace:^"
   },
   "engines": {
     "node": ">=18"

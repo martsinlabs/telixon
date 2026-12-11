@@ -1,4 +1,3 @@
-import { EmbeddedResourceLoader } from '@telixon/core/resource-loader/embedded-resource-loader';
-import { getResourceProvider } from '@telixon/core/resource-provider';
+import { installAllRegions } from '@telixon/core/index.all';
 
-getResourceProvider().ensureReadySync(new EmbeddedResourceLoader());
+installAllRegions();

@@ -7,7 +7,7 @@ describe('the server entry', () => {
     expect(typeof globalThis.HTMLElement).toBe('undefined');
     const entry = await import('../index.server');
     expect(entry.PHONE_FIELD_TAG).toBe('telixon-phone-field');
-    expect(typeof entry.parsePhoneNumber).toBe('function');
+    expect(entry.CHANGE_EVENT).toBe('telixon-change');
     expect(() => entry.defineTelixonElements()).toThrow(/on the client/);
     expect(() => new entry.TelixonPhoneFieldElement()).toThrow(/on the client/);
   });

@@ -1,4 +1,4 @@
-import { ensureEngineReady, type ValidationError } from '@telixon/core';
+import type { ValidationError } from '@telixon/core';
 import type { PhoneInput, PhoneInputState } from '@telixon/web-sdk';
 import { announceFieldChange } from '../utils/field-channel';
 import { upgradeProperties } from '../utils/upgrade-properties';
@@ -15,7 +15,7 @@ import {
   REQUIRED_ATTRIBUTE,
   VALUE_ATTRIBUTE,
 } from './constants/attributes';
-import { ENGINE_LOADING_STATE } from './constants/custom-states';
+import { PENDING_CALLING_CODE_STATE } from './constants/custom-states';
 import { DEFAULT_PHONE_FIELD_OPTIONS } from './constants/default-options';
 import { CHANGE_EVENT, STATE_EVENT } from './constants/events';
 import { HOST_INPUT_SELECTOR } from './constants/host-input';
@@ -54,8 +54,9 @@ type PendingWrite =
  *
  * The form value is the number in E.164 while it is valid and `null` otherwise, under the element's
  * `name`. An invalid number blocks submission with a message anchored at the input. An empty
- * `required` field does the same. The field runs once the engine has loaded. Until then, and on the
- * server, the input stays plain.
+ * `required` field does the same. The field runs as soon as it connects. While the calling code of
+ * its number is not installed the `pending-calling-code` state is set and the input keeps the digits
+ * as typed. On the server the input stays plain.
  *
  * ```html
  * <telixon-phone-field name="phone" default-region="US">
@@ -77,7 +78,6 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   private attachedInput: HTMLInputElement | null = null;
   private authored: AuthoredFlags | null = null;
   private observer: MutationObserver | null = null;
-  private isEngineReady: boolean = false;
   private isDisabledByForm: boolean = false;
   private explicitOptions: TelixonPhoneFieldOptions | null = null;
   // The attribute options, parsed once per attribute change and reused for every state.
@@ -234,22 +234,7 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   connectedCallback(): void {
     this.observer = new MutationObserver((): void => this.attachToInput());
     this.observer.observe(this, { childList: true, subtree: true });
-    if (this.isEngineReady) {
-      this.attachToInput();
-      return;
-    }
-    this.internals.states.add(ENGINE_LOADING_STATE);
-    ensureEngineReady().then(
-      (): void => {
-        this.isEngineReady = true;
-        this.internals.states.delete(ENGINE_LOADING_STATE);
-        if (this.isConnected) this.attachToInput();
-      },
-      (error: unknown): void => {
-        this.internals.states.delete(ENGINE_LOADING_STATE);
-        reportError(error);
-      },
-    );
+    this.attachToInput();
   }
 
   disconnectedCallback(): void {
@@ -310,7 +295,7 @@ export class TelixonPhoneFieldElement extends HTMLElement {
 
   // The input may arrive after the element, as it does under the parser, or be replaced by a framework.
   private attachToInput(): void {
-    if (!this.isEngineReady || !this.isConnected) return;
+    if (!this.isConnected) return;
     const input: HTMLInputElement | null = this.querySelector<HTMLInputElement>(HOST_INPUT_SELECTOR);
     if (input === this.attachedInput) return;
     this.detachFromInput();
@@ -356,6 +341,7 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   private detachFromInput(): void {
     this.bridge?.destroy();
     this.bridge = null;
+    this.internals.states.delete(PENDING_CALLING_CODE_STATE);
     this.attachedInput = null;
     this.authored = null;
   }
@@ -387,6 +373,9 @@ export class TelixonPhoneFieldElement extends HTMLElement {
   }
 
   private handleReport(report: WidgetReport): void {
+    // The state marks a field waiting for a calling code, which the application installs.
+    if (report.state.pendingCallingCode === null) this.internals.states.delete(PENDING_CALLING_CODE_STATE);
+    else this.internals.states.add(PENDING_CALLING_CODE_STATE);
     this.association.report(this.toFormReport(report));
     this.applyPlaceholder();
     const detail: TelixonPhoneStateDetail = { state: report.state };
