@@ -3,11 +3,12 @@ title: '<telixon-region-picker>'
 description: The region picker element of a phone field, with its attributes, properties, templates, parts, and custom properties.
 ---
 
-The element is the region picker of a [phone field](/web-components/phone-field/), which it needs.
+The element is the region picker of a [phone field](/web-components/phone-field/), without which it
+stays inert.
 It belongs to the field around it, or to the field `for` names. The trigger shows the flag of the
 field's region and, where the field keeps the calling code out of the input, the calling code. The
-list opens in the top layer and follows the field's filters. A pick hands the region to the field
-and returns focus to the input. A disabled or read-only field makes the picker inert. The class is
+list opens in the top layer and follows the field's filters. Picks hand the region to the field and
+return focus to the input. Disabled and read-only fields make the picker inert. The class is
 `TelixonRegionPickerElement`.
 
 ```html
@@ -31,7 +32,7 @@ and returns focus to the input. A disabled or read-only field makes the picker i
 | `empty-text`    | `No matches`                                    | The text shown while no region matches.                                                                   |
 | `auto-focus`    | `true`                                          | `"false"` keeps focus off the search field when the list opens.                                           |
 
-A value no attribute accepts surfaces as an error at the attribute's write.
+Values no attribute accepts surface as an error at the attribute's write.
 
 ## Properties
 
@@ -47,17 +48,18 @@ A value no attribute accepts surfaces as an error at the attribute's write.
 
 ## Templates
 
-A `<template slot="option">` child replaces the default row. A `<template slot="trigger">` child
-replaces the trigger's content. Inside a template, elements marked `data-field` receive the region's
-`display-name`, `calling-code`, or `region` as text. `<telixon-flag>` elements inside it receive the
-region. A template that arrives after the element connected takes effect at once. Every flag the
-picker renders, from a template, a render function, or the default markup, carries the `flag` part.
+The `<template slot="option">` child replaces the default row and the `<template slot="trigger">`
+child replaces the trigger's content. Inside a template, elements marked `data-field` receive the
+region's `display-name`, `calling-code`, or `region` as text, while `<telixon-flag>` elements
+receive the region. Templates arriving after the element connected take effect at once. Every flag
+the picker renders, from a template, a render function, or the default markup, carries the `flag`
+part.
 
 ## Parts
 
 | Part                  | Element                                                    |
 | --------------------- | ---------------------------------------------------------- |
-| `trigger`             | The button that opens the list.                            |
+| `trigger`             | The button opening the list.                               |
 | `flag`                | Every flag inside the picker, in the trigger and the rows. |
 | `calling-code`        | The calling code on the trigger.                           |
 | `chevron`             | The arrow on the trigger.                                  |
@@ -84,12 +86,13 @@ picker renders, from a template, a render function, or the default markup, carri
 ## Styling hooks
 
 The element carries `data-disabled` while it has no field, or while its field is disabled or
-read-only.
+read-only. The `popup` part carries `data-side` with `bottom` or `top` for the side of its anchor it
+opened on. `data-align` with `start` or `end` names the anchor edge it lines up with.
 
 ## Accessibility
 
 The trigger is a button named by `trigger-label` and the selected region, with `aria-expanded`
-while the list is open. The search field is a combobox and the rows are options in a listbox. The
+following the list. The search field is a combobox and the rows are options in a listbox. The
 arrow keys move through the rows, Enter picks the active row, and Escape closes the list, as
 [`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) describes. The flags are
 decorative and carry `aria-hidden`.

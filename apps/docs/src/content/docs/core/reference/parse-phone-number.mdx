@@ -7,12 +7,13 @@ description: The parsing entry point, with defaultRegion and strict.
 function parsePhoneNumber(input: string, options?: ParsePhoneNumberOptions): PhoneNumber;
 ```
 
-Parses a phone number to validate, format, and inspect it. A leading `+` reads as international;
-otherwise the digits resolve against `defaultRegion`, with the region's IDD prefix, a redundant
-leading calling code, and the national prefix all recognized and stripped. Spacing and punctuation
-are ignored. It never throws on bad input; the returned
-[`PhoneNumber`](/core/reference/phone-number/) reports why it is not valid. It requires a
-[loaded engine](/core/load-the-engine/) and throws `EngineNotReadyError` before that.
+Parses a phone number to validate, format, and inspect it. The leading `+` marks an international
+number. Without one, the digits resolve against `defaultRegion`, with the region's IDD prefix, a
+redundant leading calling code, and the national prefix all recognized and stripped. Spacing and
+punctuation are ignored. Bad input never throws, since the returned
+[`PhoneNumber`](/core/reference/phone-number/) reports why it is not valid. The number's calling
+code has to be [installed](/core/install-regions/), or the call throws
+`CallingCodeNotInstalledError`.
 
 ```ts
 parsePhoneNumber('+1 (415) 555-0132').formatE164(); // '+14155550132'
@@ -21,16 +22,39 @@ parsePhoneNumber('(415) 555-0132', { defaultRegion: 'US' }).isValid(); // true
 
 ## Extensions
 
-A trailing extension is captured and split off before the digits resolve, under the notations
-Google libphonenumber recognizes, among them `ext.`, `extension`, `x`, `#`, `int`, comma, tilde,
-and the RFC 3966 `;ext=` parameter. [`getExtension`](/core/reference/phone-number/#getextension)
-returns the captured digits and the [formats](/core/reference/phone-number/#formats) append them.
-Validity is judged on the base number alone.
+Trailing extensions are captured and split off before the digits resolve, under the notations Google
+libphonenumber recognizes, among them `ext.`, `extension`, `x`, `#`, `int`, comma, tilde, and the
+RFC 3966 `;ext=` parameter. [`getExtension`](/core/reference/phone-number/#getextension) returns the
+captured digits, which the national, international, and RFC 3966
+[formats](/core/reference/phone-number/#formats) append while `formatE164` drops them. Validity is
+judged on the base number alone.
 
 ```ts
 parsePhoneNumber('+1 415 555 0132 ext. 22').isValid(); // true
 parsePhoneNumber('+1 415 555 0132 x22').getExtension(); // '22'
 parsePhoneNumber('tel:+1-415-555-0132;ext=22').formatE164(); // '+14155550132'
+```
+
+## RFC 3966 parameters
+
+The `tel:` URI is read with its parameters, as Google libphonenumber reads it. `phone-context`
+holding a global number stands in front of the number, while a domain context contributes nothing.
+`isub` with everything after it is dropped. Empty or malformed contexts read as no number.
+
+```ts
+parsePhoneNumber('tel:4155550132;phone-context=+1').formatE164(); // '+14155550132'
+parsePhoneNumber('tel:(415) 555-0132;phone-context=example.com', { defaultRegion: 'US' }).isValid(); // true
+parsePhoneNumber('tel:+1-415-555-0132;isub=1234').getNationalNumber(); // '4155550132'
+```
+
+## Letters
+
+Three or more letters in a number read as the keypad digits under them, the way Google
+libphonenumber reads a vanity number. Fewer letters stay unread.
+
+```ts
+parsePhoneNumber('+1 800 FLOWERS').formatE164(); // '+18003569377'
+parsePhoneNumber('+1 415 555 0132 ab').isValid(); // true, two letters stay unread
 ```
 
 ## ParsePhoneNumberOptions
@@ -48,11 +72,12 @@ interface ParsePhoneNumberOptions {
 defaultRegion?: RegionCode;
 ```
 
-The region that a number without a `+` resolves against. Without it, those digits read as
-international, calling code first:
+The region a number with no leading `+` belongs to. Left out, such digits spell no calling code and
+the number is not possible with the reason `INVALID_CALLING_CODE`, as Google libphonenumber refuses
+to parse them.
 
 ```ts
-parsePhoneNumber('415-555-0132').getRegion(); // 'CH', 41 read as the calling code
+parsePhoneNumber('415-555-0132').isPossibleWithReason(); // 'INVALID_CALLING_CODE'
 parsePhoneNumber('415-555-0132', { defaultRegion: 'US' }).getRegion(); // 'US'
 ```
 
@@ -74,8 +99,3 @@ number.getRegion(); // 'CA'
 number.isValid(); // false
 number.getNumberType(); // 'UNKNOWN'
 ```
-
-## Conformance
-
-Conformance for the returned `PhoneNumber`'s methods is on
-[`PhoneNumber`](/core/reference/phone-number/#conformance).

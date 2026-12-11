@@ -1,6 +1,6 @@
 ---
 title: provideTelixon
-description: The providers of @telixon/angular, with an engine preload for fields that appear later.
+description: The providers of @telixon/angular, which install the regions the application serves.
 ---
 
 ```ts
@@ -8,20 +8,28 @@ function provideTelixon(options?: TelixonOptions): EnvironmentProviders;
 ```
 
 Adds the package's providers to an application. Every directive and component works without the
-call. What the call adds is the engine preload.
+call, which only installs the regions it is given. `ng add` registers the call without regions. Add
+the regions the application serves:
 
 ```ts
+import US from '@telixon/core/regions/US';
+
 export const appConfig: ApplicationConfig = {
-  providers: [provideTelixon({ preloadEngine: true })],
+  providers: [provideTelixon({ regions: [US] })],
 };
 ```
 
 ## TelixonOptions
 
-| Field           | Type      | Meaning                                                                                                       |
-| --------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
-| `preloadEngine` | `boolean` | Start loading the engine right after the application's first render, in the browser only; `false` by default. |
+| Field     | Type                      | Meaning                                                                                                                 |
+| --------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `regions` | `readonly PackedRegion[]` | The regions to install when the application starts, each imported from `@telixon/core/regions/<code>`. None by default. |
 
-With the preload, a field that appears after the first render, on a lazy route or inside a `@defer`
-block, finds the engine ready. A field on the first screen starts the same load on its own. A
-failed load reports to `ErrorHandler`.
+The regions install on the server and in the browser alike, before any field renders. Fields whose
+calling code is not installed keep the digits as typed, with the value and the error `null` and
+`pendingCallingCode` set in their [state](/web-sdk/phone-input/#phoneinputstate). They resolve the
+number once the region is installed.
+
+Applications serving every region call `installAllRegions` from `@telixon/core/all` in the same
+file. `provideTelixon()` then takes no regions. [Install regions](/core/install-regions/) covers
+every way to install.

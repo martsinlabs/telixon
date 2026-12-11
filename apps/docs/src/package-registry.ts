@@ -32,12 +32,12 @@ export interface DocsPackage {
   readonly name: string;
   /** Display name shown in the package switcher. */
   readonly label: string;
-  /** URL base of the package's docs tree; absent while the package is planned and has no docs. */
-  readonly base?: string;
+  /** URL base of the package's docs tree. */
+  readonly base: string;
   /** The package's sidebar: page slugs or labeled groups of slugs; a single root page when absent. */
   readonly sidebar?: readonly SidebarEntry[];
   /** Official framework mark shown in the switcher. The gem stands in where none is set. */
-  readonly logo?: 'angular' | 'react' | 'vue' | 'web-components';
+  readonly logo?: 'angular' | 'web-components';
   /** The package's major lines, set once an earlier line is kept. */
   readonly lines?: DocsLines;
 }
@@ -70,13 +70,13 @@ export const PACKAGES: readonly DocsPackage[] = [
     sidebar: [
       'core',
       'core/how-it-works',
-      'core/load-the-engine',
+      'core/install-regions',
       {
         label: 'Guides',
         items: [
           'core/guides/validate-a-phone-number',
           'core/guides/build-a-phone-input',
-          'core/guides/build-a-region-selector',
+          'core/guides/build-a-region-picker',
         ],
       },
       {
@@ -165,17 +165,7 @@ export const PACKAGES: readonly DocsPackage[] = [
       },
     ],
   },
-  { name: '@telixon/react', label: 'React', logo: 'react' },
-  { name: '@telixon/vue', label: 'Vue', logo: 'vue' },
 ];
-
-export type AvailablePackage = DocsPackage & { readonly base: string };
-
-export const AVAILABLE_PACKAGES: readonly AvailablePackage[] = PACKAGES.filter(
-  (pkg): pkg is AvailablePackage => pkg.base !== undefined,
-);
-
-export const PLANNED_PACKAGES: readonly DocsPackage[] = PACKAGES.filter((pkg) => pkg.base === undefined);
 
 function trimSlashes(path: string): string {
   return path.replace(/^\/+|\/+$/g, '');
@@ -187,10 +177,10 @@ function startsUnder(slug: string, base: string): boolean {
 
 // The package owning a docs URL path, matched on its first path segment, which covers the version
 // subfolders as well.
-export function packageForPath(path: string): AvailablePackage {
+export function packageForPath(path: string): DocsPackage {
   const slug = trimSlashes(path);
-  const owner = AVAILABLE_PACKAGES.find((pkg) => startsUnder(slug, pkg.base));
-  return owner ?? AVAILABLE_PACKAGES[0]!;
+  const owner = PACKAGES.find((pkg) => startsUnder(slug, pkg.base));
+  return owner ?? PACKAGES[0]!;
 }
 
 /** The archived line a docs URL path sits in, or `null` on the latest line. */
@@ -200,7 +190,7 @@ export function archivedLineForPath(lines: DocsLines, path: string): DocsLine | 
 }
 
 /** The sidebar group label of a line, which astro.config.mjs and PackageSidebar share. */
-export function groupLabel(pkg: AvailablePackage, line: DocsLine | null): string {
+export function groupLabel(pkg: DocsPackage, line: DocsLine | null): string {
   return line === null ? pkg.name : `${pkg.name}@${line.major}`;
 }
 

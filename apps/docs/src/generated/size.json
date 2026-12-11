@@ -1,22 +1,22 @@
 {
-  "nodeEntry": {
-    "artifact": "@telixon/core (Node entry)",
-    "measured": "25.01 kB brotli",
-    "budget": "26 kB"
-  },
-  "browserEntry": {
-    "artifact": "@telixon/core (browser entry)",
-    "measured": "27.65 kB brotli",
-    "budget": "29 kB"
+  "core": {
+    "artifact": "@telixon/core",
+    "measured": "21.36 kB brotli",
+    "budget": "22 kB"
   },
   "webSdk": {
     "artifact": "@telixon/web-sdk",
-    "measured": "7.41 kB brotli",
+    "measured": "7.50 kB brotli",
     "budget": "8 kB"
   },
   "angular": {
     "artifact": "@telixon/angular",
-    "measured": "8.86 kB brotli",
+    "measured": "8.85 kB brotli",
     "budget": "12 kB"
+  },
+  "webComponents": {
+    "artifact": "@telixon/web-components",
+    "measured": "13.48 kB brotli",
+    "budget": "14 kB"
   }
 }

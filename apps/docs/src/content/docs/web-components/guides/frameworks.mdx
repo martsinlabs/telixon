@@ -23,10 +23,10 @@ sources on this page come from the package's
 `@telixon/web-components/react` types the three tags for JSX. The `ref` of a tag is typed as its
 element class, which hands the component the element's properties. React 19 sets a prop as a
 property where the element has one, such as `options`, and listens to a custom event through its
-exact name, such as `ontelixon-change`. Both happen on a client render only. A server-rendered page
-passes the configuration as attributes and adds its listeners from an effect on the ref, which works
-on every page. The effect reads `value` once its listener is attached, since a field whose engine
-was cached may have gone live before the effect ran:
+exact name, such as `ontelixon-change`. Both happen on a client render only. Server-rendered pages
+therefore pass the configuration as attributes and add their listeners from an effect on the ref.
+The effect also reads `value` once, since the field goes live as it connects, before the effect
+runs:
 
 <Tabs syncKey="source">
 
@@ -48,8 +48,8 @@ The server renders the same component through `renderToString`, as
 `@telixon/web-components/vue` types the three tags for templates, where `@telixon-change` compiles
 to the `onTelixonChange` prop. One type import anywhere in the project, such as the entry, covers
 every template. Vue needs to know which tags are custom elements, through `isCustomElement` in the
-template compiler options. Vue sets `:options` and `required` as properties, since the element has
-both:
+template compiler options. Vue sets a prop as a property where the element has one, such as
+`required`, while the hyphenated names go as attributes:
 
 <Tabs syncKey="source">
 
@@ -69,10 +69,10 @@ both:
 
 ## Angular
 
-Angular has a package of its own, [`@telixon/angular`](/angular/), with a directive that takes part
-in reactive, template-driven, and Signal Forms. An Angular template still renders the elements once
+Angular has a package of its own, [`@telixon/angular`](/angular/), with directives taking part in
+reactive, template-driven, and Signal Forms. Angular templates still render the elements once
 the component declares `CUSTOM_ELEMENTS_SCHEMA`, which the compiler asks for on any custom element.
-`[options]` binds the property and `(telixon-change)` the event:
+The attributes configure the field and `(telixon-change)` binds the event:
 
 ```ts
 import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
@@ -103,15 +103,19 @@ under `strictTemplates`.
 
 ## Without a bundler
 
-A page without a bundler loads the package from a module script. An import map resolves the package,
-`@telixon/core`, `@telixon/web-sdk`, and `@telixon/web-sdk/flags` to their files, from a CDN or from
-the page's own copies. The sprite images sit next to `flags.css` and resolve from it:
+Pages without a bundler load the package from a module script. The import map resolves the package,
+`@telixon/core` with the region module, `@telixon/engine` with its data folder, `@telixon/web-sdk`,
+and `@telixon/web-sdk/flags` to their files, from a CDN or from the page's own copies. The sprite
+images sit next to `flags.css` and resolve from it:
 
 ```html
 <script type="importmap">
   {
     "imports": {
-      "@telixon/core": "https://cdn.jsdelivr.net/npm/@telixon/core/dist/index.browser.js",
+      "@telixon/core": "https://cdn.jsdelivr.net/npm/@telixon/core/dist/index.js",
+      "@telixon/core/regions/US": "https://cdn.jsdelivr.net/npm/@telixon/core/dist/regions/US.js",
+      "@telixon/engine": "https://cdn.jsdelivr.net/npm/@telixon/engine/index.js",
+      "@telixon/engine/data/": "https://cdn.jsdelivr.net/npm/@telixon/engine/data/",
       "@telixon/web-sdk": "https://cdn.jsdelivr.net/npm/@telixon/web-sdk/dist/index.js",
       "@telixon/web-sdk/flags": "https://cdn.jsdelivr.net/npm/@telixon/web-sdk/dist/flags/index.js",
       "@telixon/web-components": "https://cdn.jsdelivr.net/npm/@telixon/web-components/dist/index.js"
@@ -120,8 +124,11 @@ the page's own copies. The sprite images sit next to `flags.css` and resolve fro
 </script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@telixon/web-components/dist/flags/flags.css" />
 <script type="module">
+  import { installRegions } from '@telixon/core';
+  import US from '@telixon/core/regions/US';
   import { defineTelixonElements } from '@telixon/web-components';
 
+  installRegions(US);
   defineTelixonElements();
 </script>
 ```

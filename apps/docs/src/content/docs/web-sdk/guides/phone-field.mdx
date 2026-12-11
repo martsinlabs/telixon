@@ -1,6 +1,6 @@
 ---
 title: Build a phone field
-description: An international phone field built from a plain input, one createPhoneInput call, and a small render function.
+description: One createPhoneInput call turns a plain input into an international phone field with a status line.
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
@@ -20,10 +20,10 @@ Type `+14155550132`. The field formats it live to `+1 415-555-0132` and the stat
 because the calling code selects the region.
 
 Edit in the middle of the number and the caret stays on the same digit while the groups reflow
-around it. Paste the number in any spelling that carries the calling code, `+1 (415) 555-0132` or
-`tel:+14155550132`, and it lands as `+1 415-555-0132`. Backspace and Delete skip the formatting and
-remove the nearest digit in one press. Undo and redo use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z. A number
-with too few digits shows `TOO_SHORT`.
+around it. Pasting the number in any spelling carrying the calling code, `+1 (415) 555-0132` or
+`tel:+14155550132`, lands it as `+1 415-555-0132`. Backspace and Delete skip the formatting and
+remove the nearest digit in one press. Undo and redo use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z. Numbers
+with too few digits show `TOO_SHORT`.
 
 <PhoneFieldDemo />
 
@@ -51,5 +51,5 @@ script is one `createPhoneInput` call in international mode with an
 </Tabs>
 
 [Covered events](/web-sdk/phone-input/#covered-events) lists every input type `PhoneInput` handles,
-IME composition and drag-and-drop included. A region picker usually sits next to this field.
-[Build a region picker](/web-sdk/guides/region-picker/) adds one.
+IME composition and drag-and-drop included. [Build a region picker](/web-sdk/guides/region-picker/)
+adds the picker usually sitting next to this field.

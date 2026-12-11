@@ -1,6 +1,6 @@
 ---
 title: Phone field on Angular reactive forms
-description: A phone input on an Angular reactive form, with formatting as you type, the value in E.164, and typed validation errors.
+description: The phone input on an Angular reactive form, with the number formatted in the input, the value in E.164, and typed validation errors.
 sidebar:
   label: Build a phone field
 ---
@@ -10,20 +10,20 @@ import contact from '../../../../../../../examples/angular/kitchen-sink/src/app/
 
 [`TelixonPhoneInput`](/angular/phone-input/) is a directive for an `<input>` bound to a form
 control. The user types into the input and sees a formatted number. The form control receives the
-same number in E.164, or `null` while the number is incomplete.
+same number in E.164 while the number is valid and `null` at any other time.
 
 ## The control
 
 <Code lang="ts" code={contact} title="contact.ts" />
 
-The input shows the calling code of the default region, `1 `. Typing
+The input shows the calling code of the default region, `1`, followed by a space. Typing
 `4155550132` turns it into `1 415-555-0132`. Once the last digit is typed, the control holds
 `+14155550132`. The [options](/angular/phone-input/#options) are the ones `createPhoneInput` takes.
 
 ## Show the errors
 
-An invalid number puts a [`ValidationError`](/core/reference/validation-error/) under the
-`telixonPhone` key of `control.errors`. A partial number keeps the control's value at `null`, which
+Invalid numbers put a [`ValidationError`](/core/reference/validation-error/) under the
+`telixonPhone` key of `control.errors`. Partial numbers keep the control's value at `null`, which
 makes `required` report at the same time. The template therefore checks `telixonPhone` before
 `required`. The `message` method turns each fault kind into text.
 
@@ -54,4 +54,5 @@ The directive works with `ngModel` the same way:
 `phone` receives `+14155550132` once the number is valid and `null` at any other time.
 `model.errors` carries `telixonPhone`.
 
-[Country picker for an Angular phone input](/angular/guides/region-picker/) adds the picker next to the field.
+[Region picker for an Angular phone input](/angular/guides/region-picker/) adds the picker next to
+the field.

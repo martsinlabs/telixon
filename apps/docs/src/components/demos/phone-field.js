@@ -1,7 +1,7 @@
-import { ensureEngineReady } from '@telixon/core';
+import { installAllRegions } from '@telixon/core/all';
 import { createPhoneInput } from '@telixon/web-sdk';
 
-await ensureEngineReady();
+installAllRegions();
 
 const input = document.querySelector('#phone-field input');
 const status = document.querySelector('#phone-field .phone-field-status');

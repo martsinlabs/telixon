@@ -3,10 +3,11 @@ title: PhoneNumber
 description: The fourteen query and format methods on a parsed number.
 ---
 
-A parsed number, returned by [`parsePhoneNumber`](/core/reference/parse-phone-number/) and by a
+The parsed number, returned by [`parsePhoneNumber`](/core/reference/parse-phone-number/) and by a
 controller's [`getPhoneNumber`](/core/reference/input-controller/#getphonenumber). Fourteen methods
-query and format it. The answers are fixed at parse time. A `PhoneNumber` a controller already
-returned never changes with later edits.
+query and format it. Thirteen have a Google libphonenumber counterpart and are compared with it on
+every push, as [Verified](/verified/#conformance) describes. The answers are fixed at parse time.
+Once a controller returned a `PhoneNumber`, later edits never change it.
 
 The examples share one number:
 
@@ -27,7 +28,7 @@ number.isValid(); // true
 ### isValidForRegion
 
 Whether the number is valid for one region specifically. Mirrors Google libphonenumber's
-`isValidNumberForRegion`.
+`isValidNumberForRegion`. Numbers under a non-geographical calling code are valid for no region.
 
 ```ts
 number.isValidForRegion('US'); // true
@@ -37,7 +38,7 @@ number.isValidForRegion('CA'); // false
 ### isPossible
 
 Whether the calling code resolves and the length is one the region dials. Only the length is
-checked, which means a possible number can still be invalid.
+checked, which leaves a possible number free to be invalid.
 
 ```ts
 number.isPossible(); // true
@@ -46,8 +47,8 @@ parsePhoneNumber('+1 123-456-7890').isPossible(); // true, ten digits is a US le
 
 ### isPossibleWithReason
 
-The possibility check as a [`PossibilityResult`](#possibilityresult) reason code. A failed
-`isPossible` says why.
+The possibility check as a [`PossibilityResult`](#possibilityresult) reason code, which says why
+`isPossible` failed.
 
 ```ts
 number.isPossibleWithReason(); // 'IS_POSSIBLE'
@@ -57,9 +58,9 @@ parsePhoneNumber('+1 415').isPossibleWithReason(); // 'TOO_SHORT'
 ### getValidationError
 
 The fault to correct, or `null` when none applies. One of the nine typed
-[`ValidationError`](/core/reference/validation-error/) variants. A valid number can still carry
-the `NATIONAL_PREFIX_MISSING` advisory. Gate on [`isValid`](#isvalid) for validity and read the
-error for guidance.
+[`ValidationError`](/core/reference/validation-error/) variants. Gate on [`isValid`](#isvalid)
+first, since a valid number can still carry
+[`NATIONAL_PREFIX_MISSING`](/core/reference/validation-error/).
 
 ```ts
 number.getValidationError(); // null
@@ -84,15 +85,17 @@ The six reason codes `isPossibleWithReason` returns. Mirrors Google libphonenumb
 
 ### getRegion
 
-The region the number resolves to, or `null` when none does.
+The region the number resolves to, or `null` when none does. Numbers under a non-geographical
+calling code such as +800 report `null` and keep their calling code.
 
 ```ts
 number.getRegion(); // 'US'
+parsePhoneNumber('+800 1234 5678').getRegion(); // null
 ```
 
 ### getCallingCode
 
-The country calling code, without the `+`, or `null` when none resolved.
+The calling code, without the `+`, or `null` when none resolved.
 
 ```ts
 number.getCallingCode(); // '1'
@@ -130,23 +133,27 @@ parsePhoneNumber('+1 800 234 5678').getNumberType(); // 'TOLL_FREE'
 
 ## Formats
 
-Each format method returns `null` when the number is not possible:
+`formatE164` returns a string for every number with a calling code. The three other format methods
+return `null` when the number is not possible:
 
 ```ts
-parsePhoneNumber('+1 415').formatE164(); // null
+parsePhoneNumber('+1 415').formatE164(); // '+1415'
+parsePhoneNumber('+1 415').formatNational(); // null
 ```
 
 ### formatE164
 
-Canonical E.164, with the calling code and no formatting.
+Canonical E.164 from the calling code and the national significant number, with no grouping and no
+extension, as Google libphonenumber formats it. `null` when no calling code was read.
 
 ```ts
 number.formatE164(); // '+14155550132'
+parsePhoneNumber('+1 415 555 0132 ext. 22').formatE164(); // '+14155550132'
 ```
 
 ### formatNational
 
-The region's own national convention. A captured extension follows, written the way the calling
+The region's own national convention. The captured extension follows, written the way the calling
 code's main region writes it.
 
 ```ts
@@ -156,8 +163,8 @@ parsePhoneNumber('+44 20 7183 8750 ext. 22').formatNational(); // '020 7183 8750
 
 ### formatInternational
 
-The international convention, with the calling code spelled out. A captured extension follows, as
-in [`formatNational`](#formatnational).
+The international convention, with the calling code spelled out. The captured extension follows,
+as in [`formatNational`](#formatnational).
 
 ```ts
 number.formatInternational(); // '+1 415-555-0132'
@@ -165,16 +172,9 @@ number.formatInternational(); // '+1 415-555-0132'
 
 ### formatRfc3966
 
-An RFC 3966 `tel:` URI. A captured extension is carried as the `;ext=` parameter.
+The RFC 3966 `tel:` URI, carrying the captured extension as the `;ext=` parameter.
 
 ```ts
 number.formatRfc3966(); // 'tel:+1-415-555-0132'
 parsePhoneNumber('+1 415 555 0132 ext. 22').formatRfc3966(); // 'tel:+1-415-555-0132;ext=22'
 ```
-
-## Conformance
-
-Thirteen of the fourteen methods have a Google libphonenumber counterpart, each compared with
-Google's implementation on every corpus input. `getValidationError` is Telixon's own surface, with no
-counterpart to compare. The numbers, the method, and the cadence are on
-[Verified](/verified/#conformance).

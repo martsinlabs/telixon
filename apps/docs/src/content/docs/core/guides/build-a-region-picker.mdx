@@ -1,10 +1,17 @@
 ---
-title: Build a region selector
+title: Build a region picker
 description: Pair a region dropdown with the phone field and drive the region from it.
 ---
 
-A region selector pairs a dropdown with the phone field, where the dropdown sets the region and
-the field holds the digits after the calling code.
+The region picker pairs a dropdown with the phone field, where the dropdown sets the region and
+the field holds the digits after the calling code. The picker offers every region, which the
+application installs once per process:
+
+```ts
+import { installAllRegions } from '@telixon/core/all';
+
+installAllRegions();
+```
 
 ## List the regions
 
@@ -25,7 +32,7 @@ const options = REGION_CODES.map((region) => ({
 // [{ region: 'AC', callingCode: '247', name: 'Ascension Island' }, ...]
 ```
 
-When the product accepts only some number types, keep the list to regions that assign them:
+When the product accepts only some number types, keep the list to the regions assigning them:
 
 ```ts
 import { regionSupportsNumberTypes } from '@telixon/core';
@@ -60,7 +67,7 @@ const controller = createInternationalInputController({
 
 controller.setRegion('CA');
 controller.insert('', '6045550132', 0, 0);
-// { value: '604-555-0132', region: 'CA', selectionStart: 12, selectionEnd: 12 }
+// { value: '604-555-0132', region: 'CA', pendingCallingCode: null, selectionStart: 12, selectionEnd: 12 }
 
 controller.getPhoneNumber().formatE164(); // '+16045550132'
 ```

@@ -188,7 +188,8 @@ import '@telixon/web-sdk/flags/flags.css';
 
     <script>
       import type { NumberType, ValidationError } from '@telixon/core';
-      import { NUMBER_TYPES, REGION_CODES, ensureEngineReady, getCallingCodeForRegion } from '@telixon/core';
+      import { NUMBER_TYPES, REGION_CODES, getCallingCodeForRegion } from '@telixon/core';
+      import { installAllRegions } from '@telixon/core/all';
       import type { PhoneInput } from '@telixon/web-sdk';
       import { createPhoneInput, createRegionList } from '@telixon/web-sdk';
       import { flagTransform } from '@telixon/web-sdk/flags';
@@ -348,10 +349,10 @@ import '@telixon/web-sdk/flags/flags.css';
 
       const buildSnippet = (config: PlaygroundConfig): string => {
         const lines: string[] = [];
-        lines.push(`import { ensureEngineReady } from '@telixon/core';`);
+        lines.push(`import { installAllRegions } from '@telixon/core/all';`);
         lines.push(`import { createPhoneInput, createRegionList } from '@telixon/web-sdk';`);
         lines.push('');
-        lines.push('await ensureEngineReady();');
+        lines.push('installAllRegions();');
         lines.push('');
         lines.push('const phone = createPhoneInput({');
         lines.push(`  mode: '${config.mode}',`);
@@ -420,274 +421,275 @@ import '@telixon/web-sdk/flags/flags.css';
         }
       };
 
-      ensureEngineReady().then(() => {
-        let phone: PhoneInput | null = null;
-        let config: PlaygroundConfig = readConfigFromUrl();
-        // The region shown on the trigger; follows typing where the digits own the region.
-        let triggerRegion: RegionCode = config.region;
+      // The playground offers every region, which one install covers.
+      installAllRegions();
 
-        const regions = createRegionList();
+      let phone: PhoneInput | null = null;
+      let config: PlaygroundConfig = readConfigFromUrl();
+      // The region shown on the trigger; follows typing where the digits own the region.
+      let triggerRegion: RegionCode = config.region;
 
-        const renderTrigger = (): void => {
-          flag.style.transform = flagTransform(triggerRegion);
-          // With the code typed in the field the button stays flag-only; elsewhere it owns the code.
-          const showCode = !(config.mode === 'international' && config.callingCodeInInput);
-          triggerCode.textContent = showCode ? `+${getCallingCodeForRegion(triggerRegion)}` : '';
-        };
+      const regions = createRegionList();
 
-        const markSelected = (region: RegionCode): void => {
-          const previous = list.querySelector('[aria-selected="true"]');
-          previous?.setAttribute('aria-selected', 'false');
-          list.querySelector(`[data-region="${region}"]`)?.setAttribute('aria-selected', 'true');
-        };
+      const renderTrigger = (): void => {
+        flag.style.transform = flagTransform(triggerRegion);
+        // With the code typed in the field the button stays flag-only; elsewhere it owns the code.
+        const showCode = !(config.mode === 'international' && config.callingCodeInInput);
+        triggerCode.textContent = showCode ? `+${getCallingCodeForRegion(triggerRegion)}` : '';
+      };
 
-        let activeRegion: RegionCode | null = null;
-        const setActive = (region: RegionCode | null): void => {
-          list.querySelector('[data-active="true"]')?.removeAttribute('data-active');
-          search.removeAttribute('aria-activedescendant');
-          activeRegion = null;
-          if (region === null) return;
-          const row = list.querySelector<HTMLLIElement>(`[data-region="${region}"]`);
-          if (!row) return;
-          activeRegion = region;
-          row.setAttribute('data-active', 'true');
-          search.setAttribute('aria-activedescendant', row.id);
-          const rowRect = row.getBoundingClientRect();
-          const listRect = list.getBoundingClientRect();
-          if (rowRect.top < listRect.top) list.scrollTop += rowRect.top - listRect.top;
-          else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
-        };
+      const markSelected = (region: RegionCode): void => {
+        const previous = list.querySelector('[aria-selected="true"]');
+        previous?.setAttribute('aria-selected', 'false');
+        list.querySelector(`[data-region="${region}"]`)?.setAttribute('aria-selected', 'true');
+      };
 
-        const moveActive = (step: number): void => {
-          const rows = Array.from(list.children) as HTMLLIElement[];
-          if (rows.length === 0) return;
-          const index = rows.findIndex((row) => row.dataset.region === activeRegion);
-          const nextIndex = index === -1 ? (step > 0 ? 0 : rows.length - 1) : (index + step + rows.length) % rows.length;
-          setActive(rows[nextIndex].dataset.region as RegionCode);
-        };
+      let activeRegion: RegionCode | null = null;
+      const setActive = (region: RegionCode | null): void => {
+        list.querySelector('[data-active="true"]')?.removeAttribute('data-active');
+        search.removeAttribute('aria-activedescendant');
+        activeRegion = null;
+        if (region === null) return;
+        const row = list.querySelector<HTMLLIElement>(`[data-region="${region}"]`);
+        if (!row) return;
+        activeRegion = region;
+        row.setAttribute('data-active', 'true');
+        search.setAttribute('aria-activedescendant', row.id);
+        const rowRect = row.getBoundingClientRect();
+        const listRect = list.getBoundingClientRect();
+        if (rowRect.top < listRect.top) list.scrollTop += rowRect.top - listRect.top;
+        else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
+      };
 
-        const emptyRow = document.createElement('li');
-        emptyRow.className = 'region-empty';
-        emptyRow.textContent = 'No matches';
+      const moveActive = (step: number): void => {
+        const rows = Array.from(list.children) as HTMLLIElement[];
+        if (rows.length === 0) return;
+        const index = rows.findIndex((row) => row.dataset.region === activeRegion);
+        const nextIndex = index === -1 ? (step > 0 ? 0 : rows.length - 1) : (index + step + rows.length) % rows.length;
+        setActive(rows[nextIndex].dataset.region as RegionCode);
+      };
 
-        const renderList = (state: ReturnType<typeof regions.getState>): void => {
-          if (state.options.length === 0) {
-            list.replaceChildren(emptyRow);
-            return;
-          }
-          list.replaceChildren(
-            ...state.options.map((option) => {
-              const row = document.createElement('li');
-              row.id = `region-option-${option.region}`;
-              row.dataset.region = option.region;
-              row.setAttribute('role', 'option');
-              row.setAttribute('aria-selected', String(option.region === triggerRegion));
-              const rowFlag = document.createElement('span');
-              rowFlag.className = 'tlx-flag region-option-flag';
-              rowFlag.setAttribute('aria-hidden', 'true');
-              const rowFlagImage = document.createElement('span');
-              rowFlagImage.className = 'tlx-flag__image';
-              rowFlagImage.style.transform = flagTransform(option.region);
-              rowFlag.append(rowFlagImage);
-              const rowName = document.createElement('span');
-              rowName.className = 'region-option-name';
-              rowName.textContent = option.displayName;
-              const rowCode = document.createElement('span');
-              rowCode.className = 'region-option-code';
-              rowCode.textContent = `+${option.callingCode}`;
-              row.append(rowFlag, rowName, rowCode);
-              return row;
-            }),
-          );
-        };
+      const emptyRow = document.createElement('li');
+      emptyRow.className = 'region-empty';
+      emptyRow.textContent = 'No matches';
 
-        const closeMenu = (): void => {
-          menu.hidden = true;
-          trigger.setAttribute('aria-expanded', 'false');
-          setActive(null);
-        };
+      const renderList = (state: ReturnType<typeof regions.getState>): void => {
+        if (state.options.length === 0) {
+          list.replaceChildren(emptyRow);
+          return;
+        }
+        list.replaceChildren(
+          ...state.options.map((option) => {
+            const row = document.createElement('li');
+            row.id = `region-option-${option.region}`;
+            row.dataset.region = option.region;
+            row.setAttribute('role', 'option');
+            row.setAttribute('aria-selected', String(option.region === triggerRegion));
+            const rowFlag = document.createElement('span');
+            rowFlag.className = 'tlx-flag region-option-flag';
+            rowFlag.setAttribute('aria-hidden', 'true');
+            const rowFlagImage = document.createElement('span');
+            rowFlagImage.className = 'tlx-flag__image';
+            rowFlagImage.style.transform = flagTransform(option.region);
+            rowFlag.append(rowFlagImage);
+            const rowName = document.createElement('span');
+            rowName.className = 'region-option-name';
+            rowName.textContent = option.displayName;
+            const rowCode = document.createElement('span');
+            rowCode.className = 'region-option-code';
+            rowCode.textContent = `+${option.callingCode}`;
+            row.append(rowFlag, rowName, rowCode);
+            return row;
+          }),
+        );
+      };
 
-        const openMenu = (): void => {
-          menu.hidden = false;
-          trigger.setAttribute('aria-expanded', 'true');
-          search.value = '';
-          regions.search('');
-          list.scrollTop = 0;
-          setActive(triggerRegion);
-          search.focus({ preventScroll: true });
-        };
+      const closeMenu = (): void => {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        setActive(null);
+      };
 
-        // The bridge from the picker to the phone, shaped by the composition. An explicit
-        // selection is a configuration act: it also moves defaultRegion in the snippet and URL.
-        const select = (region: RegionCode): void => {
-          triggerRegion = region;
-          config = { ...config, region };
-          writeConfigToUrl(config);
-          renderSnippet(config);
-          renderTrigger();
-          markSelected(region);
-          if (!phone) return;
-          if (config.mode === 'international' && config.callingCodeInInput) {
-            // The code lives in the field; selecting a region repins the controller's default
-            // region, then rewrites the code and keeps the digits.
-            phone.setRegion(region);
-            const national = phone.getPhoneNumber().getNationalNumber() ?? '';
-            const plus = config.plusPrefix === 'none' ? '' : '+';
-            phone.setValue(`${plus}${getCallingCodeForRegion(region)}${national}`);
-          } else {
-            phone.setRegion(region);
-          }
-          closeMenu();
-          input.focus();
-        };
+      const openMenu = (): void => {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        search.value = '';
+        regions.search('');
+        list.scrollTop = 0;
+        setActive(triggerRegion);
+        search.focus({ preventScroll: true });
+      };
 
-        const followResolvedRegion = (region: string | null): void => {
-          if (region === null || region === triggerRegion) return;
-          if (!REGION_CODES.includes(region as RegionCode)) return;
-          triggerRegion = region as RegionCode;
-          // The resolved region is part of the shown setup: the URL and the snippet follow the typing.
-          config = { ...config, region: triggerRegion };
-          writeConfigToUrl(config);
-          renderSnippet(config);
-          renderTrigger();
-          markSelected(triggerRegion);
-        };
+      // The bridge from the picker to the phone, shaped by the composition. Selecting a region
+      // is a configuration act, which also moves defaultRegion in the snippet and the URL.
+      const select = (region: RegionCode): void => {
+        triggerRegion = region;
+        config = { ...config, region };
+        writeConfigToUrl(config);
+        renderSnippet(config);
+        renderTrigger();
+        markSelected(region);
+        if (!phone) return;
+        if (config.mode === 'international' && config.callingCodeInInput) {
+          // The code lives in the field; selecting a region repins the controller's default
+          // region, then rewrites the code and keeps the digits.
+          phone.setRegion(region);
+          const national = phone.getPhoneNumber().getNationalNumber() ?? '';
+          const plus = config.plusPrefix === 'none' ? '' : '+';
+          phone.setValue(`${plus}${getCallingCodeForRegion(region)}${national}`);
+        } else {
+          phone.setRegion(region);
+        }
+        closeMenu();
+        input.focus();
+      };
 
-        const render = (): void => {
-          if (!phone) return;
-          const state = phone.getState();
-          const number = phone.getPhoneNumber();
-          const valid = number.isValid();
+      const followResolvedRegion = (region: string | null): void => {
+        if (region === null || region === triggerRegion) return;
+        if (!REGION_CODES.includes(region as RegionCode)) return;
+        triggerRegion = region as RegionCode;
+        // The resolved region is part of the shown setup: the URL and the snippet follow the typing.
+        config = { ...config, region: triggerRegion };
+        writeConfigToUrl(config);
+        renderSnippet(config);
+        renderTrigger();
+        markSelected(triggerRegion);
+      };
 
-          followResolvedRegion(state.region);
-          setStat('st-value', state.value === '' ? null : JSON.stringify(state.value));
-          setStat('st-caret', `${state.selectionStart}, ${state.selectionEnd}`);
-          setStat('st-region', state.region);
-          const error = state.validationError;
-          setStat('st-verdict', error ? describeVerdict(error) : 'valid');
-          byId<HTMLElement>('st-verdict').dataset.tone = error ? 'error' : 'valid';
-          setStat('st-e164', number.formatE164());
-          setStat('st-national', valid ? number.formatNational() : null);
-          setStat('st-international', valid ? number.formatInternational() : null);
-          setStat('st-type', valid ? number.getNumberType() : null);
+      const render = (): void => {
+        if (!phone) return;
+        const state = phone.getState();
+        const number = phone.getPhoneNumber();
+        const valid = number.isValid();
 
-          undoButton.disabled = !phone.canUndo();
-          redoButton.disabled = !phone.canRedo();
-          validPill.classList.toggle('on', valid);
-          inputShell.classList.toggle('valid', valid);
-          input.placeholder = state.placeholder ?? '';
-        };
+        followResolvedRegion(state.region);
+        setStat('st-value', state.value === '' ? null : JSON.stringify(state.value));
+        setStat('st-caret', `${state.selectionStart}, ${state.selectionEnd}`);
+        setStat('st-region', state.region);
+        const error = state.validationError;
+        setStat('st-verdict', error ? describeVerdict(error) : 'valid');
+        byId<HTMLElement>('st-verdict').dataset.tone = error ? 'error' : 'valid';
+        setStat('st-e164', number.isPossible() ? number.formatE164() : null);
+        setStat('st-national', valid ? number.formatNational() : null);
+        setStat('st-international', valid ? number.formatInternational() : null);
+        setStat('st-type', valid ? number.getNumberType() : null);
 
-        const rebuild = (): void => {
-          config = readConfigFromControls(config.region);
-          syncControlAvailability(config);
-          regionFilterInput.value = config.regionFilter?.join(', ') ?? '';
-          writeConfigToUrl(config);
-          renderSnippet(config);
-          triggerRegion = config.region;
-          closeMenu();
-          renderTrigger();
+        undoButton.disabled = !phone.canUndo();
+        redoButton.disabled = !phone.canRedo();
+        validPill.classList.toggle('on', valid);
+        inputShell.classList.toggle('valid', valid);
+        input.placeholder = state.placeholder ?? '';
+      };
 
-          phone?.destroy();
-          input.value = '';
+      const rebuild = (): void => {
+        config = readConfigFromControls(config.region);
+        syncControlAvailability(config);
+        regionFilterInput.value = config.regionFilter?.join(', ') ?? '';
+        writeConfigToUrl(config);
+        renderSnippet(config);
+        triggerRegion = config.region;
+        closeMenu();
+        renderTrigger();
 
-          // The same filters narrow the field and the picker list.
-          regions.setRegionFilter(config.regionFilter);
-          regions.setNumberTypeFilter(config.numberTypes);
+        phone?.destroy();
+        input.value = '';
 
-          const { region, regionFilter, numberTypes: numberTypeFilter } = config;
-          if (config.mode === 'national') {
-            phone = createPhoneInput({ mode: 'national', defaultRegion: region, regionFilter, numberTypeFilter, input });
-          } else if (config.callingCodeInInput) {
-            const display = { callingCodeInInput: true, plusPrefix: config.plusPrefix } as const;
-            phone = createPhoneInput({
-              mode: 'international',
-              defaultRegion: region,
-              display,
-              regionFilter,
-              numberTypeFilter,
-              input,
-            });
-          } else {
-            const display = { callingCodeInInput: false } as const;
-            phone = createPhoneInput({
-              mode: 'international',
-              defaultRegion: region,
-              display,
-              regionFilter,
-              numberTypeFilter,
-              input,
-            });
-          }
+        // The same filters narrow the field and the picker list.
+        regions.setRegionFilter(config.regionFilter);
+        regions.setNumberTypeFilter(config.numberTypes);
 
-          phone.subscribe(render);
-          render();
-        };
-
-        applyConfigToControls(config);
-        rebuild();
-
-        // The text filter fires change on commit (blur or Enter), never mid-typing of a code.
-        for (const control of [...modeRadios, ...plusRadios, callingCodeBox, regionFilterInput, ...typeBoxes.values()]) {
-          control.addEventListener('change', rebuild);
+        const { region, regionFilter, numberTypes: numberTypeFilter } = config;
+        if (config.mode === 'national') {
+          phone = createPhoneInput({ mode: 'national', defaultRegion: region, regionFilter, numberTypeFilter, input });
+        } else if (config.callingCodeInInput) {
+          const display = { callingCodeInInput: true, plusPrefix: config.plusPrefix } as const;
+          phone = createPhoneInput({
+            mode: 'international',
+            defaultRegion: region,
+            display,
+            regionFilter,
+            numberTypeFilter,
+            input,
+          });
+        } else {
+          const display = { callingCodeInInput: false } as const;
+          phone = createPhoneInput({
+            mode: 'international',
+            defaultRegion: region,
+            display,
+            regionFilter,
+            numberTypeFilter,
+            input,
+          });
         }
 
-        regions.subscribe((state) => {
-          renderList(state);
-          setActive(state.options.length > 0 ? (state.options[0].region as RegionCode) : null);
-        });
-        renderList(regions.getState());
+        phone.subscribe(render);
+        render();
+      };
 
-        trigger.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
-        search.addEventListener('input', () => regions.search(search.value));
-        search.addEventListener('keydown', (event) => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            moveActive(event.key === 'ArrowDown' ? 1 : -1);
-            return;
-          }
-          if (event.key === 'Enter' && activeRegion !== null) {
-            event.preventDefault();
-            select(activeRegion);
-          }
-        });
-        list.addEventListener('click', (event) => {
-          const row = (event.target as HTMLElement).closest('li');
-          if (row?.dataset.region) select(row.dataset.region as RegionCode);
-        });
-        fieldRoot.addEventListener('keydown', (event) => {
-          if (event.key === 'Escape' && !menu.hidden) {
-            closeMenu();
-            trigger.focus();
-          }
-        });
-        document.addEventListener('pointerdown', (event) => {
-          if (!menu.hidden && !fieldRoot.contains(event.target as Node)) closeMenu();
-        });
+      applyConfigToControls(config);
+      rebuild();
 
-        undoButton.addEventListener('click', () => phone?.undo());
-        redoButton.addEventListener('click', () => phone?.redo());
+      // The text filter fires change on commit (blur or Enter), never mid-typing of a code.
+      for (const control of [...modeRadios, ...plusRadios, callingCodeBox, regionFilterInput, ...typeBoxes.values()]) {
+        control.addEventListener('change', rebuild);
+      }
 
-        byId<HTMLButtonElement>('reset').addEventListener('click', () => {
-          config = { ...DEFAULT_CONFIG };
-          applyConfigToControls(config);
-          rebuild();
-          input.focus();
-        });
-
-        const wireCopy = (button: HTMLButtonElement, getText: () => string): void => {
-          const idleLabel = button.textContent ?? '';
-          let timer = 0;
-          button.addEventListener('click', () => {
-            void navigator.clipboard.writeText(getText());
-            button.textContent = 'Copied';
-            window.clearTimeout(timer);
-            timer = window.setTimeout(() => (button.textContent = idleLabel), 1300);
-          });
-        };
-        wireCopy(byId<HTMLButtonElement>('share'), () => location.href);
-        wireCopy(byId<HTMLButtonElement>('copy-code'), () => snippetNode.textContent ?? '');
+      regions.subscribe((state) => {
+        renderList(state);
+        setActive(state.options.length > 0 ? (state.options[0].region as RegionCode) : null);
       });
+      renderList(regions.getState());
+
+      trigger.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
+      search.addEventListener('input', () => regions.search(search.value));
+      search.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          moveActive(event.key === 'ArrowDown' ? 1 : -1);
+          return;
+        }
+        if (event.key === 'Enter' && activeRegion !== null) {
+          event.preventDefault();
+          select(activeRegion);
+        }
+      });
+      list.addEventListener('click', (event) => {
+        const row = (event.target as HTMLElement).closest('li');
+        if (row?.dataset.region) select(row.dataset.region as RegionCode);
+      });
+      fieldRoot.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !menu.hidden) {
+          closeMenu();
+          trigger.focus();
+        }
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!menu.hidden && !fieldRoot.contains(event.target as Node)) closeMenu();
+      });
+
+      undoButton.addEventListener('click', () => phone?.undo());
+      redoButton.addEventListener('click', () => phone?.redo());
+
+      byId<HTMLButtonElement>('reset').addEventListener('click', () => {
+        config = { ...DEFAULT_CONFIG };
+        applyConfigToControls(config);
+        rebuild();
+        input.focus();
+      });
+
+      const wireCopy = (button: HTMLButtonElement, getText: () => string): void => {
+        const idleLabel = button.textContent ?? '';
+        let timer = 0;
+        button.addEventListener('click', () => {
+          void navigator.clipboard.writeText(getText());
+          button.textContent = 'Copied';
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => (button.textContent = idleLabel), 1300);
+        });
+      };
+      wireCopy(byId<HTMLButtonElement>('share'), () => location.href);
+      wireCopy(byId<HTMLButtonElement>('copy-code'), () => snippetNode.textContent ?? '');
     </script>
 
     <style is:global>

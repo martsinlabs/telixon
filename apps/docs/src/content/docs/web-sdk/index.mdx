@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install @telixon/web-sdk and bind a phone input and a region list to the DOM.
+description: Install @telixon/web-sdk, then bind a phone input and a region list to the DOM.
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 headless widgets. [`PhoneInput`](/web-sdk/phone-input/) drives a plain `<input>`.
 [`RegionPicker`](/web-sdk/region-picker/) runs a picker's trigger and list, with
 [`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) wiring the DOM to it.
-[`RegionList`](/web-sdk/region-list/) supplies the picker's rows. A
+[`RegionList`](/web-sdk/region-list/) supplies the picker's rows and the
 [flag sprite](/web-sdk/flags/) shows every region's flag. Try the widgets together in the
 [input playground](/playground/input/).
 
@@ -59,18 +59,22 @@ deno add npm:@telixon/core npm:@telixon/web-sdk
 
 </Tabs>
 
-Your code imports both packages, because the engine loads through `@telixon/core`.
+Your code imports both packages, since the regions install through `@telixon/core`.
 
-## Load the engine
+## Install regions
 
-Creating `PhoneInput` or `RegionList` before the engine is [loaded](/core/load-the-engine/) throws
-`EngineNotReadyError`:
+The field reads the tables of its calling code, which the application installs by region once per
+process:
 
 ```ts
-import { ensureEngineReady } from '@telixon/core';
+import { installAllRegions } from '@telixon/core/all';
 
-await ensureEngineReady();
+installAllRegions();
 ```
+
+[Install regions](/core/install-regions/) covers installing one region at a time and loading them
+all as a lazy chunk. Fields whose calling code is not installed keep the digits as typed until it
+is.
 
 ## Attach a phone input
 
@@ -93,6 +97,7 @@ digit. The last emitted [state](/web-sdk/phone-input/#phoneinputstate):
 // {
 //   value: '(415) 555-0132',
 //   region: 'US',
+//   pendingCallingCode: null,
 //   selectionStart: 14,
 //   selectionEnd: 14,
 //   regionFilter: null,
@@ -104,13 +109,14 @@ digit. The last emitted [state](/web-sdk/phone-input/#phoneinputstate):
 
 ## List the regions
 
+[`createRegionList`](/web-sdk/region-list/) builds the rows of a picker, each with the region, its
+calling code, and a display name. Search narrows the rows, while `prioritize` pins regions on top:
+
 ```ts
 import { createRegionList } from '@telixon/web-sdk';
 
 const regions = createRegionList();
-
-regions.getState().options[0];
-// { region: 'AF', callingCode: '93', displayName: 'Afghanistan', data: undefined }
+regions.getState().options[0]; // { region: 'AF', callingCode: '93', displayName: 'Afghanistan' }
 ```
 
 The guides [Build a phone field](/web-sdk/guides/phone-field/),

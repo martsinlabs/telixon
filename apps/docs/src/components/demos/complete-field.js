@@ -1,8 +1,8 @@
-import { ensureEngineReady } from '@telixon/core';
+import { installAllRegions } from '@telixon/core/all';
 import { attachRegionPicker, createPhoneInput, createRegionList, createRegionPicker } from '@telixon/web-sdk';
 import { flagTransform } from '@telixon/web-sdk/flags';
 
-await ensureEngineReady();
+installAllRegions();
 
 // The field holds the region button with its flag and calling code, the input, and the status line.
 const root = document.querySelector('#complete-field');

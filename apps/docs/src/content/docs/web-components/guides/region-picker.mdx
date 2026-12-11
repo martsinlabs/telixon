@@ -1,18 +1,16 @@
 ---
-title: Country picker for a phone field
-description: A country picker with flags inside the phone field element, with pinned regions, localized names, templates, and the picker restyled through parts.
+title: Region picker for a phone field
+description: The region picker with flags inside the phone field element, with pinned regions, localized names, templates, and the picker restyled through parts.
 sidebar:
   label: Add a region picker
 ---
 
-[`<telixon-region-picker>`](/web-components/region-picker/) is a button that shows the flag of the
-current region. Pressing the button opens a searchable list of regions. The phone field owns the
-region. A pick hands it to the field, while a typed calling code moves the flag. The picker needs
-a phone field.
+[`<telixon-region-picker>`](/web-components/region-picker/) adds the flag and a searchable list of
+regions to a phone field, which owns the region.
 
 ## Put it in the field
 
-A picker inside a phone field belongs to that field:
+The picker inside a phone field belongs to this field:
 
 ```html
 <telixon-phone-field name="phone" default-region="US" calling-code-in-input="false" auto-placeholder>
@@ -24,7 +22,7 @@ A picker inside a phone field belongs to that field:
 Open the list and pick the United Kingdom. The trigger now shows `+44` while the placeholder reads
 `7400 123456`. Typing `2071838750` then shows `20 7183 8750` and puts `+442071838750` in the value.
 
-A picker outside the field names the field, or any element inside it, by id through `for`. The
+Pickers outside the field name the field, or any element inside it, by id through `for`. The
 `forElement` property takes the element itself, which a framework binds from a ref:
 
 ```html
@@ -57,15 +55,14 @@ labels:
 ></telixon-region-picker>
 ```
 
-The list follows the field's `region-filter` and `number-type-filter`. A region the field's filters
-exclude leaves the list. The search matches names and calling codes as
+The list follows the field's `region-filter` and `number-type-filter`, where a region the filters
+exclude leaves the list. The search matches names, region codes, and calling codes, as
 [`RegionList`](/web-sdk/region-list/#search-matching) describes.
 
 ## Replace the markup
 
-A `<template slot="option">` child replaces the default row. A `<template slot="trigger">` child
-replaces the trigger's content. Both are filled with the region as
-[the reference](/web-components/region-picker/#templates) describes:
+The two template slots replace the default row and the trigger's content, filled with the region
+as [the reference](/web-components/region-picker/#templates) describes:
 
 ```html
 <telixon-region-picker>

@@ -1,6 +1,6 @@
 ---
 title: Phone input for Angular
-description: Install @telixon/angular and put a phone input with a country picker into an Angular form.
+description: Install @telixon/angular and put a phone input with a region picker into an Angular form.
 sidebar:
   label: Getting started
 ---
@@ -9,12 +9,12 @@ import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
 import contact from '../../../../../../examples/angular/kitchen-sink/src/app/docs/getting-started.ts?raw';
 import ManualSetup from './_manual-setup.mdx';
 
-`@telixon/angular` has three parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for an
-`<input>`. The user sees a formatted number while the form control holds it in E.164.
+`@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for
+an `<input>`. The user sees a formatted number while the form control holds it in E.164.
 [`TelixonPhoneField`](/angular/phone-field/) is the same field for Signal Forms.
-[`TelixonRegionPicker`](/angular/region-picker/) is a component that adds the flag and a searchable
-list of regions next to the input. All three are built on [`@telixon/web-sdk`](/web-sdk/), render on
-the server, and hydrate.
+[`TelixonRegionPicker`](/angular/region-picker/) is the component adding the flag and a searchable
+list of regions next to the input. [`TelixonFlag`](/angular/flag/) shows the flag of a region on its
+own. All four are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
 
 The major version follows Angular's.
 
@@ -28,15 +28,29 @@ The major version follows Angular's.
 ng add @telixon/angular
 ```
 
-`ng add` installs the package, adds the flags stylesheet to the application's styles, and registers
-`provideTelixon` with the engine preload.
+`ng add` installs the package with `@telixon/web-sdk` and `@telixon/core`, adds the flags stylesheet
+to the application's styles, and registers `provideTelixon`. Pass it the regions the application
+serves:
+
+```ts
+// app.config.ts
+import { type ApplicationConfig } from '@angular/core';
+import { provideTelixon } from '@telixon/angular';
+import US from '@telixon/core/regions/US';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ regions: [US] })],
+};
+```
+
+[Install regions](/core/install-regions/) covers every region at once and the lazy chunk.
 
 </TabItem>
 
 <TabItem label="npm">
 
 ```sh
-npm install @telixon/angular
+npm install @telixon/angular @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -46,7 +60,7 @@ npm install @telixon/angular
 <TabItem label="pnpm">
 
 ```sh
-pnpm add @telixon/angular
+pnpm add @telixon/angular @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -56,7 +70,7 @@ pnpm add @telixon/angular
 <TabItem label="Yarn">
 
 ```sh
-yarn add @telixon/angular
+yarn add @telixon/angular @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -66,7 +80,7 @@ yarn add @telixon/angular
 <TabItem label="Bun">
 
 ```sh
-bun add @telixon/angular
+bun add @telixon/angular @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -75,12 +89,14 @@ bun add @telixon/angular
 
 </Tabs>
 
-The package depends on `@telixon/core` and `@telixon/web-sdk` and re-exports both. One import covers
-every widget, function, and type.
+`@telixon/web-sdk` and `@telixon/core` are peer dependencies on their current majors, installed next
+to the package. The package exports its own directives, components, and provider. The headless
+widgets and the flag helpers come from `@telixon/web-sdk`. The phone number API, `installRegions`,
+and the region modules come from `@telixon/core`.
 
-## A phone field
+## The field in a form
 
-A phone field and a region picker, linked through `[for]`:
+The phone field and the region picker below are linked through `[for]`:
 
 <Code lang="ts" code={contact} title="contact.ts" />
 
@@ -92,17 +108,18 @@ or [on a Signal Form inside Angular Material](https://stackblitz.com/github/mart
 
 At first the picker shows the United States flag and the field shows the placeholder
 `201-555-0123`. After typing `4155550132` the field shows `415-555-0132` while the control holds
-`+14155550132`.
-For a partial number the control holds `null` and reports the fault:
+`+14155550132`. For a partial number the control holds `null` and reports the fault:
 
 ```ts
 control.value; // null
 control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
 ```
 
-- [Phone field on Angular reactive forms](/angular/guides/phone-field/) explains the form contract and the error
-  messages.
-- [Country picker for an Angular phone input](/angular/guides/region-picker/) covers the picker and its styles.
-- [Phone field on Angular Signal Forms](/angular/guides/signal-forms/) puts the same field on a Signal Form.
+- [Phone field on Angular reactive forms](/angular/guides/phone-field/) explains the form contract
+  and the error messages.
+- [Region picker for an Angular phone input](/angular/guides/region-picker/) covers the picker and
+  its styles.
+- [Phone field on Angular Signal Forms](/angular/guides/signal-forms/) puts the same field on a
+  Signal Form.
 - [Phone input for Angular Material](/angular/guides/material/) puts the same field inside
   `mat-form-field`.

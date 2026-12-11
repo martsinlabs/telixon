@@ -1,8 +1,8 @@
-import { ensureEngineReady } from '@telixon/core';
+import { installAllRegions } from '@telixon/core/all';
 import { attachRegionPicker, createRegionList, createRegionPicker } from '@telixon/web-sdk';
 import { flagTransform } from '@telixon/web-sdk/flags';
 
-await ensureEngineReady();
+installAllRegions();
 
 // The button with its flag and name, the popup with the search box and the list, and the status line.
 const root = document.querySelector('#region-picker');

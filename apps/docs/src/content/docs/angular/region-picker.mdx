@@ -3,17 +3,17 @@ title: TelixonRegionPicker
 description: The region picker of a phone field, a trigger with the flag and a searchable list of regions.
 ---
 
-A component with the selector `telixon-region-picker`, exported as `telixonRegionPicker`. The
-component links to a [`TelixonPhoneInput`](/angular/phone-input/) or a
+The component with the selector `telixon-region-picker`, exported as `telixonRegionPicker`. It
+links to a [`TelixonPhoneInput`](/angular/phone-input/) or a
 [`TelixonPhoneField`](/angular/phone-field/) through `[for]` and drives a
 [`RegionPicker`](/web-sdk/region-picker/) built on the field's widget.
 
 The field owns the region. With the calling code outside the input, or in a national field, a pick
 switches the region and keeps the typed digits. With the calling code inside the input, a pick
-writes that region's calling code into the input and keeps the national digits. Under a shared
-calling code such as `+1`, the digits decide. Canada stays picked until the typed number belongs to
-the United States. A typed number moves the flag in every mode. Until the field is live, the
-trigger shows the flag of the field's `defaultRegion` and stays disabled. The server renders the
+writes the region's calling code into the input and keeps the national digits. Under a shared
+calling code such as `+1`, the digits decide, where Canada stays picked until the typed number
+belongs to the United States. Typed numbers move the flag in every mode. Until the field is live,
+the trigger shows the flag of the field's `defaultRegion` and stays disabled. The server renders the
 same.
 
 ```angular-html
@@ -28,18 +28,18 @@ same.
 
 ## Inputs
 
-| Input          | Type                                                         | Meaning                                                                                                                                                  |
-| -------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `for`          | [`TelixonPhoneHost`](/angular/phone-input/#telixonphonehost) | Required. The field the picker belongs to, through its `telixonPhoneInput` or `telixonPhoneField` export.                                                |
-| `prioritize`   | `readonly RegionCode[]`                                      | Regions shown first, in this order.                                                                                                                      |
-| `sort`         | `RegionListSort`                                             | The order of the rows after the pinned ones; `'alphabetical'` by default, `'callingCode'`, or a comparator.                                              |
-| `locale`       | `string`                                                     | The locale of the region names; `LOCALE_ID` by default.                                                                                                  |
-| `anchor`       | `HTMLElement \| string`                                      | The element the list lines up with and takes its width from. A selector string names the closest ancestor that matches it. The picker itself by default. |
-| `popupOffset`  | `TelixonPopupOffset`                                         | How far the list sits from its anchor, in pixels; `{ x: 0, y: 4 }` by default.                                                                           |
-| `triggerLabel` | `string`                                                     | The accessible name of the trigger and of the list; `'Select region'` by default.                                                                        |
-| `searchLabel`  | `string`                                                     | The accessible name and the placeholder of the search field; `'Search'` by default.                                                                      |
-| `emptyText`    | `string`                                                     | The text shown while no region matches the search; `'No matches'` by default.                                                                            |
-| `autoFocus`    | `boolean`                                                    | Whether the search field takes focus when the list opens; `true` by default. On a touch screen the keyboard opens with it.                               |
+| Input          | Type                                                         | Meaning                                                                                                                                              |
+| -------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `for`          | [`TelixonPhoneHost`](/angular/phone-input/#telixonphonehost) | Required. The field the picker belongs to, through its `telixonPhoneInput` or `telixonPhoneField` export.                                            |
+| `prioritize`   | `readonly RegionCode[]`                                      | Regions shown first, in this order.                                                                                                                  |
+| `sort`         | `RegionListSort`                                             | The order of the rows after the pinned ones. `'alphabetical'` by default, `'callingCode'`, or a comparator.                                          |
+| `locale`       | `string`                                                     | The locale of the region names, `LOCALE_ID` by default.                                                                                              |
+| `anchor`       | `HTMLElement \| string`                                      | The element the list lines up with and takes its width from, the picker itself by default. Selector strings name the closest ancestor matching them. |
+| `popupOffset`  | `TelixonPopupOffset`                                         | How far the list sits from its anchor, in pixels, `{ x: 0, y: 4 }` by default.                                                                       |
+| `triggerLabel` | `string`                                                     | The accessible name of the trigger and of the list, `'Select region'` by default.                                                                    |
+| `searchLabel`  | `string`                                                     | The accessible name and the placeholder of the search field, `'Search'` by default.                                                                  |
+| `emptyText`    | `string`                                                     | The text shown while no region matches the search, `'No matches'` by default.                                                                        |
+| `autoFocus`    | `boolean`                                                    | Whether the search field takes focus when the list opens, `true` by default. On a touch screen the keyboard opens with it.                           |
 
 The list follows the field's `regionFilter` and `numberTypeFilter`.
 
@@ -52,10 +52,10 @@ right-to-left text.
 Two directives mark the templates of the picker. `TelixonRegionTriggerTemplate`, with the selector
 `telixonRegionTrigger` on an `ng-template`, replaces the content of the trigger. Its context carries
 the region code as `$implicit`, available from the first render, and the region's
-[`RegionOption`](/web-sdk/region-list/#regionoption) as `option`, which is `null` until the engine
-has loaded. `TelixonRegionOptionTemplate`, with the selector `telixonRegionOption`, replaces the
-content of every row. Its context carries the row's `RegionOption` as `$implicit`. A component that
-uses a template lists its directive in `imports` beside `TelixonRegionPicker`, with `TelixonFlag`
+[`RegionOption`](/web-sdk/region-list/#regionoption) as `option`, which is `null` until the field
+is live. `TelixonRegionOptionTemplate`, with the selector `telixonRegionOption`, replaces the
+content of every row. Its context carries the row's `RegionOption` as `$implicit`. Components using
+a template list its directive in `imports` beside `TelixonRegionPicker`, with `TelixonFlag`
 for the flag inside it. Without the directive import the `ng-template` compiles without an error
 and the picker keeps its default content.
 
@@ -80,8 +80,8 @@ and the picker keeps its default content.
 readonly picker: Signal<RegionPicker | null>;
 ```
 
-The web-sdk widget behind the component, `null` until the field is live. A new widget on the field
-brings a new picker.
+The web-sdk widget behind the component, `null` until the field is live. New widgets on the field
+bring a new picker.
 
 ### state
 
@@ -102,8 +102,8 @@ the list is open.
 
 Arrow Down and Arrow Up open a closed list and move the cursor in an open one. Enter picks the row
 under the cursor. Escape closes the list and puts focus on the trigger. Typing in the search field
-narrows the rows by name, region code, and calling code. A pick closes the list and returns focus
-to the phone field. A press outside the list closes it, as does focus leaving it.
+narrows the rows by name, region code, and calling code. Picks close the list and return focus to
+the phone field. Pressing outside the list closes it, as does focus leaving it.
 
 The search field carries the combobox role, with `aria-activedescendant` naming the row under the
 cursor. The list is the listbox. The empty text is a status region.
@@ -111,8 +111,8 @@ cursor. The list is the listbox. The empty text is a status region.
 ## Styles
 
 The styles sit in the `telixon` cascade layer inside `:where()`, at zero specificity. One class
-selector in the application's styles restyles any part. An application that declares its own layer
-order lists `telixon` first.
+selector in the application's styles restyles any part. Applications declaring their own layer
+order list `telixon` first.
 
 | Class                                    | Part                                                                                |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -148,7 +148,6 @@ nothing. In forced-colors mode the row under the cursor keeps an outline.
 
 ## Inside a form field
 
-A click inside the picker never reaches the elements above it. A Material form field answers any
-click inside it by focusing its input, which would close the list.
-[Phone input for Angular Material](/angular/guides/material/) has the whole recipe, with a selector as
-the anchor.
+Clicks inside the picker never reach the elements above it, since a Material form field answers any
+click inside it by focusing its input, which would close the list. [Phone input for Angular
+Material](/angular/guides/material/) has the whole recipe, with a selector as the anchor.

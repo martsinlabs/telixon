@@ -3,10 +3,10 @@ title: PhoneInput
 description: The headless widget driving a phone input.
 ---
 
-A core [`InputController`](/core/reference/input-controller/) attached to a DOM `<input>`. It wires
-the field's events, writes each new value and selection back, and emits a
-[`PhoneInputState`](#phoneinputstate) snapshot to subscribers. No emit fires at construction. The
-initial state goes straight to the DOM; read it with [`getState`](#getstate). The display modes
+The core [`InputController`](/core/reference/input-controller/) attached to a DOM `<input>`. It
+wires the field's events, writes each new value and selection back, and emits a
+[`PhoneInputState`](#phoneinputstate) snapshot to subscribers. No emit fires at construction, where
+the initial state goes straight to the DOM and [`getState`](#getstate) reads it. The display modes
 and filters run live in the [input playground](/playground/input/).
 
 ## createPhoneInput
@@ -15,9 +15,10 @@ and filters run live in the [input playground](/playground/input/).
 function createPhoneInput(options: PhoneInputOptions): PhoneInput;
 ```
 
-Attaches to an `<input type="text">` or `<input type="tel">`; any other type throws. A second
-attach to the same element throws. Before the engine is loaded it throws `EngineNotReadyError`; see
-[Load the engine](/core/load-the-engine/). [`destroy`](#destroy) releases the element.
+Attaches to an `<input type="text">` or `<input type="tel">`. Any other type throws, as does a
+second attach to the same element. With the calling code not yet
+[installed](/core/install-regions/), the field stays pending, as
+[`pendingCallingCode`](#phoneinputstate) describes. [`destroy`](#destroy) releases the element.
 
 ```ts
 const phone = createPhoneInput({
@@ -31,21 +32,21 @@ phone.getState().placeholder; // '(201) 555-0123'
 
 ## PhoneInputOptions
 
-A discriminated union on `mode`, exported as `NationalPhoneInputOptions` and
+The discriminated union on `mode`, exported as `NationalPhoneInputOptions` and
 `InternationalPhoneInputOptions`. `'national'` extends
-[`NationalInputControllerConfig`](/core/reference/input-controller/#nationalinputcontrollerconfig);
-`'international'` extends
+[`NationalInputControllerConfig`](/core/reference/input-controller/#nationalinputcontrollerconfig)
+and `'international'` extends
 [`InternationalInputControllerConfig`](/core/reference/input-controller/#internationalinputcontrollerconfig).
-The adapter adds these fields:
+`createPhoneInput` adds these fields:
 
 | Field                   | Type                            | Meaning                                                              |
 | ----------------------- | ------------------------------- | -------------------------------------------------------------------- |
 | `input`                 | `PhoneInputElement`             | Required. The `<input>` to attach to, `type="text"` or `type="tel"`. |
 | `regionFilter`          | `readonly RegionCode[] \| null` | Region filter applied at construction.                               |
 | `numberTypeFilter`      | `readonly NumberType[] \| null` | Number-type filter applied at construction.                          |
-| `placeholderNumberType` | `NumberType`                    | The type the placeholder demonstrates; `'MOBILE'` by default.        |
+| `placeholderNumberType` | `NumberType`                    | The type the placeholder demonstrates, `'MOBILE'` by default.        |
 
-A value already present in the input element seeds the controller when `initialValue` is omitted,
+Text already present in the input element seeds the controller when `initialValue` is omitted,
 which keeps a server-rendered value or one the browser filled before the widget attached.
 
 ## PhoneInputState
@@ -54,6 +55,7 @@ which keeps a server-rendered value or one the browser filled before the widget 
 type PhoneInputState = {
   readonly value: string;
   readonly region: RegionCode | null;
+  readonly pendingCallingCode: string | null;
   readonly selectionStart: number;
   readonly selectionEnd: number;
   readonly regionFilter: readonly RegionCode[] | null;
@@ -63,46 +65,54 @@ type PhoneInputState = {
 };
 ```
 
-`value`, `region`, and the selection mirror the core
+`value`, `region`, `pendingCallingCode`, and the selection mirror the core
 [`InputState`](/core/reference/input-controller/#inputstate). `regionFilter` and
 `numberTypeFilter` are the filters currently applied.
 
+`pendingCallingCode` is the calling code the field needs and the application has not
+[installed](/core/install-regions/), as digits without the `+`, or `null`. While it is set, `value`
+holds the digits as typed and `validationError` is `null`. The placeholder keeps following the
+resolved region or `defaultRegion` and is `null` only while this region is not installed.
+`getPhoneNumber` throws `CallingCodeNotInstalledError` meanwhile. The widget emits the state again
+once the code is installed, with the digits resolved.
+
 `placeholder` is the example number for the resolved region, in the field's own display shape.
 While the value resolves no region, it falls back to the configured `defaultRegion`. It is `null`
-without a region to fall back to, or when the region's metadata carries no example for the
-configured type. A national US field gets `'(201) 555-0123'`. An international field with the
-calling code inside gets `'1 201-555-0123'`, with a leading `+` when `plusPrefix` shows one.
+without a region to fall back to, or when the region's tables carry no example for the configured
+type. The national US field gets `'(201) 555-0123'`, while the international field with the calling
+code inside gets `'1 201-555-0123'`, with a leading `+` when `plusPrefix` shows one.
 
-It lives in the state only. The DOM `placeholder` attribute stays untouched; you render it
-yourself.
+It lives in the state only, leaving the DOM `placeholder` attribute untouched for you to render.
 
 `validationError` is
-[`getValidationError`](/core/reference/phone-number/#getvalidationerror) for the current value. An
-empty field reports `EMPTY`.
+[`getValidationError`](/core/reference/phone-number/#getvalidationerror) for the current value,
+`EMPTY` for an empty field.
 
 ## Covered events
 
 - Typing, including IME composition (`insertText`, `insertReplacementText`, `compositionend`)
-- Paste, drop, yank (`insertFromPaste`, `insertFromDrop`, `insertFromYank`): pasted text that holds
-  a whole international number is taken as that number, as
+- Paste, drop, and yank (`insertFromPaste`, `insertFromDrop`, `insertFromYank`), where pasted text
+  holding a whole international number is taken as this number, as
   [`insert`](/core/reference/input-controller/#insert) describes
 - Deletes, including cut and drag-out (`deleteContentBackward`, `deleteContentForward`,
   `deleteByCut`, `deleteByDrag`, `deleteContent`)
-- Word deletes (`deleteWordBackward`, `deleteWordForward`): each consumes one digit group, skipping
-  adjacent formatting
+- Word deletes (`deleteWordBackward`, `deleteWordForward`), each consuming one digit group and
+  skipping adjacent formatting
 - Line deletes (`deleteSoftLineBackward`, `deleteHardLineBackward`, `deleteSoftLineForward`,
   `deleteHardLineForward`, `deleteEntireSoftLine`, `deleteEntireHardLine`)
-- Undo and redo: the native `historyUndo` and `historyRedo` input types, plus Cmd/Ctrl+Z,
+- Undo and redo through the native `historyUndo` and `historyRedo` input types, plus Cmd/Ctrl+Z,
   Cmd/Ctrl+Shift+Z, and Cmd/Ctrl+Y
-- Browser autofill and password managers: a value that arrives with an `input` event and no
-  `beforeinput` is read back from the field. A browser fills the number the way the user stored it,
-  usually in national form with the trunk prefix. The field parses that text against its region
-  and, when it is a valid number there, takes it as that number
+- Browser autofill and password managers, whose value arrives with an `input` event and no
+  `beforeinput` and is read back from the field. Browsers fill the number the way the user stored
+  it, usually in national form with the national prefix, which the field parses against its region
+  and adopts when it is valid there
 
-The widget owns every edit of the value. It cancels each `beforeinput` it performs and each one it
+The widget owns every edit of the value. It cancels each `beforeinput` it handles and each one it
 does not recognize. Two types pass untouched, `insertLineBreak` and `insertParagraph`, which change
-nothing in a single-line input and let Enter submit the form. An insert whose text the event does
-not carry also passes. The `input` event that follows reads the result back through the controller.
+nothing in a single-line input and let Enter submit the form. Inserts whose text the event does not
+carry pass as well, with the following `input` event reading the result back through the
+controller. Read-only and disabled inputs receive no edit. Their `beforeinput` events and undo keys
+pass untouched.
 
 ## Members
 
@@ -130,8 +140,8 @@ setValue(value: string): void;
 ```
 
 Replaces the value through the controller's
-[`setValue`](/core/reference/input-controller/#setvalue), writes the result back, then emits. A
-script that assigns `input.value` directly fires no event. Push such values through this method.
+[`setValue`](/core/reference/input-controller/#setvalue), writes the result back, then emits.
+Assigning `input.value` directly fires no event. Push such values through this method.
 
 ### setRegion
 
@@ -148,8 +158,8 @@ Switches the region through the controller's
 setRegionFilter(regions: readonly RegionCode[] | null): void;
 ```
 
-Applies the [region filter](/core/reference/input-controller/#setregionfilter), then emits. An
-equal filter value is a no-op.
+Applies the [region filter](/core/reference/input-controller/#setregionfilter), then emits. Equal
+filter values are a no-op.
 
 ### setNumberTypeFilter
 
@@ -158,7 +168,7 @@ setNumberTypeFilter(numberTypes: readonly NumberType[] | null): void;
 ```
 
 Applies the [number-type filter](/core/reference/input-controller/#setnumbertypefilter), then
-emits. An equal filter value is a no-op.
+emits. Equal filter values are a no-op.
 
 ### undo
 
@@ -225,7 +235,7 @@ field behaves as a plain input again.
 
 ## Pair with a region picker
 
-A [`RegionPicker`](/web-sdk/region-picker/) created with the phone sends each pick to
-[`setRegion`](#setregion) and follows the phone's resolved [`region`](#phoneinputstate).
+The [`RegionPicker`](/web-sdk/region-picker/) created with the phone sends each pick to
+[`setRegion`](#setregion), while
 [`attachRegionPicker`](/web-sdk/region-picker/#attachregionpicker) wires the DOM. The full field,
 with a live demo, is in [Build the complete field](/web-sdk/guides/complete-field/).
