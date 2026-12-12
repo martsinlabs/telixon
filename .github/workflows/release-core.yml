@@ -23,7 +23,8 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version-file: .nvmrc
+          # Trusted publishing needs npm 11.5.1 or later, which Node 24 ships.
+          node-version: 24
           cache: pnpm
           registry-url: https://registry.npmjs.org
 
@@ -56,8 +57,7 @@ jobs:
       # Re-validate published type entry points against the actual release commit.
       - run: pnpm dlx @arethetypeswrong/cli@0.18.5 --pack packages/core --ignore-rules cjs-resolves-to-esm no-resolution
 
+      # Authenticates as the package's trusted publisher through the OIDC token of this run.
       - name: Publish @telixon/core
         run: node ../../scripts/safe-publish.mjs --access public --provenance --no-git-checks
         working-directory: packages/core
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

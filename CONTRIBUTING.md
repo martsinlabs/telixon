@@ -88,9 +88,9 @@ request.
 4. The tag triggers `.github/workflows/release-<package>.yml`. It checks the tag against the package
    version, runs the build, typecheck, tests, and the published-types check (the core workflow also
    runs the conformance gate, the web-components workflow its browser suite), then publishes to npm
-   with provenance through `scripts/safe-publish.mjs`. The publish step stamps the package's
-   measured bundle size into the published manifest as `bundleSize`, which the README size badge
-   reads from the registry.
+   as the package's trusted publisher, with provenance, through `scripts/safe-publish.mjs`. The
+   publish step stamps the package's measured bundle size into the published manifest as
+   `bundleSize`, which the README size badge reads from the registry.
 5. Create the GitHub release from the tag, with the changelog section as the body.
 
 `@telixon/web-sdk`, `@telixon/angular`, and `@telixon/web-components` declare `@telixon/core` as a
