@@ -6,6 +6,8 @@ All notable changes to `@telixon/web-sdk` are documented in this file. The forma
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-11
+
 ### Added
 
 - `pendingCallingCode` on `PhoneInputState`, the calling code the field needs and the application
@@ -112,7 +114,8 @@ All notable changes to `@telixon/web-sdk` are documented in this file. The forma
 - `regionToFlagEmoji` mapping a region code to its flag emoji.
 - `@telixon/core` as a peer dependency; the engine loads through it directly.
 
-[Unreleased]: https://github.com/martsinlabs/telixon/compare/web-sdk@v1.3.0...HEAD
+[Unreleased]: https://github.com/martsinlabs/telixon/compare/web-sdk@v2.0.0...HEAD
+[2.0.0]: https://github.com/martsinlabs/telixon/compare/web-sdk@v1.3.0...web-sdk@v2.0.0
 [1.3.0]: https://github.com/martsinlabs/telixon/compare/web-sdk@v1.2.1...web-sdk@v1.3.0
 [1.2.1]: https://github.com/martsinlabs/telixon/compare/web-sdk@v1.2.0...web-sdk@v1.2.1
 [1.2.0]: https://github.com/martsinlabs/telixon/compare/web-sdk@v1.1.0...web-sdk@v1.2.0
