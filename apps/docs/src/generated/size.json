@@ -1,7 +1,7 @@
 {
   "core": {
     "artifact": "@telixon/core",
-    "measured": "21.36 kB brotli",
+    "measured": "21.22 kB brotli",
     "budget": "22 kB"
   },
   "webSdk": {
@@ -11,12 +11,12 @@
   },
   "angular": {
     "artifact": "@telixon/angular",
-    "measured": "8.85 kB brotli",
+    "measured": "8.82 kB brotli",
     "budget": "12 kB"
   },
   "webComponents": {
     "artifact": "@telixon/web-components",
-    "measured": "13.48 kB brotli",
+    "measured": "13.46 kB brotli",
     "budget": "14 kB"
   }
 }

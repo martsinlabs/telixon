@@ -367,8 +367,8 @@ importers:
   packages/core:
     dependencies:
       '@telixon/engine':
-        specifier: ^1.0.0
-        version: 1.0.1
+        specifier: ^1.0.2
+        version: 1.0.2
     devDependencies:
       '@types/google-libphonenumber':
         specifier: ^7.4.30
@@ -3065,8 +3065,8 @@ packages:
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
-  '@telixon/engine@1.0.1':
-    resolution: {integrity: sha512-YETI4S6QfSO4dLwjNwP6NRgG3pgcnz1wXFwIo1Ybt+/nFM0OI69t+JxXnCxEEyiodQ7jrNdIPU9GKLSNpXRrqw==}
+  '@telixon/engine@1.0.2':
+    resolution: {integrity: sha512-zAHAOjWmFhnWNMt9X6yPlceOsUaS/0AFBXjaRoFTI0mPbLruZ9gsGmzFfQ4qTvmheY7gwgfrpOQLGD3hywdk7g==}
     engines: {node: '>=18'}
 
   '@tybys/wasm-util@0.10.4':
@@ -8733,7 +8733,7 @@ snapshots:
 
   '@standard-schema/spec@1.1.0': {}
 
-  '@telixon/engine@1.0.1': {}
+  '@telixon/engine@1.0.2': {}
 
   '@tybys/wasm-util@0.10.4':
     dependencies:

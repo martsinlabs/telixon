@@ -1,15 +1,12 @@
 import { RegionCode } from '@telixon/engine';
 import { InputControllerState } from '../../models';
-import { DigitAlignment } from '../utils/digit-alignment';
 
 /** National controller state; carries the typed digit stream as the source of truth behind the rendered value. */
 export interface NationalControllerState extends InputControllerState {
-  /** The digits the user actually typed; rendering derives from them and never feeds back. */
+  /** The digits the user actually typed; the rendered value shows them in order and never feeds back. */
   readonly rawDigits: string;
   /** Caret position inside `rawDigits`. */
   readonly rawCaretIndex: number;
-  /** Alignment between `rawDigits` and the rendered digit characters; `null` when they coincide. */
-  readonly alignment: DigitAlignment | null;
 }
 
 /** Config for {@link createNationalInputController}. `defaultRegion` is required: the field holds one region's national number. */

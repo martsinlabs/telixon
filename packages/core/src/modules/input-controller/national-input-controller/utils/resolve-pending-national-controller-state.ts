@@ -30,6 +30,5 @@ export function resolvePendingNationalControllerState(
     pendingText,
     rawDigits: typedDigits,
     rawCaretIndex: caretIndex,
-    alignment: null,
   };
 }
