@@ -22,6 +22,10 @@ controller.insert('', '4155550132', 0, 0);
 // { value: '(415) 555-0132', region: 'US', pendingCallingCode: null, selectionStart: 14, selectionEnd: 14 }
 ```
 
+Every typed digit stays in the field. The format groups the digits it writes, while a national
+prefix or carrier code it leaves out stands in front of them as typed. `14155550132` in a US field
+shows `1 (415) 555-0132`.
+
 ### NationalInputControllerConfig
 
 | Field            | Type         | Meaning                                                                              |

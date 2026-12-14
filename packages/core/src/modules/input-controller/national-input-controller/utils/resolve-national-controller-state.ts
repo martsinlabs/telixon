@@ -1,49 +1,40 @@
 import { getRegistry } from '@telixon/core/registry';
 import {
-  formatNumber,
-  FormattedNumber,
-  FormattingContext,
   FormattingDirection,
   getNationalPrefixFormatMask,
   getRegionCallingCodeIndex,
-  getRegionNationalPrefix,
-  INPUT_MASK_VARIANT,
-  NationalPrefixRules,
   RegionCode,
   Segment,
   walkSegmentSatisfiedFormats,
 } from '@telixon/engine';
 import { NumberResolverSnapshot, NumberTypeProfileRef } from '../../../number-resolver/models';
 import { resolveFormatFromProfile } from '../../../number-resolver/resolve-format-from-profile';
-import { buildFormattingContext } from '../../../number-resolver/utils/build-formatting-context';
 import { EVERY_FORMAT_MASK } from '../../../number-resolver/utils/every-format-mask';
-import { hasMaskVariant, pickFormatMask } from '../../../number-resolver/utils/format-masks';
 import { isGeneralDescProfile } from '../../../number-resolver/utils/is-general-desc-profile';
 import { resolvePrimaryRegionIndex } from '../../../number-resolver/utils/resolve-primary-region-index';
 import { resolveRegionCodeOrFallback } from '../../../number-resolver/utils/resolve-region-code-or-fallback';
 import { resolveSatisfiedFormatMask } from '../../../number-resolver/utils/resolve-satisfied-format-mask';
 import { selectNationalFormatIndex } from '../../../number-resolver/utils/select-national-format';
 import { NationalControllerState } from '../models';
-import { buildDigitAlignment, DigitAlignment, renderedDigitsEqualTyped } from './digit-alignment';
+import { TypedNationalDigits } from './strip-typed-national-prefix';
+import { renderTypedDigits, TypedRendering } from './typed-rendering';
 
 export function resolveNationalControllerState(
   snapshot: NumberResolverSnapshot,
   profile: NumberTypeProfileRef | null,
   defaultRegionIndex: number,
-  nationalPrefixTyped: boolean,
+  typed: TypedNationalDigits,
   typedDigits: string,
-  displayDigits: string,
   typedCaretIndex: number,
-  prefixRules: NationalPrefixRules | undefined,
   direction: FormattingDirection = 'forward',
 ): NationalControllerState {
   const registry = getRegistry();
+  const { displayDigits, nationalPrefixTyped } = typed;
   const caretIndex: number = Math.max(0, Math.min(typedCaretIndex, typedDigits.length));
 
-  // Fallback (no matching format, e.g. just the national prefix) shows the typed digits directly.
+  // Fallback (no matching format, such as the national prefix alone) shows the typed digits directly.
   let formattedNationalNumber: string = typedDigits;
   let formattedNationalCaretIndex: number = caretIndex;
-  let alignment: DigitAlignment | null = null;
   let region: RegionCode | null = null;
   let appliedFormatIndex: number | null = null;
 
@@ -92,36 +83,14 @@ export function resolveNationalControllerState(
     if (formatPosition !== -1) {
       appliedFormatIndex = formatPosition;
 
-      // Group whether or not the national prefix was typed (matching Google): prefix mask with it, plain national mask otherwise.
-      const usePrefixMasks: boolean =
-        nationalPrefixTyped &&
-        hasMaskVariant(callingCodeIndex, formatPosition, INPUT_MASK_VARIANT.NATIONAL_WITH_PREFIX);
-      const variant: number = usePrefixMasks ? INPUT_MASK_VARIANT.NATIONAL_WITH_PREFIX : INPUT_MASK_VARIANT.NATIONAL;
-      const mask: string | undefined = pickFormatMask(callingCodeIndex, formatPosition, variant, displayDigits.length);
-
-      if (mask !== undefined) {
-        const nationalPrefix: string | undefined = usePrefixMasks
-          ? getRegionNationalPrefix(registry.metadata, regionIndex)
-          : undefined;
-
-        const context: FormattingContext = buildFormattingContext(
-          mask,
-          displayDigits,
-          registry.placeholders,
-          nationalPrefix,
-        );
-        // The engine places the caret by a rendered digit count. While the rendered digits read as the typed ones, the typed caret is that count and one pass renders both; a rendering that hides or adds digits needs the alignment to convert it.
-        const rendered: FormattedNumber = formatNumber(context, { rawCaretIndex: caretIndex, direction });
-        formattedNationalNumber = rendered.formatted;
-        if (renderedDigitsEqualTyped(rendered.formatted, typedDigits)) {
-          formattedNationalCaretIndex = rendered.caretIndex;
-        } else {
-          alignment = buildDigitAlignment(typedDigits, context, prefixRules, direction);
-          formattedNationalCaretIndex = formatNumber(context, {
-            rawCaretIndex: alignment.renderedDigitCountByTypedBoundary[caretIndex]!,
-            direction,
-          }).caretIndex;
-        }
+      // Without a display digit there is nothing for a mask to group, and the typed digits stand as they are.
+      const rendering: TypedRendering | null =
+        displayDigits.length === 0
+          ? null
+          : renderTypedDigits(callingCodeIndex, regionIndex, formatPosition, typed, typedDigits, caretIndex, direction);
+      if (rendering !== null) {
+        formattedNationalNumber = rendering.value;
+        formattedNationalCaretIndex = rendering.caretIndex;
       }
     }
   } else if (defaultRegionIndex !== -1) {
@@ -142,6 +111,5 @@ export function resolveNationalControllerState(
     pendingText: null,
     rawDigits: typedDigits,
     rawCaretIndex: caretIndex,
-    alignment,
   };
 }

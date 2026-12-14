@@ -7,9 +7,9 @@ import {
   getRegionCallingCodeIndex,
   getRegionNationalPrefixRules,
   NationalPrefixRules,
-  normalizeNationalNumber,
   NumberType,
   RegionCode,
+  Segment,
 } from '@telixon/engine';
 import { NumberResolver } from '../../number-resolver';
 import { NumberResolverSnapshot, NumberTypeProfileRef } from '../../number-resolver/models';
@@ -30,16 +30,13 @@ import {
 import { InternationalPasteRead, readInternationalPaste } from '../utils/read-international-paste';
 import { resolveInput } from '../utils/resolve-input';
 import { NationalControllerState, NationalInputControllerConfig } from './models';
-import { resolveNationalControllerState, resolvePendingNationalControllerState } from './utils';
-import { typedRangeForSelection } from './utils/digit-alignment';
-
-function hasTypedNationalPrefix(rawDigits: string, prefixRules: NationalPrefixRules | undefined): boolean {
-  if (!prefixRules?.nationalPrefix) {
-    return false;
-  }
-
-  return rawDigits.startsWith(prefixRules.nationalPrefix);
-}
+import {
+  resolveNationalControllerState,
+  resolvePendingNationalControllerState,
+  stripTypedNationalPrefix,
+  TypedNationalDigits,
+} from './utils';
+import { TypedEditRange, typedRangeForSelection } from './utils/typed-edit-range';
 
 class NationalInputController implements InputController {
   #history!: InputStateHistory<NationalControllerState>;
@@ -123,19 +120,18 @@ class NationalInputController implements InputController {
         ? undefined
         : getRegionNationalPrefixRules(getRegistry().metadata, this.#defaultRegionIndex);
 
-    // normalizedDigits drive validation; displayDigits drive formatting (no untyped digit shown).
-    let normalizedDigits: string = typedDigits;
-    let displayDigits: string = typedDigits;
-    if (typedDigits.length > 0 && prefixRules) {
-      const normalized = normalizeNationalNumber(typedDigits, prefixRules);
-      normalizedDigits = normalized.normalizedDigits;
-      displayDigits = normalized.displayDigits;
-    }
+    // normalizedDigits drive validation; displayDigits drive formatting. The strip is the one parsePhoneNumber applies, judged in the region's segment, and the rendering writes what it took in front.
+    const segment: Segment | null =
+      prefixRules === undefined ? null : getRegistry().segmentOf(this.#defaultCallingCodeIndex);
+    const typed: TypedNationalDigits = stripTypedNationalPrefix(
+      typedDigits,
+      prefixRules,
+      segment,
+      this.#defaultRegionIndex,
+    );
 
-    const nationalPrefixTyped: boolean = hasTypedNationalPrefix(typedDigits, prefixRules);
-
-    for (let i = 0; i < normalizedDigits.length; i++) {
-      numberResolver.advance(normalizedDigits.charCodeAt(i) - 48);
+    for (let i = 0; i < typed.normalizedDigits.length; i++) {
+      numberResolver.advance(typed.normalizedDigits.charCodeAt(i) - 48);
     }
 
     const snapshot: NumberResolverSnapshot = numberResolver.snapshot;
@@ -145,11 +141,9 @@ class NationalInputController implements InputController {
       snapshot,
       profile,
       this.#defaultRegionIndex,
-      nationalPrefixTyped,
+      typed,
       typedDigits,
-      displayDigits,
       typedCaretIndex,
-      prefixRules,
       direction,
     );
   }
@@ -170,20 +164,16 @@ class NationalInputController implements InputController {
     return false;
   }
 
-  // An edit on our own rendering maps onto the stored typed digits. A foreign value (autofill) is parsed from scratch.
+  // An edit on our own rendering maps onto the stored typed digits, whose order the rendered digits keep. A foreign value (autofill) is parsed from scratch.
   #resolveFromEdit(
     value: string,
     change: InputChange,
     direction: 'forward' | 'backward' = 'forward',
-    isDelete: boolean = false,
   ): NationalControllerState {
-    let nextState: NationalControllerState;
-
     const current: NationalControllerState = this.#history.current;
     if (value === current.value) {
       const insertedDigits: string = collectDigits(change.insertText);
-      const range = typedRangeForSelection(
-        current.alignment,
+      const range: TypedEditRange = typedRangeForSelection(
         current.rawDigits.length,
         value,
         change.selectionStart,
@@ -191,22 +181,16 @@ class NationalInputController implements InputController {
       );
       const typedDigits: string =
         current.rawDigits.slice(0, range.start) + insertedDigits + current.rawDigits.slice(range.end);
-      nextState = this.#resolveFromTyped(typedDigits, range.start + insertedDigits.length, direction);
-    } else {
-      let digits = '';
-      const caretIndex: number = resolveInput(value, change, {
-        advance(digit: number): void {
-          digits += DIGIT_CHARS[digit];
-        },
-      });
-      nextState = this.#resolveFromTyped(digits, caretIndex, direction);
+      return this.#resolveFromTyped(typedDigits, range.caretIndex + insertedDigits.length, direction);
     }
 
-    // When a delete leaves the field empty, drop the hidden typed digits too.
-    if (isDelete && nextState.value === '' && nextState.rawDigits !== '') {
-      return this.#resolveFromTyped('', 0, direction);
-    }
-    return nextState;
+    let digits = '';
+    const caretIndex: number = resolveInput(value, change, {
+      advance(digit: number): void {
+        digits += DIGIT_CHARS[digit];
+      },
+    });
+    return this.#resolveFromTyped(digits, caretIndex, direction);
   }
 
   // A pasted international number under the field's own calling code enters in the national format, as if typed. One under another calling code is left to the typed read, installed or not.
@@ -287,7 +271,6 @@ class NationalInputController implements InputController {
         value,
         { insertText: '', selectionStart: effectiveStart, selectionEnd: effectiveEnd },
         'backward',
-        true,
       ),
     );
 
@@ -314,7 +297,6 @@ class NationalInputController implements InputController {
         value,
         { insertText: '', selectionStart: effectiveStart, selectionEnd: effectiveEnd },
         'forward',
-        true,
       ),
     );
 
@@ -388,9 +370,9 @@ class NationalInputController implements InputController {
     const { pendingCallingCode, snapshot } = this.#history.current;
     if (pendingCallingCode !== null) requireCallingCode(snapshot.pendingCallingCodeIndex);
 
-    // Queries resolve the displayed value, which keeps getPhoneNumber in agreement with parsePhoneNumber of what the field shows.
+    // Queries resolve the typed digits, the read parsePhoneNumber gives them. The rendering writes every typed digit, so the same read of the shown text names the same number.
     const resolved: ResolvedNumberState = resolveNumber({
-      input: this.#history.current.value,
+      input: this.#history.current.rawDigits,
       hasLeadingPlus: false,
       seedCallingCodeIndex: -1,
       defaultRegionIndex: this.#defaultRegionIndex,

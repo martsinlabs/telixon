@@ -6,6 +6,25 @@ All notable changes to `@telixon/core` are documented in this file. The format f
 
 ## [Unreleased]
 
+### Changed
+
+- The engine dependency moves to `@telixon/engine` 1.0.2.
+- The national field shows every typed digit. Digits the format leaves out, such as a national
+  prefix or a carrier code, stand in front as typed. `0291234567` in a Belarusian field shows
+  `0 29 123-45-67`. The field dropped such digits.
+
+### Fixed
+
+- `getPhoneNumber` of a national field reads the typed digits and names the number
+  `parsePhoneNumber` gives them. It read the displayed value, which could drop a prefix.
+- The national field strips the national prefix only where the stripped digits still lead to a
+  number of the region, as `parsePhoneNumber` does. `80012345` in a Lithuanian field reports
+  `+37080012345`. It reported `+3700012345`.
+- Backspace and Delete remove the typed digit next to the caret in every position, including the
+  `8` of a Belarusian number typed without the `0` of its area code.
+- The Argentine field shows the mobile `9` from the first keystroke and keeps the literal `15` of
+  the format after a deletion.
+
 ## [2.0.0] - 2026-12-11
 
 ### Added

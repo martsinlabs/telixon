@@ -3,8 +3,8 @@ import { createNationalInputController } from '..';
 import { InputState } from '../../models';
 
 // The typed digits are the source of truth; the rendered value never re-enters the parser.
-// AR masks write literal digits into the rendering and BY hides a typed trunk zero, so these
-// regions pin the projection semantics for every re-resolving operation.
+// AR masks write literal digits into the rendering and BY writes an alternative prefix in front as
+// typed, so these regions pin the projection semantics for every re-resolving operation.
 
 describe('NationalInputController typed digit stream', () => {
   it('keeps the rendering stable across no-op filter calls (AR mask literals)', () => {
@@ -39,7 +39,7 @@ describe('NationalInputController typed digit stream', () => {
     expect(appended.value).toBe(`${seeded.value}7`);
   });
 
-  it('keeps a typed digit the BY rendering hides across a no-op filter call', () => {
+  it('keeps a typed alternative prefix in a BY field across a no-op filter call', () => {
     const controller = createNationalInputController({ defaultRegion: 'BY' });
     const seeded = controller.setValue('00234567');
 
@@ -48,7 +48,7 @@ describe('NationalInputController typed digit stream', () => {
     expect(filtered.value).toBe(seeded.value);
   });
 
-  it('restores a display-hidden digit when the region switches back', () => {
+  it('restores the rendering when the region switches back', () => {
     const controller = createNationalInputController({ defaultRegion: 'US' });
     const seeded = controller.setValue('0501234567');
 
@@ -65,7 +65,7 @@ describe('NationalInputController typed digit stream', () => {
     expect(controller.setValue(seeded.value).value).toBe(seeded.value);
   });
 
-  it('answers queries from the typed stream behind a lossy rendering', () => {
+  it('answers queries from the typed stream behind a rendering with a written prefix', () => {
     const controller = createNationalInputController({ defaultRegion: 'BY' });
     controller.setValue('80294911911');
 
@@ -83,21 +83,22 @@ describe('NationalInputController typed digit stream', () => {
     }
 
     expect(state.value).toBe('');
-    // Typing into the emptied field starts from zero digits; the hidden '9' is gone with the rest.
+    // Typing into the emptied field starts from zero digits.
     const typed = controller.insert('', '5', 0, 0);
     expect(typed.value).toBe('5');
   });
 
-  it('re-setting the shown value is a fixed point after a delete trims a mask literal (AR)', () => {
+  it('re-setting the shown value is a fixed point after a delete ends at a mask literal (AR)', () => {
     const controller = createNationalInputController({ defaultRegion: 'AR' });
     let state: InputState = controller.currentState;
-    for (const digit of '91162') {
+    for (const digit of '0111562') {
       state = controller.insert(state.value, digit, state.value.length, state.value.length);
     }
     state = controller.deleteBackward(state.value, state.value.length, state.value.length);
     state = controller.deleteBackward(state.value, state.value.length, state.value.length);
 
-    // The backward render dropped the trailing "15" literal; re-setting that value keeps it dropped.
+    // The backward render keeps the literal 15 the typed 15 stands behind; re-setting that value renders it again.
+    expect(state.value).toBe('011 15');
     expect(controller.setValue(state.value).value).toBe(state.value);
   });
 });
