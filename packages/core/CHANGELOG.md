@@ -6,6 +6,8 @@ All notable changes to `@telixon/core` are documented in this file. The format f
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-14
+
 ### Changed
 
 - The engine dependency moves to `@telixon/engine` 1.0.2.
@@ -241,7 +243,8 @@ All notable changes to `@telixon/core` are documented in this file. The format f
 - A conformance gate in CI comparing every query method with a Google libphonenumber counterpart
   against Google's source at the pinned metadata commit.
 
-[Unreleased]: https://github.com/martsinlabs/telixon/compare/core@v2.0.0...HEAD
+[Unreleased]: https://github.com/martsinlabs/telixon/compare/core@v2.0.1...HEAD
+[2.0.1]: https://github.com/martsinlabs/telixon/compare/core@v2.0.0...core@v2.0.1
 [2.0.0]: https://github.com/martsinlabs/telixon/compare/core@v1.2.1...core@v2.0.0
 [1.2.1]: https://github.com/martsinlabs/telixon/compare/core@v1.2.0...core@v1.2.1
 [1.2.0]: https://github.com/martsinlabs/telixon/compare/core@v1.1.3...core@v1.2.0
