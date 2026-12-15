@@ -42,6 +42,39 @@ export interface DocsPackage {
   readonly lines?: DocsLines;
 }
 
+// A frozen core line keeps these pages under its base.
+function coreLine(major: number): DocsLine {
+  const base = `core/v${major}`;
+  return {
+    major,
+    base,
+    sidebar: [
+      base,
+      `${base}/how-it-works`,
+      `${base}/load-the-engine`,
+      {
+        label: 'Guides',
+        items: [
+          `${base}/guides/validate-a-phone-number`,
+          `${base}/guides/build-a-phone-input`,
+          `${base}/guides/build-a-region-selector`,
+        ],
+      },
+      {
+        label: 'Reference',
+        items: [
+          `${base}/reference/parse-phone-number`,
+          `${base}/reference/phone-number`,
+          `${base}/reference/match-phone-numbers`,
+          `${base}/reference/validation-error`,
+          `${base}/reference/input-controller`,
+          `${base}/reference/region-data`,
+        ],
+      },
+    ],
+  };
+}
+
 // A frozen Angular line keeps these pages under its base.
 function angularLine(major: number): DocsLine {
   const base = `angular/v${major}`;
@@ -67,6 +100,7 @@ export const PACKAGES: readonly DocsPackage[] = [
     base: 'core',
     name: '@telixon/core',
     label: 'Core',
+    lines: { latest: 2, archived: [coreLine(1)] },
     sidebar: [
       'core',
       'core/how-it-works',

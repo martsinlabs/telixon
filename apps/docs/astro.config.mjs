@@ -13,11 +13,12 @@ function toItems(sidebar) {
 
 export default defineConfig({
   site: 'https://telixon.dev',
-  // The playground umbrella points at its only room until further rooms exist. The engine page of core 1.x moved when regions became installable.
+  // The playground umbrella points at its only room until further rooms exist. Two core pages moved
+  // in the 2.0 line. Their 1.x URLs stay reachable through the v1 tree.
   redirects: {
     '/playground': '/playground/input',
-    '/core/load-the-engine': '/core/install-regions',
-    '/core/guides/build-a-region-selector': '/core/guides/build-a-region-picker',
+    '/core/load-the-engine': '/core/v1/load-the-engine',
+    '/core/guides/build-a-region-selector': '/core/v1/guides/build-a-region-selector',
   },
   integrations: [
     starlight({
@@ -69,6 +70,8 @@ export default defineConfig({
         Sidebar: './src/components/PackageSidebar.astro',
         ThemeSelect: './src/components/ThemeToggle.astro',
       },
+      // Previous and next links stop at the edge of a line. route-data.ts drops a neighbor from another line.
+      routeMiddleware: './src/route-data.ts',
     }),
   ],
 });

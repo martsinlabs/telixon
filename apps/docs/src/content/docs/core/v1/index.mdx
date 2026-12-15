@@ -1,0 +1,122 @@
+---
+title: Getting started
+description: Install @telixon/core, load the engine, and parse a first phone number.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@telixon/core` parses, validates, and formats phone numbers. Its input controllers drive a phone
+field, with live formatting, caret placement, and undo history. All of it runs in Node.js, browsers,
+Deno, Bun, and edge runtimes, with no dependencies.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/core
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/core
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/core
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/core
+```
+
+</TabItem>
+
+<TabItem label="Deno">
+
+```sh
+deno add npm:@telixon/core
+```
+
+</TabItem>
+
+</Tabs>
+
+## Parse a number
+
+One `await` at startup loads the engine. Everything after it is synchronous.
+[Load the engine](/core/v1/load-the-engine/) covers the per-runtime builds and the synchronous entry.
+
+```ts
+import { ensureEngineReady, parsePhoneNumber } from '@telixon/core';
+
+await ensureEngineReady();
+
+const number = parsePhoneNumber('+1 (415) 555-0132');
+
+number.isValid(); // true
+number.getRegion(); // 'US'
+number.getNumberType(); // 'FIXED_LINE_OR_MOBILE'
+number.formatE164(); // '+14155550132'
+```
+
+A leading `+` reads as international. Anything else needs a
+[region to resolve against](/core/v1/reference/parse-phone-number/#defaultregion):
+
+```ts
+parsePhoneNumber('(415) 555-0132', { defaultRegion: 'US' }).formatE164(); // '+14155550132'
+```
+
+## Inspect invalid input
+
+Bad input [never throws](/core/v1/reference/parse-phone-number/). It comes back as a `PhoneNumber`
+carrying a typed reason:
+
+```ts
+const wrongLength = parsePhoneNumber('+57 321 123 456');
+
+wrongLength.isValid(); // false
+wrongLength.getValidationError(); // { kind: 'INVALID_LENGTH', possibleLengths: [8, 10, 11] }
+```
+
+Colombia dials numbers of 8, 10, and 11 digits. A nine-digit number falls in the gap. The error
+carries the lengths that exist.
+
+[`ValidationError`](/core/v1/reference/validation-error/) lists all nine variants.
+[Phone number validation in JavaScript](/core/v1/guides/validate-a-phone-number/) turns them into messages.
+
+## Drive an input
+
+An input controller takes the field's value and selection, and returns the formatted value and the
+caret to write back. Formatting starts at the first digit:
+
+```ts
+import { createNationalInputController } from '@telixon/core';
+
+const controller = createNationalInputController({ defaultRegion: 'US' });
+
+controller.insert('', '4', 0, 0);
+// { value: '(4)', region: 'US', selectionStart: 2, selectionEnd: 2 }
+
+controller.insert('(4)', '155550132', 2, 2);
+// { value: '(415) 555-0132', region: 'US', selectionStart: 14, selectionEnd: 14 }
+
+controller.getPhoneNumber().formatE164(); // '+14155550132'
+```
+
+[Build a phone input](/core/v1/guides/build-a-phone-input/) covers the field wiring.
+
+The model behind all of this is in [How Telixon works](/core/v1/how-it-works/).
