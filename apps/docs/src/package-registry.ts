@@ -95,6 +95,31 @@ function webSdkLine(major: number): DocsLine {
   };
 }
 
+// A frozen Web Components line keeps these pages under its base.
+function webComponentsLine(major: number): DocsLine {
+  const base = `web-components/v${major}`;
+  return {
+    major,
+    base,
+    sidebar: [
+      base,
+      {
+        label: 'Guides',
+        items: [
+          `${base}/guides/phone-field`,
+          `${base}/guides/region-picker`,
+          `${base}/guides/frameworks`,
+          `${base}/guides/server-rendering`,
+        ],
+      },
+      {
+        label: 'Reference',
+        items: [`${base}/phone-field`, `${base}/region-picker`, `${base}/flag`, `${base}/define`],
+      },
+    ],
+  };
+}
+
 // A frozen Angular line keeps these pages under its base.
 function angularLine(major: number): DocsLine {
   const base = `angular/v${major}`;
@@ -169,6 +194,7 @@ export const PACKAGES: readonly DocsPackage[] = [
     name: '@telixon/web-components',
     label: 'Web Components',
     logo: 'web-components',
+    lines: { latest: 2, archived: [webComponentsLine(1)] },
     sidebar: [
       'web-components',
       {
