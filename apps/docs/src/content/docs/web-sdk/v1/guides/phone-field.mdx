@@ -1,0 +1,55 @@
+---
+title: Build a phone field
+description: An international phone field built from a plain input, one createPhoneInput call, and a small render function.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import PhoneFieldDemo from '../../../../../components/PhoneFieldDemo.astro';
+import html from '../_examples/phone-field.html?raw';
+import css from '../_examples/phone-field.css?raw';
+import code from '../_examples/phone-field.js?raw';
+
+[`createPhoneInput`](/web-sdk/v1/phone-input/#createphoneinput) turns a plain `<input>` into a phone
+field. This guide builds an international one. The widget handles the events, the value, the caret,
+and the history, while your `renderStatus` function draws the status line.
+
+## Live demo
+
+Type `+14155550132`. The field formats it live to `+1 415-555-0132` and the status reads
+`Valid: US +14155550132`. Type `+442071838750` instead and the field shows `+44 20 7183 8750`,
+because the calling code selects the region.
+
+Edit in the middle of the number and the caret stays on the same digit while the groups reflow
+around it. Paste the number in any spelling that carries the calling code, `+1 (415) 555-0132` or
+`tel:+14155550132`, and it lands as `+1 415-555-0132`. Backspace and Delete skip the formatting and
+remove the nearest digit in one press. Undo and redo use Cmd/Ctrl+Z and Cmd/Ctrl+Shift+Z. A number
+with too few digits shows `TOO_SHORT`.
+
+<PhoneFieldDemo />
+
+## The code
+
+The demo and the source are the same three files. The markup is an input and a status line. The
+script is one `createPhoneInput` call in international mode with an
+[erasable plus](/core/v1/reference/input-controller/#internationalinputcontrollerconfig).
+`renderStatus` draws the status from each emitted [state](/web-sdk/v1/phone-input/#phoneinputstate).
+
+<Tabs syncKey="source">
+
+<TabItem label="HTML">
+  <Code lang="html" code={html} />
+</TabItem>
+
+<TabItem label="CSS">
+  <Code lang="css" code={css} />
+</TabItem>
+
+<TabItem label="JS">
+  <Code lang="js" code={code} />
+</TabItem>
+
+</Tabs>
+
+[Covered events](/web-sdk/v1/phone-input/#covered-events) lists every input type `PhoneInput` handles,
+IME composition and drag-and-drop included. A region picker usually sits next to this field.
+[Build a region picker](/web-sdk/v1/guides/region-picker/) adds one.

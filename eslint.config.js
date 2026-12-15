@@ -60,8 +60,9 @@ export default [
     },
   },
   {
-    // Client-side demo scripts shipped by the docs app run in the browser.
-    files: ['apps/docs/src/components/demos/**/*.js'],
+    // Client-side demo scripts shipped by the docs app run in the browser, as do the demo snapshots a
+    // frozen docs line keeps under its _examples folder.
+    files: ['apps/docs/src/components/demos/**/*.js', 'apps/docs/src/content/docs/**/_examples/**/*.js'],
     languageOptions: {
       globals: {
         document: 'readonly',

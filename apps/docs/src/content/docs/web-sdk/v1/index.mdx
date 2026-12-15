@@ -1,0 +1,119 @@
+---
+title: Getting started
+description: Install @telixon/web-sdk and bind a phone input and a region list to the DOM.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@telixon/web-sdk` is the DOM adapter for [`@telixon/core`](/core/v1/). It ships three
+headless widgets. [`PhoneInput`](/web-sdk/v1/phone-input/) drives a plain `<input>`.
+[`RegionPicker`](/web-sdk/v1/region-picker/) runs a picker's trigger and list, with
+[`attachRegionPicker`](/web-sdk/v1/region-picker/#attachregionpicker) wiring the DOM to it.
+[`RegionList`](/web-sdk/v1/region-list/) supplies the picker's rows. A
+[flag sprite](/web-sdk/v1/flags/) shows every region's flag. Try the widgets together in the
+[input playground](/playground/input/).
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/core @telixon/web-sdk
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/core @telixon/web-sdk
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/core @telixon/web-sdk
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/core @telixon/web-sdk
+```
+
+</TabItem>
+
+<TabItem label="Deno">
+
+```sh
+deno add npm:@telixon/core npm:@telixon/web-sdk
+```
+
+</TabItem>
+
+</Tabs>
+
+Your code imports both packages, because the engine loads through `@telixon/core`.
+
+## Load the engine
+
+Creating `PhoneInput` or `RegionList` before the engine is [loaded](/core/v1/load-the-engine/) throws
+`EngineNotReadyError`:
+
+```ts
+import { ensureEngineReady } from '@telixon/core';
+
+await ensureEngineReady();
+```
+
+## Attach a phone input
+
+```ts
+import { createPhoneInput } from '@telixon/web-sdk';
+
+const input = document.querySelector('input')!;
+
+const phone = createPhoneInput({ mode: 'national', defaultRegion: 'US', input });
+
+phone.subscribe((state) => {
+  input.classList.toggle('invalid', state.validationError !== null);
+});
+```
+
+Type `4155550132` and the field shows `(415) 555-0132`. The `invalid` class drops at the tenth
+digit. The last emitted [state](/web-sdk/v1/phone-input/#phoneinputstate):
+
+```ts
+// {
+//   value: '(415) 555-0132',
+//   region: 'US',
+//   selectionStart: 14,
+//   selectionEnd: 14,
+//   regionFilter: null,
+//   numberTypeFilter: null,
+//   placeholder: '(201) 555-0123',
+//   validationError: null,
+// }
+```
+
+## List the regions
+
+```ts
+import { createRegionList } from '@telixon/web-sdk';
+
+const regions = createRegionList();
+
+regions.getState().options[0];
+// { region: 'AF', callingCode: '93', displayName: 'Afghanistan', data: undefined }
+```
+
+The guides [Build a phone field](/web-sdk/v1/guides/phone-field/),
+[Build a region picker](/web-sdk/v1/guides/region-picker/), and
+[Build the complete field](/web-sdk/v1/guides/complete-field/) turn these into working fields with live
+demos.

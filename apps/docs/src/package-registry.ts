@@ -75,6 +75,26 @@ function coreLine(major: number): DocsLine {
   };
 }
 
+// A frozen Web SDK line keeps these pages under its base.
+function webSdkLine(major: number): DocsLine {
+  const base = `web-sdk/v${major}`;
+  return {
+    major,
+    base,
+    sidebar: [
+      base,
+      {
+        label: 'Guides',
+        items: [`${base}/guides/phone-field`, `${base}/guides/region-picker`, `${base}/guides/complete-field`],
+      },
+      {
+        label: 'Reference',
+        items: [`${base}/phone-input`, `${base}/region-list`, `${base}/region-picker`, `${base}/flags`],
+      },
+    ],
+  };
+}
+
 // A frozen Angular line keeps these pages under its base.
 function angularLine(major: number): DocsLine {
   const base = `angular/v${major}`;
@@ -131,6 +151,7 @@ export const PACKAGES: readonly DocsPackage[] = [
     base: 'web-sdk',
     name: '@telixon/web-sdk',
     label: 'Web SDK',
+    lines: { latest: 2, archived: [webSdkLine(1)] },
     sidebar: [
       'web-sdk',
       {
