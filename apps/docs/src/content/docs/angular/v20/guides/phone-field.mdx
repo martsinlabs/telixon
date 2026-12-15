@@ -20,7 +20,7 @@ Once the engine has loaded, the input shows the calling code of the default regi
 
 ## Show the errors
 
-An invalid number puts a [`ValidationError`](/core/reference/validation-error/) under the
+An invalid number puts a [`ValidationError`](/core/v1/reference/validation-error/) under the
 `telixonPhone` key of `control.errors`. A partial number keeps the control's value at `null`, which
 makes `required` report at the same time. The template therefore checks `telixonPhone` before
 `required`. The `message` method turns each fault kind into text.

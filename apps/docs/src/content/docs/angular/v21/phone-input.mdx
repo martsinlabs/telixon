@@ -36,7 +36,7 @@ the engine has loaded shows unformatted until the field is live.
 
 ## Validation
 
-An invalid number reports its [`ValidationError`](/core/reference/validation-error/) under
+An invalid number reports its [`ValidationError`](/core/v1/reference/validation-error/) under
 `telixonPhone`:
 
 ```ts
@@ -118,6 +118,6 @@ Moves focus into the field.
 
 ## The engine
 
-The directive calls [`ensureEngineReady`](https://github.com/martsinlabs/telixon/blob/core@v1.2.1/packages/core/README.md) after the first render. A failed
+The directive calls [`ensureEngineReady`](/core/v1/load-the-engine/#ensureengineready) after the first render. A failed
 load reports to `ErrorHandler`. [`provideTelixon`](/angular/v21/provide-telixon/) starts the same load
 at the application's first render, ahead of any field that appears later.
