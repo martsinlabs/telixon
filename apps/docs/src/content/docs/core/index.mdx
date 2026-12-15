@@ -6,9 +6,9 @@ description: Install @telixon/core, install the regions you serve, and parse a f
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 `@telixon/core` parses, validates, and formats phone numbers. Its input controllers drive a phone
-field, with live formatting, caret placement, and undo history. All of it runs in Node.js, browsers,
-Deno, Bun, and edge runtimes. The one dependency, `@telixon/engine`, carries the compiled tables of
-every region.
+field, with formatting on every keystroke, caret placement, and undo history. All of it runs in
+Node.js, browsers, Deno, Bun, and edge runtimes. The one dependency, `@telixon/engine`, carries the
+compiled tables of every region.
 
 ## Install
 
@@ -58,7 +58,7 @@ deno add npm:@telixon/core
 
 ## Parse a number
 
-Install the regions the application serves, then parse. Everything is synchronous.
+Install the regions the application serves, then parse. Both calls return synchronously.
 [Install regions](/core/install-regions/) covers installing every region at once or as a lazy chunk.
 
 ```ts

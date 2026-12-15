@@ -3,12 +3,11 @@ title: TelixonPhoneField
 description: The phone field for Signal Forms, bound through formField, with the number in E.164 and the fault as a parse error.
 ---
 
-New in `@telixon/angular` 22. The directive with the selector `input[telixonPhoneField]`, exported
-as `telixonPhoneField`. It is a `FormValueControl` for
-[Signal Forms](https://angular.dev/guide/forms/signals/overview), bound with `[formField]`. It runs
-the same [`PhoneInput`](/web-sdk/phone-input/) as [`TelixonPhoneInput`](/angular/phone-input/), the
-field for reactive and template-driven forms. Until the field is live, and on the server
-throughout, the element is a plain input.
+The directive with the selector `input[telixonPhoneField]`, exported as `telixonPhoneField`. It is
+a `FormValueControl` for [Signal Forms](https://angular.dev/guide/forms/signals/overview), bound
+with `[formField]`. It runs the same [`PhoneInput`](/web-sdk/phone-input/) as
+[`TelixonPhoneInput`](/angular/phone-input/), the field for reactive and template-driven forms.
+Until the field is live, in the browser and on the server alike, the element is a plain input.
 
 ```angular-html
 <input #phone="telixonPhoneField" [telixonPhoneField]="options" [formField]="contactForm.phone" />
@@ -24,8 +23,8 @@ attribute means `{ mode: 'international' }`. Changing the options has the same e
 ## Field value
 
 The field holds the number in E.164 while the number is valid and `null` at any other time. Values
-the form writes appear formatted in the input, as
-[`TelixonPhoneInput`](/angular/phone-input/#form-value) describes. They leave the field pristine.
+the form writes appear formatted in the input and leave the field pristine, as
+[`TelixonPhoneInput`](/angular/phone-input/#form-value) describes.
 Invalid written values stay in the model while their fault reaches `errors()`. Signal Forms marks a
 field dirty when its value changes. Partial numbers keep the value at `null`, which leaves the field
 pristine until the number becomes valid, while `TelixonPhoneInput` turns dirty on the first edit.
@@ -91,8 +90,7 @@ form's field.
 readonly disabled: InputSignalWithTransform<boolean, unknown>;
 ```
 
-Whether the field is disabled, from the form's field or from a bare attribute, which counts as
-`true`.
+Whether the field is disabled, from the schema or from a bare attribute, which counts as `true`.
 
 ### readonly
 
@@ -100,8 +98,7 @@ Whether the field is disabled, from the form's field or from a bare attribute, w
 readonly readonly: InputSignalWithTransform<boolean, unknown>;
 ```
 
-Whether the field is read-only, from the form's field or from a bare attribute, which counts as
-`true`.
+Whether the field is read-only, from the schema or from a bare attribute, which counts as `true`.
 
 ### required
 

@@ -3,13 +3,12 @@ title: '<telixon-region-picker>'
 description: The region picker element of a phone field, with its attributes, properties, templates, parts, and custom properties.
 ---
 
-The element is the region picker of a [phone field](/web-components/phone-field/), without which it
-stays inert.
-It belongs to the field around it, or to the field `for` names. The trigger shows the flag of the
-field's region and, where the field keeps the calling code out of the input, the calling code. The
-list opens in the top layer and follows the field's filters. Picks hand the region to the field and
-return focus to the input. Disabled and read-only fields make the picker inert. The class is
-`TelixonRegionPickerElement`.
+The element is the region picker of a [phone field](/web-components/phone-field/) and stays inert
+without one. It belongs to the field around it, or to the field `for` names. The trigger shows the
+flag of the field's region and, where the field keeps the calling code out of the input, the calling
+code. The list opens in the top layer and follows the field's filters. Picks hand the region to the
+field and return focus to the input. Disabled and read-only fields make the picker inert. The class
+is `TelixonRegionPickerElement`.
 
 ```html
 <telixon-phone-field name="phone" default-region="US" calling-code-in-input="false">
@@ -36,15 +35,15 @@ Values no attribute accepts surface as an error at the attribute's write.
 
 ## Properties
 
-| Property        | Type                            | Meaning                                                                                               |
-| --------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `forElement`    | `Element \| null`               | The phone field, or an element inside it. `null` leaves it to the `for` attribute.                    |
-| `anchor`        | `HTMLElement \| string \| null` | The element the popup lines up with, or a selector. `null` leaves it to the `anchor` attribute.       |
-| `popupOffset`   | `TelixonPopupOffset`            | How far the popup sits from its anchor, in pixels. Four pixels below it by default.                   |
-| `renderOption`  | `TelixonRenderOption \| null`   | Builds the row of a region. `null` leaves the rows to the `option` template or to the default markup. |
-| `renderTrigger` | `TelixonRenderTrigger \| null`  | Builds the trigger's content. `null` leaves it to the `trigger` template or to the default markup.    |
-| `picker`        | `RegionPicker \| null`          | The [web-sdk picker](/web-sdk/region-picker/) behind the element, `null` until the field is live.     |
-| `state`         | `RegionPickerState \| null`     | The picker's latest [state](/web-sdk/region-picker/#regionpickerstate).                               |
+| Property        | Type                            | Meaning                                                                                                 |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `forElement`    | `Element \| null`               | The phone field, or an element inside it. `null` leaves it to the `for` attribute.                      |
+| `anchor`        | `HTMLElement \| string \| null` | The element the popup lines up with, or a selector. `null` leaves it to the `anchor` attribute.         |
+| `popupOffset`   | `TelixonPopupOffset`            | How far the popup sits from its anchor, in pixels. Four pixels below it by default.                     |
+| `renderOption`  | `TelixonRenderOption \| null`   | Builds the row of a region. `null` leaves the rows to the `option` template or to the default markup.   |
+| `renderTrigger` | `TelixonRenderTrigger \| null`  | Builds the trigger's content. `null` leaves it to the `trigger` template or to the default markup.      |
+| `picker`        | `RegionPicker \| null`          | The [web-sdk picker](/web-sdk/region-picker/) behind the element, `null` until the field is live.       |
+| `state`         | `RegionPickerState \| null`     | The picker's latest [state](/web-sdk/region-picker/#regionpickerstate), `null` until the field is live. |
 
 ## Templates
 
@@ -63,7 +62,7 @@ part.
 | `flag`                | Every flag inside the picker, in the trigger and the rows. |
 | `calling-code`        | The calling code on the trigger.                           |
 | `chevron`             | The arrow on the trigger.                                  |
-| `popup`               | The popover with the search field and the list.            |
+| `popup`               | The popup holding the search field and the list.           |
 | `search`              | The search field.                                          |
 | `listbox`             | The list of rows.                                          |
 | `option`              | One row.                                                   |

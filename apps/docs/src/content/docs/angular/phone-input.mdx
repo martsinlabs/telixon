@@ -49,8 +49,8 @@ valid without their national prefix, such as `2071838750` in a national United K
 no error either, while the widget's own state still carries the `NATIONAL_PREFIX_MISSING` hint for
 them.
 
-The validator runs again whenever the fault changes while the value stays `null`. `control.errors`
-therefore moves from `TOO_SHORT` to `TOO_LONG` as the user keeps typing.
+`control.errors` follows the fault while the value stays `null`, moving from `TOO_SHORT` to
+`TOO_LONG` as the user keeps typing.
 
 ## The input element
 

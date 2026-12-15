@@ -60,9 +60,9 @@ bun add @telixon/web-components @telixon/web-sdk @telixon/core
 
 `@telixon/web-sdk` and `@telixon/core` are peer dependencies on their current majors, installed next
 to the package. The package exports its own elements, their types, and the tag and event names. The
-headless widgets and the flag helpers come from `@telixon/web-sdk`. The phone number API and
+headless widgets and the flag helpers come from `@telixon/web-sdk`, while the phone number API and
 `installRegions` come from `@telixon/core`. The region modules come from
-`@telixon/core/regions/<code>`, while `@telixon/core/all` installs every region at once.
+`@telixon/core/regions/<code>`, with `@telixon/core/all` installing every region at once.
 
 ## The stylesheet
 
@@ -75,8 +75,8 @@ Import it once, from the page's stylesheet or from the entry module of a bundled
 
 ## Install regions
 
-The field reads the tables of its calling code, which the application installs by region once per
-process. The demo below offers every region, installed with one call:
+The field needs the calling code of its number installed, which the application does by region
+once per process. The demo below offers every region, installed with one call:
 
 ```js
 import { installAllRegions } from '@telixon/core/all';
@@ -102,14 +102,13 @@ defineTelixonElements();
 ## The field in a form
 
 Below, a phone field with a region picker sits inside a form. Type a number, pick a region, and
-save:
+save.
 
 <WebComponentsFieldDemo />
 
-The demo runs the three files below. The markup is a form with the field around the input. The
-stylesheet lays the field out, while the script defines the elements and reads the value. The
-example is a Vite project, which resolves the package from the module script. Pages without a
-bundler load the package through an import map, as
+The demo runs the three files below, where the stylesheet lays the field out while the script
+installs every region, defines the elements, and reads the value. Vite resolves the package for the
+module script, while pages without a bundler load it through an import map, as
 [the frameworks guide](/web-components/guides/frameworks/#without-a-bundler) shows.
 
 <Tabs syncKey="source">
@@ -151,8 +150,7 @@ the United Kingdom, and type `2071838750`. The field then shows `20 7183 8750` w
 
 ## Browser support
 
-The elements need form-associated custom elements, custom states, and the Popover API. Custom
-states and the popover set the floor:
+The elements need form-associated custom elements and custom states, which set the floor:
 
 | Browser    | Version |
 | ---------- | ------- |

@@ -1,6 +1,6 @@
 ---
 title: Phone field on Angular reactive forms
-description: The phone input on an Angular reactive form, with the number formatted in the input, the value in E.164, and typed validation errors.
+description: The phone field on an Angular reactive form, with the number formatted in the input, the value in E.164, and typed validation errors.
 sidebar:
   label: Build a phone field
 ---
@@ -18,7 +18,8 @@ same number in E.164 while the number is valid and `null` at any other time.
 
 The input shows the calling code of the default region, `1`, followed by a space. Typing
 `4155550132` turns it into `1 415-555-0132`. Once the last digit is typed, the control holds
-`+14155550132`. The [options](/angular/phone-input/#options) are the ones `createPhoneInput` takes.
+`+14155550132`. The [options](/angular/phone-input/#options) are the `createPhoneInput` options
+without `input` and `initialValue`.
 
 ## Show the errors
 
@@ -54,5 +55,5 @@ The directive works with `ngModel` the same way:
 `phone` receives `+14155550132` once the number is valid and `null` at any other time.
 `model.errors` carries `telixonPhone`.
 
-[Region picker for an Angular phone input](/angular/guides/region-picker/) adds the picker next to
+[Region picker for an Angular phone field](/angular/guides/region-picker/) adds the picker next to
 the field.

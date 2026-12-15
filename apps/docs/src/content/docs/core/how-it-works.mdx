@@ -6,9 +6,9 @@ description: The parser and the input controllers walk one automaton, where a va
 Google libphonenumber's metadata is compiled ahead of time into one
 [deterministic finite automaton](https://en.wikipedia.org/wiki/Deterministic_finite_automaton)
 (DFA), stored as packed tables and shipped as `@telixon/engine`. The automaton is split by calling
-code. The directory of calling codes ships with the package, while the tables of a calling code
-arrive with the region module [installing](/core/install-regions/) it. Every answer about a phone
-number is read from those tables.
+code. The directory of calling codes comes with `@telixon/core` itself, while the tables of a
+calling code arrive with the region module [installing](/core/install-regions/) it. Every answer
+about a phone number is read from those tables.
 
 ## Parsing
 
@@ -42,8 +42,8 @@ recording exactly this. The nine variants are in
 
 `parsePhoneNumber` walks the automaton over the whole string. The input controller walks it again
 on every keystroke, over the value as it stands. It is the same walk, which makes their answers
-agree by construction. The controller hands you a `PhoneNumber` at any moment, mid-typing, once the
-calling code of the number is installed.
+agree by construction. The controller returns a `PhoneNumber` at any moment, mid-typing included,
+once the calling code of the number is installed.
 
 ```ts
 const controller = createInternationalInputController();

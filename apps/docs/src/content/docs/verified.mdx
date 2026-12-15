@@ -11,14 +11,15 @@ push. Each section names the method and the command to reproduce it.
 ## Conformance
 
 Thirteen of the fourteen [`PhoneNumber`](/core/reference/phone-number/) methods have a Google
-libphonenumber counterpart. All thirteen are compared against their counterparts. The oracle runs
-Google's own JavaScript source at the exact commit the engine was compiled from. Every mismatch it
-reports is a real behavioral difference.
+libphonenumber counterpart the oracle compares them against. The oracle runs Google's own
+JavaScript source at the exact commit the engine was compiled from. Every mismatch it reports is a
+real behavioral difference.
 
 The gate's full corpus compares the thirteen methods on 20,586 inputs each, across all 245 regions
 and the nine non-geographical calling codes, extension spellings included, while case coverage
-compares one number from every distinct case the library can produce. With the prefix sweep and both
-`isValidForRegion` sweeps counted in, the gate stands at 316,166 comparisons with zero divergences.
+compares one number from every distinct case the automaton distinguishes. With the prefix sweep and
+both `isValidForRegion` sweeps counted in, the gate stands at 316,166 comparisons with zero
+divergences.
 `isValidForRegion` is set-compared per case, with 155,380 region checks in the case-coverage sweep
 alone. Alongside them, a sweep of 9,114 deterministic pairs grades
 [`matchPhoneNumbers`](/core/reference/match-phone-numbers/) against Google's `isNumberMatch`. The
@@ -41,8 +42,8 @@ The [parity dashboard](https://proof.telixon.dev/parity.html) publishes every ru
 The benchmark measures parsing and query throughput, cold and warm, plus per-keystroke controller
 latency. Every library runs its built package, the same code a consumer installs. The run compares
 Telixon with two libraries, one of them Google's own JavaScript port run through its community npm
-wrapper. Wall-time numbers depend on hardware. The dashboard's headline is the cold median across
-the query surface, with the per-method ratios against both libraries alongside it. CodSpeed runs the
+wrapper. The dashboard's headline is the cold median across the query surface, with the per-method
+ratios against both libraries alongside it. CodSpeed runs the
 Telixon workloads of the same suite under CPU instrumentation on every pull request and flags
 regressions.
 
@@ -69,4 +70,4 @@ pnpm size
 
 The tables ship outside these entries, in the `@telixon/engine` package. Each application installs
 the regions it serves. The [bundle report](https://proof.telixon.dev/bundle.html) measures the initial
-chunk and the engine chunk of a real production build.
+chunk and the lazy chunk of the tables in a real production build.

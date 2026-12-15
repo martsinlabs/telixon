@@ -21,7 +21,8 @@ installRegions(US);
 const controller = createNationalInputController({ defaultRegion: 'US' });
 ```
 
-The field reads the tables of its calling code, installed by region once per process.
+The field needs the calling code of its number installed, which the application does by region
+once per process.
 [Install regions](/core/install-regions/) covers every region at once, which an international field
 needs.
 
@@ -61,9 +62,9 @@ input.addEventListener('beforeinput', (event) => {
 ```
 
 Type `4155550132` and the field shows `(415) 555-0132`, with the caret after the last digit.
-Pasting flows through the same handler. This minimal handler stops at typing, paste, and plain
-deletes, while word deletes, line deletes, and IME composition need branches of their own, which
-[`PhoneInput`](/web-sdk/phone-input/) from `@telixon/web-sdk` handles.
+The handler covers typing, paste, and plain deletes. Word deletes, line deletes, and IME
+composition need branches of their own, which [`PhoneInput`](/web-sdk/phone-input/) from
+`@telixon/web-sdk` carries.
 
 ## Undo and redo
 

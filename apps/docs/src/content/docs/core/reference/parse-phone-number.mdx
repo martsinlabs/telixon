@@ -11,9 +11,9 @@ Parses a phone number to validate, format, and inspect it. The leading `+` marks
 number. Without one, the digits resolve against `defaultRegion`, with the region's IDD prefix, a
 redundant leading calling code, and the national prefix all recognized and stripped. Spacing and
 punctuation are ignored. Bad input never throws, since the returned
-[`PhoneNumber`](/core/reference/phone-number/) reports why it is not valid. The number's calling
-code has to be [installed](/core/install-regions/), or the call throws
-`CallingCodeNotInstalledError`.
+[`PhoneNumber`](/core/reference/phone-number/) reports why it is not valid. The one throw is
+`CallingCodeNotInstalledError`, for a number under a calling code the application has not
+[installed](/core/install-regions/).
 
 ```ts
 parsePhoneNumber('+1 (415) 555-0132').formatE164(); // '+14155550132'
@@ -89,8 +89,8 @@ strict?: boolean;
 
 Restricts validity to `defaultRegion`. `isValid`, `getNumberType`, and
 [`getValidationError`](/core/reference/phone-number/#getvalidationerror) all follow it while the
-possibility checks and the formats ignore it. Without `defaultRegion` it has no effect. It is off
-by default.
+possibility checks and the formats ignore it. It is off by default and has no effect without
+`defaultRegion`.
 
 ```ts
 const number = parsePhoneNumber('(604) 555-0132', { defaultRegion: 'US', strict: true });

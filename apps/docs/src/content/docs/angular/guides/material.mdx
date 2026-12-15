@@ -1,6 +1,6 @@
 ---
-title: Phone input for Angular Material
-description: The phone input and the region picker inside mat-form-field, with Material's floating label, errors, and hint.
+title: Phone field for Angular Material
+description: The phone field and the region picker inside mat-form-field, with Material's floating label, errors, and hint.
 sidebar:
   label: Use it with Angular Material
 ---
@@ -23,10 +23,9 @@ while the control holds `+442071838750`. Leave the field after `2071` and Materi
 
 ## The code
 
-The demo runs the component and the stylesheet shown below. In the component, `matTextPrefix`
-places the picker on the text line of the form field. `anchor=".mdc-text-field"` names the box
-Material draws around the field, which the list lines up with. The `telixonPhone` check comes before
-the `required` check, for the reason
+In the component, `matTextPrefix` places the picker on the text line of the form field.
+`anchor=".mdc-text-field"` names the box Material draws around the field, which the list lines up
+with. The `telixonPhone` check comes before the `required` check, for the reason
 [Phone field on Angular reactive forms](/angular/guides/phone-field/#show-the-errors) gives. The
 stylesheet carries the Material theme, the flags, and one rule stripping the trigger's border and
 seating it on the text line inside the form field. The rule belongs in the global styles, because

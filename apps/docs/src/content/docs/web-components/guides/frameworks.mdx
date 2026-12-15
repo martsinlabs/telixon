@@ -12,10 +12,9 @@ import vueField from '../../../../../../../examples/web-components/kitchen-sink/
 import vueEntry from '../../../../../../../examples/web-components/kitchen-sink/src/vue/main.ts?raw';
 import viteConfig from '../../../../../../../examples/web-components/kitchen-sink/vite.config.ts?raw';
 
-The elements are custom elements, which every framework renders as markup. Each framework needs the
-call to `defineTelixonElements()` in its client entry. React and Vue take a
-[type entry](/web-components/define/#type-entries) for their templates as well. The React and Vue
-sources on this page come from the package's
+Every framework renders the elements as markup and needs the call to `defineTelixonElements()` in
+its client entry. React and Vue take a [type entry](/web-components/define/#type-entries) for their
+templates as well. The React and Vue sources on this page come from the package's
 [example](https://github.com/martsinlabs/telixon/tree/main/examples/web-components/kitchen-sink).
 
 ## React 19
@@ -103,9 +102,9 @@ under `strictTemplates`.
 
 ## Without a bundler
 
-Pages without a bundler load the package from a module script. The import map resolves the package,
+Pages without a bundler load the package from a module script. The import map points the package,
 `@telixon/core` with the region module, `@telixon/engine` with its data folder, `@telixon/web-sdk`,
-and `@telixon/web-sdk/flags` to their files, from a CDN or from the page's own copies. The sprite
+and `@telixon/web-sdk/flags` at their files, on a CDN or among the page's own copies. The sprite
 images sit next to `flags.css` and resolve from it:
 
 ```html
