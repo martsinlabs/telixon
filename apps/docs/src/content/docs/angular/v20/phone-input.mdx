@@ -4,7 +4,7 @@ description: The directive that turns an input into a phone field and a form con
 ---
 
 A directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. Once the
-engine has loaded, the directive attaches a [`PhoneInput`](/web-sdk/phone-input/) to the element
+engine has loaded, the directive attaches a [`PhoneInput`](/web-sdk/v1/phone-input/) to the element
 and registers itself as the form control's value accessor and validator. Until then the element is
 a plain input. On the server it stays a plain input.
 
@@ -15,7 +15,7 @@ a plain input. On the server it stays a plain input.
 ## Options
 
 `[telixonPhoneInput]` takes a `TelixonPhoneInputOptions`. That type is the
-[`PhoneInputOptions`](/web-sdk/phone-input/#phoneinputoptions) of `createPhoneInput` without
+[`PhoneInputOptions`](/web-sdk/v1/phone-input/#phoneinputoptions) of `createPhoneInput` without
 `input` and `initialValue`. A bare `telixonPhoneInput` attribute means `{ mode: 'international' }`.
 
 When the options change, new `regionFilter` and `numberTypeFilter` values go to the existing widget.
@@ -89,7 +89,7 @@ new options replace the widget. A picker linked through `[for]` follows that cha
 readonly state: Signal<PhoneInputState | null>;
 ```
 
-The field's latest [`PhoneInputState`](/web-sdk/phone-input/#phoneinputstate), `null` until the
+The field's latest [`PhoneInputState`](/web-sdk/v1/phone-input/#phoneinputstate), `null` until the
 engine has loaded.
 
 ### disabled

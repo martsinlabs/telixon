@@ -5,7 +5,7 @@ description: The region picker of a phone field, a trigger with the flag and a s
 
 A component with the selector `telixon-region-picker`, exported as `telixonRegionPicker`. The
 component links to a [`TelixonPhoneInput`](/angular/v21/phone-input/) through `[for]` and drives a
-[`RegionPicker`](/web-sdk/region-picker/) built on the field's widget.
+[`RegionPicker`](/web-sdk/v1/region-picker/) built on the field's widget.
 
 The field owns the region. With the calling code outside the input, or in a national field, a pick
 switches the region and keeps the typed digits. With the calling code inside the input, a pick
@@ -51,7 +51,7 @@ right-to-left text.
 Two directives mark the templates of the picker. `TelixonRegionTriggerTemplate`, with the selector
 `telixonRegionTrigger` on an `ng-template`, replaces the content of the trigger. Its context carries
 the region code as `$implicit`, available from the first render, and the region's
-[`RegionOption`](/web-sdk/region-list/#regionoption) as `option`, which is `null` until the engine
+[`RegionOption`](/web-sdk/v1/region-list/#regionoption) as `option`, which is `null` until the engine
 has loaded. `TelixonRegionOptionTemplate`, with the selector `telixonRegionOption`, replaces the
 content of every row. Its context carries the row's `RegionOption` as `$implicit`. A component that
 uses a template lists its directive in `imports` beside `TelixonRegionPicker`, with `TelixonFlag`
@@ -88,7 +88,7 @@ brings a new picker.
 readonly state: Signal<RegionPickerState | null>;
 ```
 
-The picker's latest [`RegionPickerState`](/web-sdk/region-picker/#regionpickerstate), `null`
+The picker's latest [`RegionPickerState`](/web-sdk/v1/region-picker/#regionpickerstate), `null`
 until the field is live.
 
 ## The list

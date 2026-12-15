@@ -5,7 +5,7 @@ description: The directive that formats a phone number in the input and hands th
 
 A directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. It is
 the form control's value accessor and validator. Once the engine has loaded, it attaches a
-[`PhoneInput`](/web-sdk/phone-input/) to the element. Until then, and on the server throughout, the
+[`PhoneInput`](/web-sdk/v1/phone-input/) to the element. Until then, and on the server throughout, the
 element is a plain input.
 
 ```angular-html
@@ -15,7 +15,7 @@ element is a plain input.
 ## Options
 
 `[telixonPhoneInput]` takes a `TelixonPhoneInputOptions`. That type is the
-[`PhoneInputOptions`](/web-sdk/phone-input/#phoneinputoptions) of `createPhoneInput` without
+[`PhoneInputOptions`](/web-sdk/v1/phone-input/#phoneinputoptions) of `createPhoneInput` without
 `input` and `initialValue`. A bare `telixonPhoneInput` attribute means `{ mode: 'international' }`.
 
 When the options change, new `regionFilter` and `numberTypeFilter` values go to the existing widget.
@@ -89,7 +89,7 @@ new options replace the widget. A picker linked through `[for]` follows that cha
 readonly state: Signal<PhoneInputState | null>;
 ```
 
-The field's latest [`PhoneInputState`](/web-sdk/phone-input/#phoneinputstate), `null` until the
+The field's latest [`PhoneInputState`](/web-sdk/v1/phone-input/#phoneinputstate), `null` until the
 engine has loaded.
 
 ### disabled

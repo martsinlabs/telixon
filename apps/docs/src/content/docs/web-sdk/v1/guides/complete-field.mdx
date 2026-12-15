@@ -1,0 +1,73 @@
+---
+title: Build the complete field
+description: A phone field whose region picker sets the calling code.
+---
+
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import CompleteFieldDemo from '../../../../../components/CompleteFieldDemo.astro';
+import html from '../_examples/complete-field.html?raw';
+import css from '../_examples/complete-field.css?raw';
+import code from '../_examples/complete-field.js?raw';
+
+This guide wires the [phone field](/web-sdk/v1/guides/phone-field/) and the
+[region picker](/web-sdk/v1/guides/region-picker/) into one widget, where the picker supplies the
+calling code and the input holds the rest. The [flag sprite](/web-sdk/v1/flags/) draws the flags.
+
+## Live demo
+
+Open the picker, search `canada`, and pick it. The button shows the Canadian flag and `+1`. The
+placeholder switches to a Canadian example number. Type `6045550132` and the field shows
+`604-555-0132` with the status `Valid: +16045550132`. Reopen the picker and choose United States.
+`604` still belongs to Canada, which flips the flag straight back.
+
+Undo reaches the picker as well. Cmd/Ctrl+Z steps back through the digits, then through the region
+change itself, carrying the flag and the calling code with it. Cmd/Ctrl+Shift+Z replays the whole
+sequence.
+
+Search `united k` and press Enter, or walk the rows with the arrow keys. Select the United Kingdom
+and type `07400123456`. The leading zero is the UK trunk prefix and does not belong after `+44`.
+The status reads `NATIONAL_PREFIX_PRESENT`.
+
+<CompleteFieldDemo />
+
+## The code
+
+The demo and the source are the same three files. The markup is the region button with a flag
+cell, the input, a popup with the search box and the list, and a status line.
+
+The script creates three widgets. [`createRegionList`](/web-sdk/v1/region-list/#createregionlist)
+builds the rows with US, CA, and GB pinned on top.
+[`createPhoneInput`](/web-sdk/v1/phone-input/#createphoneinput) binds the input with
+[`callingCodeInInput: false`](/core/v1/reference/input-controller/#internationalinputcontrollerconfig),
+which keeps the calling code out of the field and leaves it to the selected region.
+[`createRegionPicker`](/web-sdk/v1/region-picker/#createregionpicker) takes both. From then on the
+phone owns the region. A pick calls the phone's [`setRegion`](/web-sdk/v1/phone-input/#setregion). The
+picker follows the phone's resolved [`region`](/web-sdk/v1/phone-input/#phoneinputstate) back and
+moves the flag when the digits land in another region on the same calling code.
+
+The [`attachRegionPicker`](/web-sdk/v1/region-picker/#attachregionpicker) call matches
+[Build a region picker](/web-sdk/v1/guides/region-picker/), except that `renderTrigger` writes the
+calling code next to the flag and `returnFocusTo` sends focus to the input after a pick.
+
+The demo positions the popup itself. `positionPopup` flips it above the field when there is no
+room below. `renderStatus` draws the placeholder and the status from each emitted
+[state](/web-sdk/v1/phone-input/#phoneinputstate).
+
+When a framework component unmounts, call [`destroy`](/web-sdk/v1/region-picker/#destroy-2) on the
+attachment and on each widget.
+
+<Tabs syncKey="source">
+
+<TabItem label="HTML">
+  <Code lang="html" code={html} />
+</TabItem>
+
+<TabItem label="CSS">
+  <Code lang="css" code={css} />
+</TabItem>
+
+<TabItem label="JS">
+  <Code lang="js" code={code} />
+</TabItem>
+
+</Tabs>
