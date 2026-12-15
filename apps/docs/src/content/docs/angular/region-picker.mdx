@@ -12,9 +12,9 @@ The field owns the region. With the calling code outside the input, or in a nati
 switches the region and keeps the typed digits. With the calling code inside the input, a pick
 writes the region's calling code into the input and keeps the national digits. Under a shared
 calling code such as `+1`, the digits decide, where Canada stays picked until the typed number
-belongs to the United States. Typed numbers move the flag in every mode. Until the field is live,
-the trigger shows the flag of the field's `defaultRegion` and stays disabled. The server renders the
-same.
+belongs to the United States. Typed numbers move the flag in every mode. Until the field is live, in
+the browser and on the server alike, the trigger shows the flag of the field's `defaultRegion` and
+stays disabled.
 
 ```angular-html
 <telixon-region-picker [for]="phone" />
@@ -106,7 +106,7 @@ narrows the rows by name, region code, and calling code. Picks close the list an
 the phone field. Pressing outside the list closes it, as does focus leaving it.
 
 The search field carries the combobox role, with `aria-activedescendant` naming the row under the
-cursor. The list is the listbox. The empty text is a status region.
+cursor. The list is the listbox, while the empty text is a status region.
 
 ## Styles
 
@@ -149,5 +149,5 @@ nothing. In forced-colors mode the row under the cursor keeps an outline.
 ## Inside a form field
 
 Clicks inside the picker never reach the elements above it, since a Material form field answers any
-click inside it by focusing its input, which would close the list. [Phone input for Angular
+click inside it by focusing its input, which would close the list. [Phone field for Angular
 Material](/angular/guides/material/) has the whole recipe, with a selector as the anchor.

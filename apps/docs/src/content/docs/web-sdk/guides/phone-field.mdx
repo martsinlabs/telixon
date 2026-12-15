@@ -30,7 +30,7 @@ with too few digits show `TOO_SHORT`.
 ## The code
 
 The demo and the source are the same three files. The markup is an input and a status line. The
-script is one `createPhoneInput` call in international mode with an
+script installs every region, then makes one `createPhoneInput` call in international mode with an
 [erasable plus](/core/reference/input-controller/#internationalinputcontrollerconfig).
 `renderStatus` draws the status from each emitted [state](/web-sdk/phone-input/#phoneinputstate).
 

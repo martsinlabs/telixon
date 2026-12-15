@@ -16,7 +16,7 @@ function createPhoneInput(options: PhoneInputOptions): PhoneInput;
 ```
 
 Attaches to an `<input type="text">` or `<input type="tel">`. Any other type throws, as does a
-second attach to the same element. With the calling code not yet
+second attach to the same element. While the calling code of the value is not
 [installed](/core/install-regions/), the field stays pending, as
 [`pendingCallingCode`](#phoneinputstate) describes. [`destroy`](#destroy) releases the element.
 
@@ -72,15 +72,16 @@ type PhoneInputState = {
 `pendingCallingCode` is the calling code the field needs and the application has not
 [installed](/core/install-regions/), as digits without the `+`, or `null`. While it is set, `value`
 holds the digits as typed and `validationError` is `null`. The placeholder keeps following the
-resolved region or `defaultRegion` and is `null` only while this region is not installed.
+resolved region or `defaultRegion` and is `null` while this region is not installed.
 `getPhoneNumber` throws `CallingCodeNotInstalledError` meanwhile. The widget emits the state again
 once the code is installed, with the digits resolved.
 
 `placeholder` is the example number for the resolved region, in the field's own display shape.
 While the value resolves no region, it falls back to the configured `defaultRegion`. It is `null`
-without a region to fall back to, or when the region's tables carry no example for the configured
-type. The national US field gets `'(201) 555-0123'`, while the international field with the calling
-code inside gets `'1 201-555-0123'`, with a leading `+` when `plusPrefix` shows one.
+without a region to fall back to, while the region is not installed, or when the region has no
+example number of the configured type. The national US field gets `'(201) 555-0123'`, while the
+international field with the calling code inside gets `'1 201-555-0123'`, with a leading `+` when
+`plusPrefix` shows one.
 
 It lives in the state only, leaving the DOM `placeholder` attribute untouched for you to render.
 

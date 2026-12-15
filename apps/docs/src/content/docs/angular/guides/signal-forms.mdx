@@ -19,7 +19,7 @@ holds the same number in E.164 while the number is valid and `null` at any other
 
 The input shows the placeholder `201-555-0123`. After typing `4155550132` the input shows
 `415-555-0132` while the model holds `+14155550132`. The picker links to the field through `[for]`,
-as [Region picker for an Angular phone input](/angular/guides/region-picker/) shows for
+as [Region picker for an Angular phone field](/angular/guides/region-picker/) shows for
 `TelixonPhoneInput`.
 
 ## Show the errors
@@ -38,7 +38,7 @@ discard partial text, show the field's value again, and clear the undo history. 
 
 ## Inside Angular Material
 
-The directive sits on the same `<input>` as `matInput`, as [Phone input for Angular
+The directive sits on the same `<input>` as `matInput`, as [Phone field for Angular
 Material](/angular/guides/material/) shows for `TelixonPhoneInput`. Material reads the field's state
 through Signal Forms, which gives the field the floating label, the required marker, `aria-invalid`,
 and `mat-error`:

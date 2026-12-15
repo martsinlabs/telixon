@@ -3,9 +3,9 @@ title: '<telixon-phone-field>'
 description: The form-associated phone field element running on the input inside it, with its attributes, properties, events, and states.
 ---
 
-The element turns the `<input>` inside it into a phone field. As soon as it connects, it attaches a
-[`PhoneInput`](/web-sdk/phone-input/) to the first `<input>` without a type, or with the type `text`
-or `tel`, inside it. From then on the field is live. The input may arrive after the element or be
+The element turns the `<input>` inside it into a phone field. It is live from the moment it
+connects, when it attaches a [`PhoneInput`](/web-sdk/phone-input/) to the first `<input>` inside it
+without a type or with the type `text` or `tel`. The input may arrive after the element or be
 replaced later, with the element following it. On the server the input stays a plain `<input>`. The
 class is `TelixonPhoneFieldElement`.
 
@@ -17,23 +17,23 @@ class is `TelixonPhoneFieldElement`.
 
 ## Attributes
 
-| Attribute                 | Default         | Meaning                                                                                                                              |
-| ------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `mode`                    | `international` | `international` or `national`.                                                                                                       |
-| `default-region`          |                 | The region the field starts in. Required with `mode="national"` and with `calling-code-in-input="false"`.                            |
-| `calling-code-in-input`   | `true`          | `"false"` keeps the calling code out of the input, where the picker shows it.                                                        |
-| `plus-prefix`             | `none`          | `none`, `fixed`, or `erasable`, for the plus before a calling code inside the input.                                                 |
-| `strict`                  | absent          | Validates against the default region only.                                                                                           |
-| `region-filter`           |                 | Comma-separated region codes the field accepts.                                                                                      |
-| `number-type-filter`      |                 | Comma-separated number types the field accepts.                                                                                      |
-| `placeholder-number-type` |                 | The number type the placeholder shows.                                                                                               |
-| `auto-placeholder`        | absent          | Writes the region's example number into the input's placeholder.                                                                     |
-| `error-message`           |                 | The validation message for every fault.                                                                                              |
-| `name`                    |                 | The name the form submits the value under.                                                                                           |
-| `value`                   |                 | The number the field starts with, in E.164 or as the field reads typed text, written into an empty input. Form resets go back to it. |
-| `required`                | absent          | Reports `valueMissing` while the field holds no digits.                                                                              |
-| `disabled`                | absent          | Disables the field and its input.                                                                                                    |
-| `readonly`                | absent          | Makes the input read-only.                                                                                                           |
+| Attribute                 | Default         | Meaning                                                                                                         |
+| ------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------- |
+| `mode`                    | `international` | `international` or `national`.                                                                                  |
+| `default-region`          |                 | The region the field starts in. Required with `mode="national"` and with `calling-code-in-input="false"`.       |
+| `calling-code-in-input`   | `true`          | `"false"` keeps the calling code out of the input, where the picker shows it.                                   |
+| `plus-prefix`             | `none`          | `none`, `fixed`, or `erasable`, for the plus before a calling code inside the input.                            |
+| `strict`                  | absent          | Validates against the default region only.                                                                      |
+| `region-filter`           |                 | Comma-separated region codes the field accepts.                                                                 |
+| `number-type-filter`      |                 | Comma-separated number types the field accepts.                                                                 |
+| `placeholder-number-type` |                 | The number type the placeholder shows.                                                                          |
+| `auto-placeholder`        | absent          | Writes the region's example number into the input's placeholder.                                                |
+| `error-message`           |                 | The validation message for every fault.                                                                         |
+| `name`                    |                 | The name the form submits the value under.                                                                      |
+| `value`                   |                 | The number the field starts with, in E.164 or as typed, written into an empty input. Form resets go back to it. |
+| `required`                | absent          | Reports `valueMissing` while the field holds no digits.                                                         |
+| `disabled`                | absent          | Disables the field and its input.                                                                               |
+| `readonly`                | absent          | Makes the input read-only.                                                                                      |
 
 The first eight attributes map onto the [options of
 `createPhoneInput`](/web-sdk/phone-input/#phoneinputoptions). Values no option accepts surface as an

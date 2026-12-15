@@ -7,7 +7,7 @@ The parsed number, returned by [`parsePhoneNumber`](/core/reference/parse-phone-
 controller's [`getPhoneNumber`](/core/reference/input-controller/#getphonenumber). Fourteen methods
 query and format it. Thirteen have a Google libphonenumber counterpart and are compared with it on
 every push, as [Verified](/verified/#conformance) describes. The answers are fixed at parse time.
-Once a controller returned a `PhoneNumber`, later edits never change it.
+Later edits never change a `PhoneNumber` a controller has returned.
 
 The examples share one number:
 

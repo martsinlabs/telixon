@@ -37,9 +37,9 @@ The outer element is the cell and the inner one is the sheet. The flag is decora
 `.tlx-flag__image` is the sheet, `1600%` by `1600%` of the cell, with `sprite.png` (512 by 384
 pixels) as its background and `sprite@2x.png` (1024 by 768 pixels) from `1.5dppx` up. Until a
 script sets a transform, the stylesheet shows the neutral cell. It prints even when the browser's
-background-graphics option is off. The same two sizes sit on `:root` as `--tlx-flag-sheet-width`
-and `--tlx-flag-sheet-height`, with the neutral cell as `--tlx-flag-neutral-transform`, for an
-element painting a cell on its own box.
+background-graphics option is off. The sheet's `1600%` width and height sit on `:root` as
+`--tlx-flag-sheet-width` and `--tlx-flag-sheet-height`, with the neutral cell as
+`--tlx-flag-neutral-transform`, for an element painting a cell on its own box.
 
 Importing the stylesheet is the whole setup. Bundlers rebase its relative URLs from
 `node_modules`. Parcel needs `"@parcel/resolver-default": { "packageExports": true }` in the
@@ -99,4 +99,4 @@ regions.getState().options[0];
 
 The cells are rendered from the 4 by 3 artwork of [flag-icons](https://github.com/lipis/flag-icons),
 distributed under the MIT License. The notice ships in the package's `NOTICE` file.
-[`regionToFlagEmoji`](/web-sdk/region-list/#regiontoflagemoji) remains available for emoji.
+[`regionToFlagEmoji`](/web-sdk/region-list/#regiontoflagemoji) builds the emoji flag of a region.

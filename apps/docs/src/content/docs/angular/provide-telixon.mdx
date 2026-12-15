@@ -1,15 +1,14 @@
 ---
 title: provideTelixon
-description: The providers of @telixon/angular, which install the regions the application serves.
+description: Install the regions the application serves when it starts.
 ---
 
 ```ts
 function provideTelixon(options?: TelixonOptions): EnvironmentProviders;
 ```
 
-Adds the package's providers to an application. Every directive and component works without the
-call, which only installs the regions it is given. `ng add` registers the call without regions. Add
-the regions the application serves:
+Installs the regions the application serves when it starts. Every directive and component works
+without the call. `ng add` registers the call without regions. Pass the regions in `app.config.ts`:
 
 ```ts
 import US from '@telixon/core/regions/US';
@@ -30,6 +29,6 @@ calling code is not installed keep the digits as typed, with the value and the e
 `pendingCallingCode` set in their [state](/web-sdk/phone-input/#phoneinputstate). They resolve the
 number once the region is installed.
 
-Applications serving every region call `installAllRegions` from `@telixon/core/all` in the same
-file. `provideTelixon()` then takes no regions. [Install regions](/core/install-regions/) covers
-every way to install.
+Applications serving every region call `installAllRegions` from `@telixon/core/all` in
+`app.config.ts` and leave `provideTelixon()` without regions.
+[Install regions](/core/install-regions/) covers every way to install.

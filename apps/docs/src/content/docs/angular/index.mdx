@@ -1,6 +1,6 @@
 ---
-title: Phone input for Angular
-description: Install @telixon/angular and put a phone input with a region picker into an Angular form.
+title: Phone fields for Angular
+description: Install @telixon/angular and put a phone field with a region picker into an Angular form.
 sidebar:
   label: Getting started
 ---
@@ -12,9 +12,9 @@ import ManualSetup from './_manual-setup.mdx';
 `@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for
 an `<input>`. The user sees a formatted number while the form control holds it in E.164.
 [`TelixonPhoneField`](/angular/phone-field/) is the same field for Signal Forms.
-[`TelixonRegionPicker`](/angular/region-picker/) is the component adding the flag and a searchable
-list of regions next to the input. [`TelixonFlag`](/angular/flag/) shows the flag of a region on its
-own. All four are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
+[`TelixonRegionPicker`](/angular/region-picker/) adds the flag and a searchable list of regions next
+to the input, while [`TelixonFlag`](/angular/flag/) shows the flag of a region on its own. All four
+are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
 
 The major version follows Angular's.
 
@@ -91,8 +91,8 @@ bun add @telixon/angular @telixon/web-sdk @telixon/core
 
 `@telixon/web-sdk` and `@telixon/core` are peer dependencies on their current majors, installed next
 to the package. The package exports its own directives, components, and provider. The headless
-widgets and the flag helpers come from `@telixon/web-sdk`. The phone number API, `installRegions`,
-and the region modules come from `@telixon/core`.
+widgets and the flag helpers come from `@telixon/web-sdk`, while the phone number API,
+`installRegions`, and the region modules come from `@telixon/core`.
 
 ## The field in a form
 
@@ -117,9 +117,9 @@ control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
 
 - [Phone field on Angular reactive forms](/angular/guides/phone-field/) explains the form contract
   and the error messages.
-- [Region picker for an Angular phone input](/angular/guides/region-picker/) covers the picker and
+- [Region picker for an Angular phone field](/angular/guides/region-picker/) covers the picker and
   its styles.
 - [Phone field on Angular Signal Forms](/angular/guides/signal-forms/) puts the same field on a
   Signal Form.
-- [Phone input for Angular Material](/angular/guides/material/) puts the same field inside
+- [Phone field for Angular Material](/angular/guides/material/) puts the same field inside
   `mat-form-field`.

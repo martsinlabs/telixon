@@ -1,6 +1,6 @@
 ---
 title: Build the complete field
-description: The phone field and the region picker wired into one widget, where the picker sets the calling code.
+description: The phone field and the region picker wired into one field, where the picker sets the calling code.
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
@@ -10,7 +10,7 @@ import css from '../../../../components/demos/complete-field.css?raw';
 import code from '../../../../components/demos/complete-field.js?raw';
 
 This guide wires the [phone field](/web-sdk/guides/phone-field/) and the
-[region picker](/web-sdk/guides/region-picker/) into one widget, where the picker supplies the
+[region picker](/web-sdk/guides/region-picker/) into one field, where the picker supplies the
 calling code and the input holds the rest. The [flag sprite](/web-sdk/flags/) draws the flags.
 
 ## Live demo
@@ -33,11 +33,11 @@ The status reads `NATIONAL_PREFIX_PRESENT`.
 ## The code
 
 The demo and the source are the same three files. The markup is the region button with a flag
-cell, the input, a popup with the search box and the list, and a status line.
+cell, the input, a popup with the search field and the list, and a status line.
 
-The script creates three widgets. [`createRegionList`](/web-sdk/region-list/#createregionlist)
-builds the rows with US, CA, and GB pinned on top.
-[`createPhoneInput`](/web-sdk/phone-input/#createphoneinput) binds the input with
+The script installs every region, then creates three widgets.
+[`createRegionList`](/web-sdk/region-list/#createregionlist) builds the rows with US, CA, and GB
+pinned on top. [`createPhoneInput`](/web-sdk/phone-input/#createphoneinput) binds the input with
 [`callingCodeInInput: false`](/core/reference/input-controller/#internationalinputcontrollerconfig),
 which keeps the calling code out of the field and leaves it to the selected region.
 [`createRegionPicker`](/web-sdk/region-picker/#createregionpicker) takes both. From then on the

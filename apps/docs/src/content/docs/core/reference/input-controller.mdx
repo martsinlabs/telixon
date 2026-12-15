@@ -66,8 +66,8 @@ code is in the field, `defaultRegion` pre-fills the field with the region's code
 | `{ callingCodeInInput: true, plusPrefix }` | Calling-code digits, with `plusPrefix` deciding whether the `+` shows                                    |
 | `{ callingCodeInInput: false }`            | The international significant number, with the region from `defaultRegion` and [`setRegion`](#setregion) |
 
-`plusPrefix`, a `PlusPrefixMode`, controls the leading `+`. `'none'` never shows it, `'fixed'`
-always shows it, and `'erasable'` shows it while the value starts with one. Under `'erasable'`,
+`plusPrefix`, a `PlusPrefixMode`, controls the leading `+`. `'none'` never shows it and `'fixed'`
+always does, while `'erasable'` shows it as long as the value starts with one. Under `'erasable'`,
 backspace right after the `+` removes it. Values set without a `+` start without it, while the
 calling code seeded from `defaultRegion` starts with it.
 
@@ -86,8 +86,9 @@ interface InputState {
 The next value and selection to apply to the field. `value` is the formatted string, with the
 selection indices pointing into it.
 
-`region` is the resolved region of the value, `null` under a non-geographical calling code such as
-+800. Within a shared calling code the digits decide. `604` typed into a US field gives `CA`, unless
+`region` is the region the value resolves to, or `null` when none does, as under a non-geographical
+calling code such as +800 or behind digits completing no calling code. Within a shared calling code
+the digits decide. `604` typed into a US field gives `CA`, unless
 the field is `strict` and stays with its `defaultRegion`. `getPhoneNumber().getRegion()` still names
 the region of the digits, while `strict` leaves the number invalid outside `defaultRegion`. The
 empty field reports the configured default region, the same before the first digit and after the
@@ -112,8 +113,9 @@ insert(value: string, text: string, selectionStart: number, selectionEnd: number
 
 Replaces the selection from `selectionStart` to `selectionEnd` in `value` with `text`, then
 reformats. `text` can be one keystroke or a whole paste. Digits are read in ASCII, in fullwidth,
-and in the two Arabic-Indic scripts. Pasted text starting with a `+` and carrying a whole number
-replaces the value with it, minus any written national prefix and extension. With the calling
+and in the two Arabic-Indic scripts. Pasted text carrying a `+` before any digit and a whole
+number behind it, with or without a `tel:` scheme or a label in front, replaces the value with the
+number, minus any written national prefix and extension. With the calling
 code outside the field, the region switches to the number's own. The national field accepts the
 number only under its own calling code, while a `strict` field keeps its region. Anything else reads
 as digits.
@@ -238,12 +240,13 @@ Reading changes nothing.
 getPhoneNumber(): PhoneNumber;
 ```
 
-The current value as a [`PhoneNumber`](/core/reference/phone-number/) to query. The result equals
-`parsePhoneNumber` over what the field shows. The national field parses the displayed value with its
-`defaultRegion` and `strict`, while the international field showing the calling code parses the
-displayed digits behind a `+`, whichever way `plusPrefix` renders it. `strict` on an international
-field and any active filter narrow the result further and have no `parsePhoneNumber` equivalent.
-While `pendingCallingCode` is set, the call throws `CallingCodeNotInstalledError`.
+The current value as a [`PhoneNumber`](/core/reference/phone-number/) to query. Absent a filter or
+`strict` on an international field, the result equals `parsePhoneNumber` over what the field shows.
+The national field parses the displayed value with its `defaultRegion` and `strict`, while the
+international field showing the calling code parses the displayed digits behind a `+`, whichever
+way `plusPrefix` renders it. `strict` on an international field and any active filter narrow the
+result further and have no `parsePhoneNumber` equivalent. While `pendingCallingCode` is set, the
+call throws `CallingCodeNotInstalledError`.
 
 With the calling code kept out of the field (`callingCodeInInput: false`), the digits are read as
 typed behind the selected region's calling code, with no national prefix stripped. Typing the
@@ -263,4 +266,4 @@ The conformance suite types enumerated inputs into a controller character by cha
 requires [`getPhoneNumber`](#getphonenumber) to equal `parsePhoneNumber` of the displayed value for
 each of them, which holds the controllers to the same parity as the Google-compared
 `parsePhoneNumber`.
-The numbers are on [Verified](/verified/#conformance).
+The counts are on [Verified](/verified/#conformance).

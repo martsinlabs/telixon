@@ -7,9 +7,9 @@ Every read of a number runs on the tables of its calling code. The tables ship o
 entry, as one module per region and one more for the nine non-geographical calling codes no region
 owns. The application installs what it serves, once per process.
 
-The directory of calling codes ships with the package. `REGION_CODES`, `NUMBER_TYPES`, and
-`getCallingCodeForRegion` read only the directory. Creating a controller needs nothing installed
-either.
+The directory of calling codes comes with `@telixon/core` itself. `REGION_CODES`, `NUMBER_TYPES`,
+`getCallingCodeForRegion`, and the two controller factories read only the directory and need
+nothing installed.
 
 ## installRegions
 
@@ -147,9 +147,9 @@ Thrown by a read of a calling code not installed:
   [`regionSupportsNumberTypes`](/core/reference/region-data/#regionsupportsnumbertypes), for a
   region whose code is not installed
 
-`callingCode` holds the digits without the `+`. `region` is a region of the code, the one the call
-named or else the code's main region, and `null` for a non-geographical calling code. The message
-names the code and the import installing it.
+`callingCode` holds the digits without the `+`. `region` is the region the call named, else the
+main region of the code, with `null` for a non-geographical calling code. The message names the
+code and the import installing it.
 
 ```ts
 import { CallingCodeNotInstalledError, parsePhoneNumber } from '@telixon/core';

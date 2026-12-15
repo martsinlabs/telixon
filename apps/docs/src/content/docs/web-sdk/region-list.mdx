@@ -15,9 +15,9 @@ fires at construction, where [`getState`](#getstate) reads the initial state.
 function createRegionList<T = undefined>(options?: RegionListOptions<T>): RegionList<T>;
 ```
 
-The list needs no region installed. `numberTypeFilter` reads the number types of every region,
-which needs every region [installed](/core/install-regions/). It throws
-`CallingCodeNotInstalledError` for a region whose calling code is not installed.
+The list needs no region installed. `numberTypeFilter` reads the number types of every region the
+list keeps and throws `CallingCodeNotInstalledError` for one whose calling code is not
+[installed](/core/install-regions/).
 
 ```ts
 const regions = createRegionList();
