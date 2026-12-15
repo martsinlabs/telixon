@@ -6,6 +6,8 @@ All notable changes to `@telixon/web-components` are documented in this file. Th
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
 ### Changed
 
 - `<telixon-phone-field>` goes live as soon as it connects and restores the form state then. While
@@ -47,5 +49,6 @@ All notable changes to `@telixon/web-components` are documented in this file. Th
 - Types for the `telixon-change` and `telixon-state` events, which `addEventListener` picks up on
   the element and on any ancestor they bubble to.
 
-[Unreleased]: https://github.com/martsinlabs/telixon/compare/web-components@v1.0.0...HEAD
+[Unreleased]: https://github.com/martsinlabs/telixon/compare/web-components@v2.0.0...HEAD
+[2.0.0]: https://github.com/martsinlabs/telixon/compare/web-components@v1.0.0...web-components@v2.0.0
 [1.0.0]: https://github.com/martsinlabs/telixon/releases/tag/web-components@v1.0.0
