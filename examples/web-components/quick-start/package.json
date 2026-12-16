@@ -9,7 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@telixon/web-components": "^1.0.0"
+    "@telixon/core": "^2.0.1",
+    "@telixon/web-components": "^2.0.0",
+    "@telixon/web-sdk": "^2.0.0"
   },
   "devDependencies": {
     "typescript": "~6.0.0",

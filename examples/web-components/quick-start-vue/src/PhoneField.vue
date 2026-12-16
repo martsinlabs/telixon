@@ -1,12 +1,19 @@
 <script setup lang="ts">
-import type { TelixonPhoneChangeDetail } from '@telixon/web-components';
+import type { TelixonPhoneChangeDetail, TelixonPhoneStateDetail } from '@telixon/web-components';
+import { TelixonPhoneFieldElement } from '@telixon/web-components';
 import { ref } from 'vue';
 
 const value = ref<string | null>(null);
+const error = ref('none');
 const submitted = ref('none');
 
 function onChange(event: CustomEvent<TelixonPhoneChangeDetail>): void {
   value.value = event.detail.value;
+}
+
+function onState(event: CustomEvent<TelixonPhoneStateDetail>): void {
+  const field = event.currentTarget;
+  if (field instanceof TelixonPhoneFieldElement) error.value = field.fault === null ? 'none' : field.validationMessage;
 }
 
 function onSubmit(event: Event): void {
@@ -26,6 +33,7 @@ function onSubmit(event: Event): void {
       auto-placeholder
       required
       @telixon-change="onChange"
+      @telixon-state="onState"
     >
       <telixon-region-picker></telixon-region-picker>
       <input id="phone-input" type="tel" autocomplete="tel" />
@@ -33,6 +41,9 @@ function onSubmit(event: Event): void {
     <button>Save</button>
     <p>
       Value: <output id="value">{{ value ?? 'null' }}</output>
+    </p>
+    <p>
+      Error: <output id="error">{{ error }}</output>
     </p>
     <p>
       Submitted: <output id="submitted">{{ submitted }}</output>
