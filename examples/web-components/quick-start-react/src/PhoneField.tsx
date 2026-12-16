@@ -1,8 +1,10 @@
+import { TelixonPhoneFieldElement } from '@telixon/web-components';
 import type {} from '@telixon/web-components/react';
 import { useState } from 'react';
 
 export function PhoneField() {
   const [value, setValue] = useState<string | null>(null);
+  const [error, setError] = useState('none');
   const [submitted, setSubmitted] = useState('none');
 
   return (
@@ -21,6 +23,11 @@ export function PhoneField() {
         auto-placeholder
         required
         ontelixon-change={(event) => setValue(event.detail.value)}
+        ontelixon-state={(event) => {
+          const field = event.currentTarget;
+          if (field instanceof TelixonPhoneFieldElement)
+            setError(field.fault === null ? 'none' : field.validationMessage);
+        }}
       >
         <telixon-region-picker />
         <input id="phone-input" type="tel" autoComplete="tel" />
@@ -28,6 +35,9 @@ export function PhoneField() {
       <button>Save</button>
       <p>
         Value: <output id="value">{value ?? 'null'}</output>
+      </p>
+      <p>
+        Error: <output id="error">{error}</output>
       </p>
       <p>
         Submitted: <output id="submitted">{submitted}</output>
