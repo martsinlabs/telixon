@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [codspeed()],
   resolve: { tsconfigPaths: true },
   test: {
+    // Inline projects resolve the config file themselves. On a shared server the CodSpeed config hook
+    // runs once at the root, where no project reads its benchmark provider.
+    sharedViteServer: false,
     setupFiles: ['./packages/core/src/test-setup.ts'],
     // The bench measures the built package the way a consumer runs it, with dist outside Vite's module runner.
     server: { deps: { external: [/\/packages\/core\/dist\//] } },
