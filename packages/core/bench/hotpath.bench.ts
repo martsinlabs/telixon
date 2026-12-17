@@ -2,6 +2,7 @@ import { afterAll, test, type Bench, type BenchRegistration, type BenchRunOption
 import { ADAPTERS, type PhoneLibraryAdapter } from './competitors';
 import { consume, flushSink } from './consume';
 import { CORPUS } from './corpus';
+import { BENCH_TEST_TIMEOUT } from './test-timeout';
 
 afterAll(flushSink);
 
@@ -44,7 +45,7 @@ function call(adapter: PhoneLibraryAdapter, method: QueryMethod, parsed: unknown
 // runs publish under-optimized samples with inflated variance. Applied to every adapter alike.
 const PARSE_RUN_OPTIONS = { warmupTime: 1000, time: 3000 } as const;
 
-test('parsePhoneNumber (corpus pass)', async ({ bench }) => {
+test('parsePhoneNumber (corpus pass)', { timeout: BENCH_TEST_TIMEOUT }, async ({ bench }) => {
   await runAdapters(
     bench,
     ADAPTERS.map((adapter) =>
@@ -59,7 +60,7 @@ test('parsePhoneNumber (corpus pass)', async ({ bench }) => {
 // ── Cold ─────────────────────────────────────────────────
 
 for (const method of QUERY_METHODS) {
-  test(`parse + ${method} (cold)`, async ({ bench }) => {
+  test(`parse + ${method} (cold)`, { timeout: BENCH_TEST_TIMEOUT }, async ({ bench }) => {
     await runAdapters(
       bench,
       ADAPTERS.map((adapter) =>
@@ -85,7 +86,7 @@ for (const adapter of ADAPTERS) {
 }
 
 for (const method of QUERY_METHODS) {
-  test(`${method} (warm, pre-parsed)`, async ({ bench }) => {
+  test(`${method} (warm, pre-parsed)`, { timeout: BENCH_TEST_TIMEOUT }, async ({ bench }) => {
     await runAdapters(
       bench,
       ADAPTERS.map((adapter) => {
