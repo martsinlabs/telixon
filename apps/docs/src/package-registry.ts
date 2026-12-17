@@ -3,8 +3,10 @@
 // Adding a package here (plus its content folder) is the whole registration step.
 //
 // Versioning contract: the latest line lives at the package root; an earlier line is a frozen copy
-// of its docs in a version subfolder, registered under `archivedLines`. Sidebar groups must not
-// autogenerate from a package root, or they would swallow the version subfolders.
+// of its docs in a version subfolder, registered under `archivedLines`. The docs of a line not yet
+// released wait in `src/unreleased/<package>`, outside the content collection, with their imports
+// written for the package root they move to at the release. Sidebar groups must not autogenerate
+// from a package root, or they would swallow the version subfolders.
 
 /** One sidebar entry: a page slug, or a labeled group of page slugs. */
 export type SidebarEntry = string | { readonly label: string; readonly items: readonly string[] };

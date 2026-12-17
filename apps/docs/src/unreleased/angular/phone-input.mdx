@@ -1,0 +1,128 @@
+---
+title: TelixonPhoneInput
+description: The directive formatting a phone number in the input and handing the form control its E.164 value.
+---
+
+The directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. It is
+the form control's value accessor and validator. After the first render in the browser, it attaches
+a [`PhoneInput`](/web-sdk/phone-input/) to the element, which makes the field live. On the server
+the element is a plain input.
+
+```angular-html
+<input #phone="telixonPhoneInput" [telixonPhoneInput]="options" [formControl]="control" />
+```
+
+## Options
+
+`[telixonPhoneInput]` takes a `TelixonPhoneInputOptions`, the
+[`PhoneInputOptions`](/web-sdk/phone-input/#phoneinputoptions) of `createPhoneInput` without `input`
+and `initialValue`. The bare `telixonPhoneInput` attribute means `{ mode: 'international' }`.
+
+When the options change, new `regionFilter` and `numberTypeFilter` values go to the existing widget.
+Any other change replaces the widget. Valid numbers move into the new widget, which shows them in
+its own format, while any other text stays in the input, where the new widget reads it. Fields
+holding only a calling code start over, where a new `defaultRegion` seeds its own calling code.
+
+## Form value
+
+The control holds the number in E.164 while the number is valid and `null` at any other time. The
+control turns dirty on the first edit, the way any input does.
+
+Values written by the form show in the input the way the field formats numbers. With the calling
+code outside the input, `+442071838750` shows as `20 7183 8750`, with the United Kingdom as the
+region. The national field shows the same value as `020 7183 8750`. With the calling code inside
+the input it shows as `44 20 7183 8750`. Writes leave the control pristine. Values written before
+the field is live show unformatted until then.
+
+## Validation
+
+Invalid numbers report their [`ValidationError`](/core/reference/validation-error/) under
+`telixonPhone`:
+
+```ts
+control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
+```
+
+Fields with no digits after the calling code report no error, leaving emptiness to
+`Validators.required`. The seeded calling code of an untouched field counts as no digits. Numbers
+valid without their national prefix, such as `2071838750` in a national United Kingdom field, report
+no error either, while the widget's own state still carries the `NATIONAL_PREFIX_MISSING` hint for
+them.
+
+`control.errors` follows the fault while the value stays `null`, moving from `TOO_SHORT` to
+`TOO_LONG` as the user keeps typing.
+
+## The input element
+
+`type="tel"` shows the phone keypad on iOS and Android. `autocomplete="tel"` lets the browser fill
+the number from the user's profile, where the autofilled value replaces the field's text and is read
+against the field's region. Keep the input's font size at 16 px or larger, because iOS Safari zooms
+into a smaller field on focus. `enterkeyhint="done"` labels the keyboard's action key on the last
+field of a form. Leave `maxlength` off, since Chrome autofills the national number without its
+calling code when the whole number does not fit.
+
+The input keeps its native textbox role and the label you give it. Formatting makes no announcement
+of its own, while a screen reader reads the current value when the field takes focus.
+
+## Members
+
+### options
+
+```ts
+readonly options: InputSignalWithTransform<TelixonPhoneInputOptions, TelixonPhoneInputOptions | ''>;
+```
+
+The options the field runs with.
+
+### phone
+
+```ts
+readonly phone: Signal<PhoneInput | null>;
+```
+
+The web-sdk widget behind the field, `null` until the field is live. The signal changes when new
+options replace the widget, which a picker linked through `[for]` follows.
+
+### state
+
+```ts
+readonly state: Signal<PhoneInputState | null>;
+```
+
+The field's latest [`PhoneInputState`](/web-sdk/phone-input/#phoneinputstate), `null` until the
+field is live.
+
+### disabled
+
+```ts
+readonly disabled: Signal<boolean>;
+```
+
+Whether the form has disabled the control.
+
+### element
+
+```ts
+readonly element: HTMLInputElement;
+```
+
+The input the directive sits on.
+
+### focus
+
+```ts
+focus(options?: FocusOptions): void;
+```
+
+Moves focus into the field.
+
+## TelixonPhoneHost
+
+The type of the picker's `for` input. `TelixonPhoneInput` and
+[`TelixonPhoneField`](/angular/phone-field/) both fit it.
+
+## Regions
+
+The field needs the calling code of its number installed, which
+[`provideTelixon`](/angular/provide-telixon/) does when the application starts. Until then the field
+keeps the digits as typed, with the value and the error `null`.

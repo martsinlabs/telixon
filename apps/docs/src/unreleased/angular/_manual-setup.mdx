@@ -1,0 +1,23 @@
+Then add the flags stylesheet to the application's styles:
+
+```css
+/* styles.css */
+@import '@telixon/angular/flags/flags.css';
+```
+
+Register the providers:
+
+```ts
+// app.config.ts
+import { type ApplicationConfig } from '@angular/core';
+import { provideTelixon } from '@telixon/angular';
+import US from '@telixon/core/regions/US';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ regions: [US] })],
+};
+```
+
+The flags come from the [sprite sheet](/angular/flag/) the stylesheet loads.
+[`provideTelixon`](/angular/provide-telixon/) installs the regions the application serves when it
+starts.

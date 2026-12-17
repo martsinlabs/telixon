@@ -1,0 +1,34 @@
+---
+title: provideTelixon
+description: Install the regions the application serves when it starts.
+---
+
+```ts
+function provideTelixon(options?: TelixonOptions): EnvironmentProviders;
+```
+
+Installs the regions the application serves when it starts. Every directive and component works
+without the call. `ng add` registers the call without regions. Pass the regions in `app.config.ts`:
+
+```ts
+import US from '@telixon/core/regions/US';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ regions: [US] })],
+};
+```
+
+## TelixonOptions
+
+| Field     | Type                      | Meaning                                                                                                                 |
+| --------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `regions` | `readonly PackedRegion[]` | The regions to install when the application starts, each imported from `@telixon/core/regions/<code>`. None by default. |
+
+The regions install on the server and in the browser alike, before any field renders. Fields whose
+calling code is not installed keep the digits as typed, with the value and the error `null` and
+`pendingCallingCode` set in their [state](/web-sdk/phone-input/#phoneinputstate). They resolve the
+number once the region is installed.
+
+Applications serving every region call `installAllRegions` from `@telixon/core/all` in
+`app.config.ts` and leave `provideTelixon()` without regions.
+[Install regions](/core/install-regions/) covers every way to install.
