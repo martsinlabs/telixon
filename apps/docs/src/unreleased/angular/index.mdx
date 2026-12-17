@@ -1,0 +1,125 @@
+---
+title: Phone fields for Angular
+description: Install @telixon/angular and put a phone field with a region picker into an Angular form.
+sidebar:
+  label: Getting started
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import contact from '../../../../../../examples/angular/kitchen-sink/src/app/docs/getting-started.ts?raw';
+import ManualSetup from './_manual-setup.mdx';
+
+`@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for
+an `<input>`. The user sees a formatted number while the form control holds it in E.164.
+[`TelixonPhoneField`](/angular/phone-field/) is the same field for Signal Forms.
+[`TelixonRegionPicker`](/angular/region-picker/) adds the flag and a searchable list of regions next
+to the input, while [`TelixonFlag`](/angular/flag/) shows the flag of a region on its own. All four
+are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
+
+The major version follows Angular's.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="Angular CLI">
+
+```sh
+ng add @telixon/angular
+```
+
+`ng add` installs the package with `@telixon/web-sdk` and `@telixon/core`, adds the flags stylesheet
+to the application's styles, and registers `provideTelixon`. Pass it the regions the application
+serves:
+
+```ts
+// app.config.ts
+import { type ApplicationConfig } from '@angular/core';
+import { provideTelixon } from '@telixon/angular';
+import US from '@telixon/core/regions/US';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ regions: [US] })],
+};
+```
+
+[Install regions](/core/install-regions/) covers every region at once and the lazy chunk.
+
+</TabItem>
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/angular @telixon/web-sdk @telixon/core
+```
+
+<ManualSetup />
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/angular @telixon/web-sdk @telixon/core
+```
+
+<ManualSetup />
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/angular @telixon/web-sdk @telixon/core
+```
+
+<ManualSetup />
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/angular @telixon/web-sdk @telixon/core
+```
+
+<ManualSetup />
+
+</TabItem>
+
+</Tabs>
+
+`@telixon/web-sdk` and `@telixon/core` are peer dependencies on their current majors, installed next
+to the package. The package exports its own directives, components, and provider. The headless
+widgets and the flag helpers come from `@telixon/web-sdk`, while the phone number API,
+`installRegions`, and the region modules come from `@telixon/core`.
+
+## The field in a form
+
+The phone field and the region picker below are linked through `[for]`:
+
+<Code lang="ts" code={contact} title="contact.ts" />
+
+The same field runs on StackBlitz,
+[on its own](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start),
+[inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-material),
+[on a Signal Form](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-signal-forms),
+or [on a Signal Form inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-signal-forms-material).
+
+At first the picker shows the United States flag and the field shows the placeholder
+`201-555-0123`. After typing `4155550132` the field shows `415-555-0132` while the control holds
+`+14155550132`. For a partial number the control holds `null` and reports the fault:
+
+```ts
+control.value; // null
+control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
+```
+
+- [Phone field on Angular reactive forms](/angular/guides/phone-field/) explains the form contract
+  and the error messages.
+- [Region picker for an Angular phone field](/angular/guides/region-picker/) covers the picker and
+  its styles.
+- [Phone field on Angular Signal Forms](/angular/guides/signal-forms/) puts the same field on a
+  Signal Form.
+- [Phone field for Angular Material](/angular/guides/material/) puts the same field inside
+  `mat-form-field`.

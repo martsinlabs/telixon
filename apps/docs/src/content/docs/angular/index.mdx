@@ -6,7 +6,7 @@ sidebar:
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import contact from '../../../../../../examples/angular/kitchen-sink/src/app/docs/getting-started.ts?raw';
+import contact from './_examples/getting-started.ts?raw';
 import ManualSetup from './_manual-setup.mdx';
 
 `@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for
@@ -28,29 +28,15 @@ The major version follows Angular's.
 ng add @telixon/angular
 ```
 
-`ng add` installs the package with `@telixon/web-sdk` and `@telixon/core`, adds the flags stylesheet
-to the application's styles, and registers `provideTelixon`. Pass it the regions the application
-serves:
-
-```ts
-// app.config.ts
-import { type ApplicationConfig } from '@angular/core';
-import { provideTelixon } from '@telixon/angular';
-import US from '@telixon/core/regions/US';
-
-export const appConfig: ApplicationConfig = {
-  providers: [provideTelixon({ regions: [US] })],
-};
-```
-
-[Install regions](/core/install-regions/) covers every region at once and the lazy chunk.
+`ng add` installs the package, adds the flags stylesheet to the application's styles, and registers
+`provideTelixon` with the engine preload.
 
 </TabItem>
 
 <TabItem label="npm">
 
 ```sh
-npm install @telixon/angular @telixon/web-sdk @telixon/core
+npm install @telixon/angular
 ```
 
 <ManualSetup />
@@ -60,7 +46,7 @@ npm install @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="pnpm">
 
 ```sh
-pnpm add @telixon/angular @telixon/web-sdk @telixon/core
+pnpm add @telixon/angular
 ```
 
 <ManualSetup />
@@ -70,7 +56,7 @@ pnpm add @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="Yarn">
 
 ```sh
-yarn add @telixon/angular @telixon/web-sdk @telixon/core
+yarn add @telixon/angular
 ```
 
 <ManualSetup />
@@ -80,7 +66,7 @@ yarn add @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="Bun">
 
 ```sh
-bun add @telixon/angular @telixon/web-sdk @telixon/core
+bun add @telixon/angular
 ```
 
 <ManualSetup />
@@ -89,10 +75,8 @@ bun add @telixon/angular @telixon/web-sdk @telixon/core
 
 </Tabs>
 
-`@telixon/web-sdk` and `@telixon/core` are peer dependencies on their current majors, installed next
-to the package. The package exports its own directives, components, and provider. The headless
-widgets and the flag helpers come from `@telixon/web-sdk`, while the phone number API,
-`installRegions`, and the region modules come from `@telixon/core`.
+The package depends on `@telixon/core` and `@telixon/web-sdk` and re-exports both. One import covers
+every widget, function, and type.
 
 ## The field in a form
 

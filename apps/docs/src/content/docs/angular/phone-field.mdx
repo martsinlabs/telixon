@@ -51,7 +51,7 @@ new function rewrites the message of the error the field holds. The messages are
 
 | Fault                              | Message                                                       |
 | ---------------------------------- | ------------------------------------------------------------- |
-| `INVALID_CALLING_CODE`             | This calling code does not exist.                             |
+| `INVALID_CALLING_CODE`             | No country uses this calling code.                            |
 | `TOO_SHORT`, `POSSIBLE_LOCAL_ONLY` | This number is too short.                                     |
 | `TOO_LONG`                         | This number is too long.                                      |
 | `INVALID_LENGTH`                   | This number has the wrong length.                             |
@@ -175,8 +175,9 @@ unchanged. Inside `mat-form-field` the directive shares the input with `matInput
 field's state through Signal Forms and sets `aria-required`, `aria-invalid`, and the `mat-error`
 link on its own.
 
-## Regions
+## The engine
 
-The field needs the calling code of its number installed, which
-[`provideTelixon`](/angular/provide-telixon/) does when the application starts. Until then the field
-keeps the digits as typed, with the value and the error `null`.
+The directive calls [`ensureEngineReady`](/core/v1/load-the-engine/#ensureengineready) after the
+first render. Failed
+loads report to `ErrorHandler`. [`provideTelixon`](/angular/provide-telixon/) starts the same load
+at the application's first render, ahead of any field appearing later.

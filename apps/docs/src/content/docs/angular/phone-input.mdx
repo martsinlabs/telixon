@@ -4,9 +4,9 @@ description: The directive formatting a phone number in the input and handing th
 ---
 
 The directive with the selector `input[telixonPhoneInput]`, exported as `telixonPhoneInput`. It is
-the form control's value accessor and validator. After the first render in the browser, it attaches
-a [`PhoneInput`](/web-sdk/phone-input/) to the element, which makes the field live. On the server
-the element is a plain input.
+the form control's value accessor and validator. Once the engine has loaded, it attaches a
+[`PhoneInput`](/web-sdk/phone-input/) to the element, which makes the field live. Until then, and on
+the server throughout, the element is a plain input.
 
 ```angular-html
 <input #phone="telixonPhoneInput" [telixonPhoneInput]="options" [formControl]="control" />
@@ -121,8 +121,9 @@ Moves focus into the field.
 The type of the picker's `for` input. `TelixonPhoneInput` and
 [`TelixonPhoneField`](/angular/phone-field/) both fit it.
 
-## Regions
+## The engine
 
-The field needs the calling code of its number installed, which
-[`provideTelixon`](/angular/provide-telixon/) does when the application starts. Until then the field
-keeps the digits as typed, with the value and the error `null`.
+The directive calls [`ensureEngineReady`](/core/v1/load-the-engine/#ensureengineready) after the
+first render. Failed
+loads report to `ErrorHandler`. [`provideTelixon`](/angular/provide-telixon/) starts the same load
+at the application's first render, ahead of any field appearing later.

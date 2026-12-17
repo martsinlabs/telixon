@@ -11,13 +11,13 @@ Register the providers:
 // app.config.ts
 import { type ApplicationConfig } from '@angular/core';
 import { provideTelixon } from '@telixon/angular';
-import US from '@telixon/core/regions/US';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideTelixon({ regions: [US] })],
+  providers: [provideTelixon({ preloadEngine: true })],
 };
 ```
 
 The flags come from the [sprite sheet](/angular/flag/) the stylesheet loads.
-[`provideTelixon`](/angular/provide-telixon/) installs the regions the application serves when it
-starts.
+[`provideTelixon`](/angular/provide-telixon/) registers the package's providers. With
+`preloadEngine: true` the engine starts loading right after the first render, before any field needs
+it. Without the preload, the first field on the page loads the engine when it appears.

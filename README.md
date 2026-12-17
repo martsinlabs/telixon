@@ -57,12 +57,12 @@ number.formatE164(); // '+14155550132'
 
 ## Packages
 
-| Package                                                        | Version                                                                                                                                          | Role                                                      |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| [`@telixon/core`](packages/core/README.md)                     | [![npm](https://img.shields.io/npm/v/%40telixon%2Fcore?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/core)                     | Parsing, validation, formatting, and the input controller |
-| [`@telixon/web-sdk`](packages/web-sdk/README.md)               | [![npm](https://img.shields.io/npm/v/%40telixon%2Fweb-sdk?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/web-sdk)               | Headless phone-field widgets for a plain `<input>`        |
-| [`@telixon/web-components`](packages/web-components/README.md) | [![npm](https://img.shields.io/npm/v/%40telixon%2Fweb-components?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/web-components) | Custom elements around your own `<input>`                 |
-| [`@telixon/angular`](packages/angular/README.md)               | [![npm](https://img.shields.io/npm/v/%40telixon%2Fangular?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/angular)               | Phone field directives and region picker                  |
+| Package                                                                                                      | Version                                                                                                                                          | Role                                                      |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| [`@telixon/core`](packages/core/README.md)                                                                   | [![npm](https://img.shields.io/npm/v/%40telixon%2Fcore?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/core)                     | Parsing, validation, formatting, and the input controller |
+| [`@telixon/web-sdk`](packages/web-sdk/README.md)                                                             | [![npm](https://img.shields.io/npm/v/%40telixon%2Fweb-sdk?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/web-sdk)               | Headless phone-field widgets for a plain `<input>`        |
+| [`@telixon/web-components`](packages/web-components/README.md)                                               | [![npm](https://img.shields.io/npm/v/%40telixon%2Fweb-components?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/web-components) | Custom elements around your own `<input>`                 |
+| [`@telixon/angular`](https://github.com/martsinlabs/telixon/blob/angular@v22.0.1/packages/angular/README.md) | [![npm](https://img.shields.io/npm/v/%40telixon%2Fangular?color=26997b&label=npm)](https://www.npmjs.com/package/@telixon/angular)               | Phone field directives and region picker                  |
 
 ## Support
 
