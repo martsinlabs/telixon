@@ -334,7 +334,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20, 24]
+        # Vitest 5 runs on Node 22.12 and later. The runtime-node job keeps proving the built package on Node 18 and 20.
+        node-version: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

@@ -15,3 +15,7 @@ updates:
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
+      # A Vitest major lands together with its browser packages, which pin the same version.
+      vitest-major:
+        patterns: ['vitest', '@vitest/*']
+        update-types: ['major']

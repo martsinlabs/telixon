@@ -10,7 +10,7 @@
   "main": "index.js",
   "scripts": {
     "bench": "vitest bench --run",
-    "bench:report": "vitest bench --run --outputJson=packages/core/bench/dist/bench-raw.json && tsx packages/core/bench/measure-keystroke-latency.ts && tsx packages/core/bench/emit-artifacts.ts packages/core/bench/dist/bench-raw.json",
+    "bench:report": "vitest bench --run --reporter=default --reporter=json --outputFile.json=packages/core/bench/dist/bench-raw.json && tsx packages/core/bench/measure-keystroke-latency.ts && tsx packages/core/bench/emit-artifacts.ts packages/core/bench/dist/bench-raw.json",
     "bench:watch": "vitest bench",
     "build": "pnpm --filter \"./packages/*\" run build",
     "conformance": "vitest run --config vitest.conformance.config.ts",
@@ -25,7 +25,7 @@
     "typecheck:conformance": "tsc --noEmit -p packages/core/conformance/tsconfig.json"
   },
   "devDependencies": {
-    "@codspeed/vitest-plugin": "^5.7.1",
+    "@codspeed/vitest-plugin": "^6.1.1",
     "@eslint/js": "^10.0.1",
     "@size-limit/file": "^12.1.0",
     "@types/node": "^26.6.5",
@@ -47,7 +47,8 @@
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
-    "vitest": "^4.1.11"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.16.1",
   "pnpm": {

@@ -5,29 +5,35 @@ import { fileURLToPath } from 'node:url';
 
 // ── Types ────────────────────────────────────────────────
 
-interface RawBenchmark {
-  readonly name: string;
-  readonly rank: number;
-  readonly hz: number;
+// The JSON report of Vitest: one entry per bench file, one assertion per test, with the tasks of every `bench.compare` call under it.
+interface RawStatistics {
   readonly mean: number;
-  readonly median: number;
   readonly p99: number;
   readonly rme: number;
-  readonly sampleCount: number;
 }
 
-interface RawGroup {
-  readonly fullName: string;
+interface RawTask {
+  readonly name: string;
+  readonly latency: RawStatistics;
+  readonly throughput: RawStatistics;
+}
+
+interface RawBenchmark {
+  readonly tasks: readonly RawTask[];
+}
+
+interface RawAssertion {
+  readonly title: string;
   readonly benchmarks: readonly RawBenchmark[];
 }
 
 interface RawFile {
-  readonly filepath: string;
-  readonly groups: readonly RawGroup[];
+  readonly name: string;
+  readonly assertionResults: readonly RawAssertion[];
 }
 
 interface RawReport {
-  readonly files: readonly RawFile[];
+  readonly testResults: readonly RawFile[];
 }
 
 const TELIXON = 'telixon';
@@ -131,36 +137,32 @@ function buildBenchData(
   competitors: CompetitorVersions,
   keystrokeLatency: KeystrokeLatencyReport | null,
 ): BenchData {
-  const hotpathFile = raw.files.find((file) => file.filepath.endsWith(HOTPATH_FILE_SUFFIX));
-  const inputControllerFile = raw.files.find((file) => file.filepath.endsWith(INPUT_CONTROLLER_FILE_SUFFIX));
+  const hotpathFile = raw.testResults.find((file) => file.name.endsWith(HOTPATH_FILE_SUFFIX));
+  const inputControllerFile = raw.testResults.find((file) => file.name.endsWith(INPUT_CONTROLLER_FILE_SUFFIX));
   if (!hotpathFile) throw new Error(`hotpath bench results missing from ${HOTPATH_FILE_SUFFIX}`);
 
   const parse: HotpathRow[] = [];
   const cold: HotpathRow[] = [];
   const warm: HotpathRow[] = [];
 
-  for (const group of hotpathFile.groups) {
-    const shortName: string = stripFilePrefix(group.fullName);
+  for (const assertion of hotpathFile.assertionResults) {
     const row: HotpathRow = {
-      label: shortName,
-      results: toAdapterResults(group.benchmarks),
+      label: assertion.title,
+      results: toAdapterResults(tasksOf(assertion)),
     };
-    if (shortName === 'parsePhoneNumber (corpus pass)') parse.push(row);
-    else if (shortName.endsWith('(cold)')) cold.push(row);
-    else if (shortName.endsWith('(warm, pre-parsed)')) warm.push(row);
+    if (assertion.title === 'parsePhoneNumber (corpus pass)') parse.push(row);
+    else if (assertion.title.endsWith('(cold)')) cold.push(row);
+    else if (assertion.title.endsWith('(warm, pre-parsed)')) warm.push(row);
   }
 
   const inputController: InputControllerRow[] = [];
   if (inputControllerFile) {
-    for (const group of inputControllerFile.groups) {
-      const benchmark = group.benchmarks[0];
-      if (!benchmark) continue;
+    for (const assertion of inputControllerFile.assertionResults) {
+      const task = tasksOf(assertion)[0];
+      if (!task) continue;
       inputController.push({
-        label: stripFilePrefix(group.fullName).replace(/^input-controller: /, ''),
-        hz: benchmark.hz,
-        mean: benchmark.mean,
-        p99: benchmark.p99,
-        rme: benchmark.rme,
+        label: assertion.title.replace(/^input-controller: /, ''),
+        ...toAdapterResult(task),
       });
     }
   }
@@ -179,26 +181,30 @@ function buildBenchData(
   };
 }
 
-function stripFilePrefix(fullName: string): string {
-  const splitter = ' > ';
-  const idx = fullName.indexOf(splitter);
-  return idx === -1 ? fullName : fullName.slice(idx + splitter.length);
+// The tasks of one test, across every `bench.compare` call it made.
+function tasksOf(assertion: RawAssertion): readonly RawTask[] {
+  return assertion.benchmarks.flatMap((benchmark) => benchmark.tasks);
 }
 
-function toAdapterResults(benchmarks: readonly RawBenchmark[]): Record<Adapter, AdapterResult | null> {
+// Throughput is in operations per second and latency in milliseconds, as the console table prints them.
+function toAdapterResult(task: RawTask): AdapterResult {
+  return {
+    hz: task.throughput.mean,
+    mean: task.latency.mean,
+    p99: task.latency.p99,
+    rme: task.latency.rme,
+  };
+}
+
+function toAdapterResults(tasks: readonly RawTask[]): Record<Adapter, AdapterResult | null> {
   const out: Record<Adapter, AdapterResult | null> = {
     telixon: null,
     'libphonenumber-js': null,
     'google-libphonenumber': null,
   };
-  for (const benchmark of benchmarks) {
-    if (!isAdapter(benchmark.name)) continue;
-    out[benchmark.name] = {
-      hz: benchmark.hz,
-      mean: benchmark.mean,
-      p99: benchmark.p99,
-      rme: benchmark.rme,
-    };
+  for (const task of tasks) {
+    if (!isAdapter(task.name)) continue;
+    out[task.name] = toAdapterResult(task);
   }
   return out;
 }
