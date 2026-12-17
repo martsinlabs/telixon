@@ -11,6 +11,5 @@ packages/core/oracle/.cache
 .claude/settings.local.json
 .idea
 
-# Failure screenshots of the browser-mode tests.
-**/__screenshots__/
-**/.vitest-attachments/
+# Artifacts of the Vitest runs, the failure screenshots of the browser-mode tests included.
+.vitest/

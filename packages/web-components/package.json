@@ -68,8 +68,8 @@
     "@telixon/core": "workspace:*",
     "@telixon/web-sdk": "workspace:*",
     "@types/react": "^19.3.0",
-    "@vitest/browser": "^4.1.11",
-    "@vitest/browser-playwright": "^4.1.11",
+    "@vitest/browser": "^5.1.2",
+    "@vitest/browser-playwright": "^5.1.2",
     "vue": "^3.5.0"
   },
   "peerDependencies": {

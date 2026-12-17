@@ -1,6 +1,6 @@
 import { createInternationalInputController, type InputController } from '#dist';
 import { installAllRegions } from '#dist/all';
-import { afterAll, bench, describe } from 'vitest';
+import { afterAll, test } from 'vitest';
 import { consume, flushSink } from './consume';
 import { CORPUS } from './corpus';
 import './require-fresh-dist';
@@ -8,6 +8,9 @@ import './require-fresh-dist';
 installAllRegions();
 
 afterAll(flushSink);
+
+// Every sample calls the sink once per keystroke. A local binding keeps the export getter of Vite's module runner out of the measurement.
+const sinkResult = consume;
 
 const controller: InputController = createInternationalInputController({ initialValue: '' });
 
@@ -21,20 +24,22 @@ function typeFullNumber(numberString: string): { value: string; selectionEnd: nu
     value = state.value;
     selectionEnd = state.selectionEnd;
   }
-  consume(value);
+  sinkResult(value);
   return { value, selectionEnd };
 }
 
-describe('input-controller: type-through full number (corpus pass)', () => {
-  bench('insert per keystroke', () => {
+test('input-controller: type-through full number (corpus pass)', async ({ bench }) => {
+  await bench('insert per keystroke', () => {
     for (const entry of CORPUS) {
       typeFullNumber(entry.e164);
     }
-  });
+  }).run();
 });
 
-describe('input-controller: type-through + core PhoneNumber query methods per keystroke (corpus pass)', () => {
-  bench('insert + 7 query methods per keystroke', () => {
+test('input-controller: type-through + core PhoneNumber query methods per keystroke (corpus pass)', async ({
+  bench,
+}) => {
+  await bench('insert + 7 query methods per keystroke', () => {
     for (const entry of CORPUS) {
       controller.setValue('');
       controller.clearHistory();
@@ -45,20 +50,20 @@ describe('input-controller: type-through + core PhoneNumber query methods per ke
         value = state.value;
         selectionEnd = state.selectionEnd;
         const phoneNumber = controller.getPhoneNumber();
-        consume(phoneNumber.isValid());
-        consume(phoneNumber.isPossible());
-        consume(phoneNumber.getNumberType());
-        consume(phoneNumber.getRegion());
-        consume(phoneNumber.getNationalNumber());
-        consume(phoneNumber.getCallingCode());
-        consume(phoneNumber.formatInternational());
+        sinkResult(phoneNumber.isValid());
+        sinkResult(phoneNumber.isPossible());
+        sinkResult(phoneNumber.getNumberType());
+        sinkResult(phoneNumber.getRegion());
+        sinkResult(phoneNumber.getNationalNumber());
+        sinkResult(phoneNumber.getCallingCode());
+        sinkResult(phoneNumber.formatInternational());
       }
     }
-  });
+  }).run();
 });
 
-describe('input-controller: backspace at caret after full type-through (corpus pass)', () => {
-  bench('deleteBackward per keystroke', () => {
+test('input-controller: backspace at caret after full type-through (corpus pass)', async ({ bench }) => {
+  await bench('deleteBackward per keystroke', () => {
     for (const entry of CORPUS) {
       const typed = typeFullNumber(entry.e164);
       let value: string = typed.value;
@@ -69,25 +74,25 @@ describe('input-controller: backspace at caret after full type-through (corpus p
         selectionEnd = state.selectionEnd;
       }
     }
-  });
+  }).run();
 });
 
-describe('input-controller: type-through + undo + redo (corpus pass)', () => {
-  bench('history cycle per number', () => {
+test('input-controller: type-through + undo + redo (corpus pass)', async ({ bench }) => {
+  await bench('history cycle per number', () => {
     for (const entry of CORPUS) {
       typeFullNumber(entry.e164);
       controller.undo();
       controller.redo();
     }
-  });
+  }).run();
 });
 
-describe('input-controller: full undo back to empty + redo to full (corpus pass)', () => {
-  bench('undo every keystroke, then redo every keystroke', () => {
+test('input-controller: full undo back to empty + redo to full (corpus pass)', async ({ bench }) => {
+  await bench('undo every keystroke, then redo every keystroke', () => {
     for (const entry of CORPUS) {
       typeFullNumber(entry.e164);
       while (controller.canUndo) controller.undo();
       while (controller.canRedo) controller.redo();
     }
-  });
+  }).run();
 });
