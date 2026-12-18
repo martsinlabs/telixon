@@ -200,6 +200,7 @@ export const PACKAGES: readonly DocsPackage[] = [
           'core/reference/region-data',
         ],
       },
+      'core/upgrade',
       'verified',
     ],
   },
@@ -218,6 +219,7 @@ export const PACKAGES: readonly DocsPackage[] = [
         label: 'Reference',
         items: ['web-sdk/phone-input', 'web-sdk/region-list', 'web-sdk/region-picker', 'web-sdk/flags'],
       },
+      'web-sdk/upgrade',
     ],
   },
   {
@@ -246,6 +248,7 @@ export const PACKAGES: readonly DocsPackage[] = [
           'web-components/define',
         ],
       },
+      'web-components/upgrade',
     ],
   },
   {
@@ -255,7 +258,11 @@ export const PACKAGES: readonly DocsPackage[] = [
     logo: 'angular',
     lines: {
       latest: 22,
-      next: { major: 23, base: 'angular/next', sidebar: angularSidebar('angular/next') },
+      next: {
+        major: 23,
+        base: 'angular/next',
+        sidebar: [...angularSidebar('angular/next'), 'angular/next/upgrade'],
+      },
       archived: [angularLine(21), angularLine(20)],
     },
     sidebar: angularSidebar('angular'),

@@ -1,0 +1,132 @@
+---
+title: Upgrade from 22
+description: Move an application from @telixon/angular 22 to the 23 line by installing the peer packages and the regions it serves.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+The 23 line of `@telixon/angular` runs on `@telixon/core` 2 and `@telixon/web-sdk` 2, installed next
+to it as peer dependencies, where the application installs the regions it serves. It ships as a
+pre-release under the npm tag `next` and runs on Angular 22 until Angular 23 ships. The
+[changelog](https://github.com/martsinlabs/telixon/blob/angular@v23.0.0-next.1/packages/angular/CHANGELOG.md)
+lists every entry.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/angular@next @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/angular@next @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/angular@next @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/angular@next @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+</Tabs>
+
+22.0.1 depended on `@telixon/web-sdk` and `@telixon/core` itself. On the 23 line they are peer
+dependencies on their current majors, which the application installs next to the package. The
+Angular packages stay at 22.
+
+## Install the regions
+
+`preloadEngine` leaves `TelixonOptions`, together with the `--preload-engine` option of `ng add`.
+The directives attach after the first render and wait for a calling code the application has not
+installed, with the value and the error `null` and
+[`pendingCallingCode`](/web-sdk/phone-input/#phoneinputstate) set in their state. `regions` names
+what the application installs when it starts. The 22 configuration preloaded the engine:
+
+```ts
+// app.config.ts
+import { type ApplicationConfig } from '@angular/core';
+import { provideTelixon } from '@telixon/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ preloadEngine: true })],
+};
+```
+
+On the 23 line it installs the regions:
+
+```ts
+// app.config.ts
+import { type ApplicationConfig } from '@angular/core';
+import { provideTelixon } from '@telixon/angular';
+import US from '@telixon/core/regions/US';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideTelixon({ regions: [US] })],
+};
+```
+
+Applications serving every region call `installAllRegions` from `@telixon/core/all` in
+`app.config.ts` and leave `provideTelixon()` without regions, as the quick start does.
+[`provideTelixon`](/angular/next/provide-telixon/) covers the install on the server and in the
+browser, while [Install regions](/core/install-regions/) covers the lazy chunk.
+
+## Import from the owning package
+
+The package re-exported `@telixon/core`, `@telixon/web-sdk`, and `@telixon/web-sdk/flags`. On the
+23 line it exports its own directives, components, providers, and types. The widgets and the flag
+helpers come from `@telixon/web-sdk`, while the phone number API and the installers come from
+`@telixon/core`. The 22 component imported everything from one package:
+
+```ts
+import { TelixonPhoneInput, parsePhoneNumber, type ValidationError } from '@telixon/angular';
+```
+
+On the 23 line each name comes from its package:
+
+```ts
+import { TelixonPhoneInput } from '@telixon/angular';
+import { parsePhoneNumber, type ValidationError } from '@telixon/core';
+```
+
+## The message for an unknown calling code
+
+The default message for `INVALID_CALLING_CODE` reads `This calling code does not exist.`, in the
+form of the other messages. 22.0.1 read `No country uses this calling code.` Assertions on the text
+change with it.
+
+## Behavior changes
+
+- `TelixonPhoneInput` keeps text typed before hydration when a control with no value binds. The
+  widget reads it as an edit and hands the number to the form.
+- The parsing and formatting changes of `@telixon/core` 2.0 reach the fields, as its
+  [Behavior changes](/core/upgrade/#behavior-changes) list them.
+
+## Checklist
+
+Search the codebase for:
+
+- `preloadEngine` in `provideTelixon` calls
+- `--preload-engine` in scripts running `ng add`
+- imports from `@telixon/angular` of anything but its directives, components, providers, and types
+- `@telixon/web-sdk` and `@telixon/core` missing from `package.json`
+- templates reading `state()` without `pendingCallingCode`
+- `No country uses this calling code.` in tests

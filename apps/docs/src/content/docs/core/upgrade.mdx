@@ -1,0 +1,207 @@
+---
+title: Upgrade from 1.x
+description: Move an application from @telixon/core 1.x to 2.0 by installing the regions it serves and replacing the engine calls.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@telixon/core` 2.0 ships the tables as one module per region, which the application installs for
+the regions it serves. One build runs in every runtime. The
+[changelog](https://github.com/martsinlabs/telixon/blob/core@v2.0.1/packages/core/CHANGELOG.md)
+lists every entry.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Deno">
+
+```sh
+deno add npm:@telixon/core@2
+```
+
+</TabItem>
+
+</Tabs>
+
+The package gains one dependency, `@telixon/engine`, which the package manager installs with it.
+Pages loading from a CDN add it to their [import map](#import-maps).
+
+## Install the regions
+
+`ensureEngineReady`, `ensureEngineReadySync`, `isEngineReady`, and the `@telixon/core/sync-init`
+entry are gone. The application installs the regions it serves instead, synchronously, with the
+region readable on the next line:
+
+| 1.x                                                      | 2.0                                                                                                                                                                        |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `await ensureEngineReady()`                              | `installRegions(US)` with the region from `@telixon/core/regions/US`, or `await loadAndInstallAllRegions()` from `@telixon/core/all-lazy` for every region as a lazy chunk |
+| `ensureEngineReadySync()` from `@telixon/core/sync-init` | `installAllRegions()` from `@telixon/core/all`, every region inside the bundle                                                                                             |
+| `isEngineReady()`                                        | `isRegionInstalled(region)` or `isCallingCodeInstalled(callingCode)`                                                                                                       |
+| `EngineNotReadyError`                                    | `CallingCodeNotInstalledError`, carrying `callingCode` and `region`                                                                                                        |
+
+The 1.x program loaded the engine once at startup:
+
+```ts
+import { ensureEngineReady, parsePhoneNumber } from '@telixon/core';
+
+await ensureEngineReady();
+
+parsePhoneNumber('+1 (415) 555-0132').isValid(); // true
+```
+
+On 2.0 it installs the region, with no `await`:
+
+```ts
+import { installRegions, parsePhoneNumber } from '@telixon/core';
+import US from '@telixon/core/regions/US';
+
+installRegions(US);
+
+parsePhoneNumber('+1 (415) 555-0132').isValid(); // true
+```
+
+Regions under one calling code install together; `US` brings `CA` and the rest of `+1`.
+`parsePhoneNumber` throws `CallingCodeNotInstalledError` for a number under a calling code not
+installed. The message names the import to add. [Install regions](/core/install-regions/) covers
+the four installers and the waiters.
+
+The nine non-geographical calling codes, +800 and the others, came with the 1.x engine. The region
+modules leave them out. Applications serving them call `installNonGeographicalCallingCodes()` from
+`@telixon/core/non-geographical`, while `installAllRegions` and `loadAndInstallAllRegions` include
+them.
+
+## Pass a default region for digits without a plus
+
+On 1.x, `parsePhoneNumber('14155550132')` read `1` as the calling code and resolved to `US`. On
+2.0 the digits spell no calling code, as Google libphonenumber refuses to parse them. The number
+reports `INVALID_CALLING_CODE`. Pass `defaultRegion` where digits arrive without a `+`:
+
+```ts
+parsePhoneNumber('14155550132').isPossibleWithReason(); // 'INVALID_CALLING_CODE'
+parsePhoneNumber('14155550132', { defaultRegion: 'US' }).formatE164(); // '+14155550132'
+```
+
+## Check possibility with isPossible
+
+`formatE164` returns the E.164 string for every number with a calling code, possible or not, as
+Google libphonenumber formats E.164. On 1.x it returned `null` for a number not yet possible, which
+some code read as a possibility check. `isPossible` carries the check on 2.0, while
+`formatNational`, `formatInternational`, and `formatRfc3966` keep returning `null` for such a
+number:
+
+```ts
+parsePhoneNumber('+1 415').formatE164(); // '+1415'
+parsePhoneNumber('+1 415').isPossible(); // false
+parsePhoneNumber('+1 415').formatNational(); // null
+```
+
+## Resolve a pending calling code in a field
+
+`InputState` gains `pendingCallingCode`. The controllers never throw for a calling code not
+installed. The field keeps the digits as typed while `pendingCallingCode` names the code.
+`getPhoneNumber` throws `CallingCodeNotInstalledError` until the code is installed. The field
+adapter awaits the code and applies
+[`currentState`](/core/reference/input-controller/#currentstate) once it resolves:
+
+```ts
+import { createNationalInputController, whenCallingCodeInstalled } from '@telixon/core';
+
+const controller = createNationalInputController({ defaultRegion: 'GB' });
+
+const state = controller.insert('', '02079460958', 0, 0);
+// { value: '02079460958', region: 'GB', pendingCallingCode: '44', selectionStart: 11, selectionEnd: 11 }
+apply(state);
+
+if (state.pendingCallingCode !== null) {
+  void whenCallingCodeInstalled(state.pendingCallingCode).then(() => apply(controller.currentState));
+  // { value: '020 7946 0958', region: 'GB', pendingCallingCode: null, selectionStart: 13, selectionEnd: 13 }
+}
+```
+
+The promise resolves when the application installs `GB`, through `installRegions` or one of the
+loaders. `apply` is the function writing a state to the field in
+[Build a phone input](/core/guides/build-a-phone-input/).
+
+## Import maps
+
+Pages loading the package from a CDN point `@telixon/core` at `dist/index.js`, where 1.x had
+`dist/index.browser.js`. The map also names `@telixon/engine`, its data folder, and each region
+module the page installs:
+
+```html
+<script type="importmap">
+  {
+    "imports": {
+      "@telixon/core": "https://cdn.jsdelivr.net/npm/@telixon/core/dist/index.js",
+      "@telixon/core/regions/US": "https://cdn.jsdelivr.net/npm/@telixon/core/dist/regions/US.js",
+      "@telixon/engine": "https://cdn.jsdelivr.net/npm/@telixon/engine/index.js",
+      "@telixon/engine/data/": "https://cdn.jsdelivr.net/npm/@telixon/engine/data/"
+    }
+  }
+</script>
+```
+
+## Behavior changes
+
+The following need no edit. They move results closer to Google libphonenumber and show up in
+snapshots of parsed and typed values.
+
+- The engine metadata moves to Google libphonenumber v9.0.45 from v9.0.41.
+- Grouping while typing follows Google's formatter. `08001234` in a GB field shows `0800 1234`,
+  where 1.x showed `0800 123 4`. Digits accepted only by a region's general pattern take a format
+  too. Local numbers group while they are typed. Numbers typed with their national prefix group by
+  the formats Google keeps once it has read the prefix.
+- `getNationalNumber` and the formats keep at most ten leading zeros of a national number.
+- `tel:` URIs read their `phone-context` and `isub` parameters as Google libphonenumber reads them.
+  `tel:2015550123;phone-context=+1` resolves to `+12015550123`, where 1.x read a number of Egypt.
+  `tel:+1-201-555-0123;isub=12345` drops the subaddress and resolves to the same number, where 1.x
+  kept its digits in the national number.
+- Three or more letters in a number read as the keypad digits under them. `+1 800 FLOWERS` resolves
+  to `+18003569377`, where 1.x read no number. The controllers leave letters unread while typing.
+- `getCallingCode` returns `null` for digits spelling no calling code, such as `+999 1234`, where
+  1.x returned `'99'`.
+
+## Checklist
+
+Search the codebase for:
+
+- `ensureEngineReady`, `ensureEngineReadySync`, `isEngineReady`, and `sync-init`
+- `EngineNotReadyError`
+- `parsePhoneNumber` calls receiving digits without a `+` and no `defaultRegion`
+- `formatE164()` compared with `null`
+- consumers of `InputState`, for `pendingCallingCode`
+- `index.browser.js` in import maps
+- snapshots of parsed and typed values
