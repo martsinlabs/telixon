@@ -1,0 +1,143 @@
+---
+title: Upgrade from 1.x
+description: Move a page from @telixon/web-components 1.x to 2.0 by installing the peer packages and the regions it serves.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@telixon/web-components` 2.0 runs on `@telixon/web-sdk` 2 and `@telixon/core` 2, installed next to
+it as peer dependencies. The elements go live as soon as they connect and wait for a calling code
+the application has not installed. The
+[changelog](https://github.com/martsinlabs/telixon/blob/web-components@v2.0.0/packages/web-components/CHANGELOG.md)
+lists every entry.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/web-components@2 @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/web-components@2 @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/web-components@2 @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/web-components@2 @telixon/web-sdk@2 @telixon/core@2
+```
+
+</TabItem>
+
+</Tabs>
+
+1.x depended on `@telixon/web-sdk` and `@telixon/core` itself. On 2.0 they are peer dependencies
+on their current majors, which the application installs next to the package. Pages without a
+bundler update their import map as
+[the frameworks guide](/web-components/guides/frameworks/#without-a-bundler) shows.
+
+## Import from the owning package
+
+The package re-exported `@telixon/core`, `@telixon/web-sdk`, and `@telixon/web-sdk/flags`. On 2.0
+it exports its own elements, their types, and the tag and event names. The widgets and the flag
+helpers come from `@telixon/web-sdk`, while the phone number API and the installers come from
+`@telixon/core`. The 1.x page imported everything from one package:
+
+```ts
+import { defineTelixonElements, ensureEngineReady, parsePhoneNumber } from '@telixon/web-components';
+```
+
+On 2.0 each name comes from its package:
+
+```ts
+import { installRegions, parsePhoneNumber } from '@telixon/core';
+import US from '@telixon/core/regions/US';
+import { defineTelixonElements } from '@telixon/web-components';
+```
+
+## Install the regions
+
+The 1.x field loaded the engine on its first connection, marked by the `engine-loading` state. On
+2.0 the application installs the regions it serves, once per process. The 1.x entry defined the
+elements alone:
+
+```ts
+import { defineTelixonElements } from '@telixon/web-components';
+
+defineTelixonElements();
+```
+
+On 2.0 it installs the regions first:
+
+```ts
+import { installAllRegions } from '@telixon/core/all';
+import { defineTelixonElements } from '@telixon/web-components';
+
+installAllRegions();
+defineTelixonElements();
+```
+
+`installAllRegions` from `@telixon/core/all` carries every region in the bundle.
+[Install regions](/core/install-regions/) covers `installRegions` for one region at a time and
+`loadAndInstallAllRegions` for every region as a lazy chunk. Fields whose calling code is not
+installed carry the [`pending-calling-code`](/web-components/phone-field/#states) state and keep
+the digits as typed until the application installs the code.
+
+## Rename the state in stylesheets
+
+`pending-calling-code` takes the place of `engine-loading` in `:state()` selectors. The 1.x
+stylesheet dimmed the input while the engine loaded:
+
+```css
+telixon-phone-field:state(engine-loading) input {
+  opacity: 0.7;
+}
+```
+
+On 2.0 it dims the input while the calling code is pending:
+
+```css
+telixon-phone-field:state(pending-calling-code) input {
+  opacity: 0.7;
+}
+```
+
+## The message for an unknown calling code
+
+The default message for `INVALID_CALLING_CODE` reads `This calling code does not exist.`, in the
+form of the other messages. 1.x read `No country uses this calling code.` Assertions on the text
+change with it, while an `errorMessage` function returning its own text is unaffected.
+
+## Behavior changes
+
+- `<telixon-region-picker>` shows the field's default region as soon as the field connects.
+- The parsing and formatting changes of `@telixon/core` 2.0 reach the field, as its
+  [Behavior changes](/core/upgrade/#behavior-changes) list them.
+
+## Checklist
+
+Search the codebase for:
+
+- imports from `@telixon/web-components` of anything but its elements, types, tags, and events
+- `engine-loading` in stylesheets
+- `@telixon/web-sdk` and `@telixon/core` missing from `package.json`
+- `No country uses this calling code.` in tests
+- `index.browser.js` in import maps

@@ -1,0 +1,166 @@
+---
+title: Upgrade from 1.x
+description: Move an application from @telixon/web-sdk 1.x to 2.0 by installing the regions it serves and handling a pending calling code.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+`@telixon/web-sdk` 2.0 runs on `@telixon/core` 2, where the application installs the regions it
+serves. The widgets attach as soon as they are called and wait for a calling code the application
+has not installed. The
+[changelog](https://github.com/martsinlabs/telixon/blob/web-sdk@v2.0.0/packages/web-sdk/CHANGELOG.md)
+lists every entry.
+
+## Install
+
+<Tabs syncKey="pkg">
+
+<TabItem label="npm">
+
+```sh
+npm install @telixon/core@2 @telixon/web-sdk@2
+```
+
+</TabItem>
+
+<TabItem label="pnpm">
+
+```sh
+pnpm add @telixon/core@2 @telixon/web-sdk@2
+```
+
+</TabItem>
+
+<TabItem label="Yarn">
+
+```sh
+yarn add @telixon/core@2 @telixon/web-sdk@2
+```
+
+</TabItem>
+
+<TabItem label="Bun">
+
+```sh
+bun add @telixon/core@2 @telixon/web-sdk@2
+```
+
+</TabItem>
+
+<TabItem label="Deno">
+
+```sh
+deno add npm:@telixon/core@2 npm:@telixon/web-sdk@2
+```
+
+</TabItem>
+
+</Tabs>
+
+`@telixon/core` is a peer dependency on its 2.0 line, upgraded together with the package. Code
+calling `parsePhoneNumber` or the controllers directly follows the
+[core upgrade](/core/upgrade/) as well.
+
+## Install the regions
+
+`createPhoneInput` and `createRegionList` threw `EngineNotReadyError` before `ensureEngineReady`
+resolved. On 2.0 both attach as soon as they are called, with no `await`, while the application
+installs the regions it serves once per process. The 1.x field loaded the engine first:
+
+```ts
+import { ensureEngineReady } from '@telixon/core';
+import { createPhoneInput } from '@telixon/web-sdk';
+
+await ensureEngineReady();
+
+const phone = createPhoneInput({ mode: 'national', defaultRegion: 'US', input });
+```
+
+On 2.0 it installs the regions:
+
+```ts
+import { installAllRegions } from '@telixon/core/all';
+import { createPhoneInput } from '@telixon/web-sdk';
+
+installAllRegions();
+
+const phone = createPhoneInput({ mode: 'national', defaultRegion: 'US', input });
+```
+
+`installAllRegions` from `@telixon/core/all` carries every region in the bundle.
+[Install regions](/core/install-regions/) covers `installRegions` for one region at a time and
+`loadAndInstallAllRegions` for every region as a lazy chunk.
+
+## Handle a pending calling code
+
+`PhoneInputState` gains `pendingCallingCode`. While the calling code of the value is not installed,
+the field keeps the digits as typed, with `validationError` at `null`. `getPhoneNumber` throws
+`CallingCodeNotInstalledError` meanwhile. Once the code is installed, the widget emits the state
+again with the digits resolved:
+
+```ts
+import { installRegions } from '@telixon/core';
+import GB from '@telixon/core/regions/GB';
+import { createPhoneInput } from '@telixon/web-sdk';
+
+const input = document.querySelector('input')!;
+input.value = '02079460958';
+
+const phone = createPhoneInput({ mode: 'national', defaultRegion: 'GB', input });
+
+phone.getState().pendingCallingCode; // '44'
+phone.getState().value; // '02079460958'
+phone.getState().validationError; // null
+
+phone.subscribe((state) => {
+  state.pendingCallingCode; // null once the code is installed
+  state.value; // '020 7946 0958'
+});
+
+installRegions(GB);
+```
+
+Subscribers reading `validationError` as the verdict treat a set `pendingCallingCode` as a number
+still being read. The 1.x status line of [Build a phone field](/web-sdk/guides/phone-field/)
+gains one branch:
+
+```ts
+function renderStatus(state) {
+  if (state.pendingCallingCode !== null) {
+    status.textContent = 'Reading the number.';
+    status.dataset.tone = '';
+    return;
+  }
+
+  // ...
+}
+```
+
+## Install every region before a filtered list
+
+`createRegionList` needs no region installed. With `numberTypeFilter` it reads the number types of
+every region it keeps and throws `CallingCodeNotInstalledError` for one whose calling code is not
+installed. Install every region, through `installAllRegions` or `loadAndInstallAllRegions`, before
+creating a filtered list.
+
+## Placeholder
+
+The placeholder is `null` while the region it would show is not installed. Code writing it into an
+attribute handles the `null` as it does for a region without an example number.
+
+## Behavior changes
+
+The parsing and formatting changes of `@telixon/core` 2.0 reach the widgets, as its
+[Behavior changes](/core/upgrade/#behavior-changes) list them. Grouping while typing follows
+Google's formatter; `08001234` in a GB field shows `0800 1234`, where 1.x showed `0800 123 4`.
+
+## Checklist
+
+Search the codebase for:
+
+- `ensureEngineReady` before `createPhoneInput` or `createRegionList`
+- `EngineNotReadyError`
+- subscribers reading `validationError` without `pendingCallingCode`
+- `createRegionList` with `numberTypeFilter` before every region is installed
+- `placeholder` written without a `null` check
+- snapshots of typed values
