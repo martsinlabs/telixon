@@ -61,7 +61,19 @@ jobs:
             fi
           done
 
+      # A version with a pre-release identifier publishes under the `next` tag, every other version
+      # under `latest`. A plain install then never resolves to a pre-release.
+      - name: Choose the npm dist-tag from the version
+        run: |
+          PKG_VERSION=$(node -p "require('./packages/angular/package.json').version")
+          case "$PKG_VERSION" in
+            *-*) NPM_TAG=next ;;
+            *) NPM_TAG=latest ;;
+          esac
+          echo "NPM_TAG=$NPM_TAG" >> "$GITHUB_ENV"
+          echo "Publishing $PKG_VERSION under the npm tag $NPM_TAG"
+
       # Authenticates as the package's trusted publisher through the OIDC token of this run.
       - name: Publish @telixon/angular
-        run: node ../../scripts/safe-publish.mjs --access public --provenance --no-git-checks
+        run: node ../../scripts/safe-publish.mjs --access public --provenance --no-git-checks --tag "$NPM_TAG"
         working-directory: packages/angular

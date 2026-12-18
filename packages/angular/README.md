@@ -7,7 +7,7 @@ Phone fields for Angular, built on [`@telixon/web-sdk`](https://www.npmjs.com/pa
 [![initial bundle](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.npmjs.org%2F%40telixon%2Fangular%2Flatest&query=%24.bundleSize&label=initial%20bundle&color=26997b)](https://www.npmjs.com/package/@telixon/angular)
 [![downloads](https://img.shields.io/npm/dm/%40telixon%2Fangular?color=26997b&label=downloads)](https://www.npmjs.com/package/@telixon/angular)
 
-**[Documentation](https://telixon.dev/angular/)**
+**[Documentation](https://telixon.dev/angular/next/)**
 
 ## At a glance
 
@@ -20,8 +20,11 @@ Phone fields for Angular, built on [`@telixon/web-sdk`](https://www.npmjs.com/pa
 
 ## Install
 
+23.0.0-next.1 is a pre-release under the npm tag `next`. It runs on Angular 22 and becomes 23.0.0
+when Angular 23 ships, while the latest stable release, 22.0.1, runs on `@telixon/core` 1.
+
 ```bash
-ng add @telixon/angular
+ng add @telixon/angular@next
 ```
 
 `ng add` installs the package with `@telixon/web-sdk` and `@telixon/core`, adds the flags stylesheet
@@ -40,8 +43,8 @@ export const appConfig: ApplicationConfig = {
 ```
 
 [Install regions](https://telixon.dev/core/install-regions/) covers every region at once and the lazy
-chunk. The [documentation](https://telixon.dev/angular/) lists the same steps by hand for npm, pnpm,
-Yarn, and Bun.
+chunk. The [documentation](https://telixon.dev/angular/next/) lists the same steps by hand for npm,
+pnpm, Yarn, and Bun.
 
 ## Quick start
 

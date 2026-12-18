@@ -6,17 +6,18 @@ sidebar:
 ---
 
 import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
-import contact from '../../../../../../examples/angular/kitchen-sink/src/app/docs/getting-started.ts?raw';
+import contact from '../../../../../../../examples/angular/kitchen-sink/src/app/docs/getting-started.ts?raw';
 import ManualSetup from './_manual-setup.mdx';
 
-`@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/phone-input/) is a directive for
-an `<input>`. The user sees a formatted number while the form control holds it in E.164.
-[`TelixonPhoneField`](/angular/phone-field/) is the same field for Signal Forms.
-[`TelixonRegionPicker`](/angular/region-picker/) adds the flag and a searchable list of regions next
-to the input, while [`TelixonFlag`](/angular/flag/) shows the flag of a region on its own. All four
-are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
+`@telixon/angular` has four parts. [`TelixonPhoneInput`](/angular/next/phone-input/) is a directive
+for an `<input>`. The user sees a formatted number while the form control holds it in E.164.
+[`TelixonPhoneField`](/angular/next/phone-field/) is the same field for Signal Forms.
+[`TelixonRegionPicker`](/angular/next/region-picker/) adds the flag and a searchable list of regions
+next to the input, while [`TelixonFlag`](/angular/next/flag/) shows the flag of a region on its own.
+All four are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
 
-The major version follows Angular's.
+The major version follows Angular's. The 23 line runs on Angular 22 as a pre-release under the npm
+tag `next` until Angular 23 ships.
 
 ## Install
 
@@ -25,7 +26,7 @@ The major version follows Angular's.
 <TabItem label="Angular CLI">
 
 ```sh
-ng add @telixon/angular
+ng add @telixon/angular@next
 ```
 
 `ng add` installs the package with `@telixon/web-sdk` and `@telixon/core`, adds the flags stylesheet
@@ -50,7 +51,7 @@ export const appConfig: ApplicationConfig = {
 <TabItem label="npm">
 
 ```sh
-npm install @telixon/angular @telixon/web-sdk @telixon/core
+npm install @telixon/angular@next @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -60,7 +61,7 @@ npm install @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="pnpm">
 
 ```sh
-pnpm add @telixon/angular @telixon/web-sdk @telixon/core
+pnpm add @telixon/angular@next @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -70,7 +71,7 @@ pnpm add @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="Yarn">
 
 ```sh
-yarn add @telixon/angular @telixon/web-sdk @telixon/core
+yarn add @telixon/angular@next @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -80,7 +81,7 @@ yarn add @telixon/angular @telixon/web-sdk @telixon/core
 <TabItem label="Bun">
 
 ```sh
-bun add @telixon/angular @telixon/web-sdk @telixon/core
+bun add @telixon/angular@next @telixon/web-sdk @telixon/core
 ```
 
 <ManualSetup />
@@ -115,11 +116,11 @@ control.value; // null
 control.errors; // { telixonPhone: { kind: 'TOO_SHORT', minLength: 10 } }
 ```
 
-- [Phone field on Angular reactive forms](/angular/guides/phone-field/) explains the form contract
-  and the error messages.
-- [Region picker for an Angular phone field](/angular/guides/region-picker/) covers the picker and
-  its styles.
-- [Phone field on Angular Signal Forms](/angular/guides/signal-forms/) puts the same field on a
+- [Phone field on Angular reactive forms](/angular/next/guides/phone-field/) explains the form
+  contract and the error messages.
+- [Region picker for an Angular phone field](/angular/next/guides/region-picker/) covers the picker
+  and its styles.
+- [Phone field on Angular Signal Forms](/angular/next/guides/signal-forms/) puts the same field on a
   Signal Form.
-- [Phone field for Angular Material](/angular/guides/material/) puts the same field inside
+- [Phone field for Angular Material](/angular/next/guides/material/) puts the same field inside
   `mat-form-field`.

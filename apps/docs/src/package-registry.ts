@@ -3,28 +3,31 @@
 // Adding a package here (plus its content folder) is the whole registration step.
 //
 // Versioning contract: the latest line lives at the package root; an earlier line is a frozen copy
-// of its docs in a version subfolder, registered under `archivedLines`. The docs of a line not yet
-// released wait in `src/unreleased/<package>`, outside the content collection, with their imports
-// written for the package root they move to at the release. Sidebar groups must not autogenerate
-// from a package root, or they would swallow the version subfolders.
+// of its docs in a version subfolder, registered under `archivedLines`. The next major, while it
+// ships as a pre-release under the npm tag `next`, has its own tree under `<package>/next`,
+// registered as `lines.next`; its release moves the tree to the package root and freezes the
+// previous root into a version subfolder. Sidebar groups must not autogenerate from a package
+// root, or they would swallow the version subfolders.
 
 /** One sidebar entry: a page slug, or a labeled group of page slugs. */
 export type SidebarEntry = string | { readonly label: string; readonly items: readonly string[] };
 
-/** An earlier major line of a package, kept as a frozen copy of its docs. */
+/** A major line kept beside the latest, as a frozen earlier line or as the pre-release of the next major. */
 export interface DocsLine {
   /** The major version the line carries. */
   readonly major: number;
-  /** URL base of the frozen tree, such as `angular/v21`. */
+  /** URL base of the line's tree, such as `angular/v21` or `angular/next`. */
   readonly base: string;
   /** The line's sidebar, with slugs under its base. */
   readonly sidebar: readonly SidebarEntry[];
 }
 
-/** The major lines of a package, present once an earlier line is kept beside the latest. */
+/** The major lines of a package, present once another line is kept beside the latest. */
 export interface DocsLines {
   /** The major version of the latest line, which lives at the package root. */
   readonly latest: number;
+  /** The next major while it ships as a pre-release, with its own docs tree. */
+  readonly next?: DocsLine;
   /** Earlier lines, newest first, each with its own docs tree. */
   readonly archived: readonly DocsLine[];
 }
@@ -142,6 +145,32 @@ function angularLine(major: number): DocsLine {
   };
 }
 
+// The pages of the current Angular line, under the package root or under the pre-release base.
+function angularSidebar(base: string): readonly SidebarEntry[] {
+  return [
+    base,
+    {
+      label: 'Guides',
+      items: [
+        `${base}/guides/phone-field`,
+        `${base}/guides/region-picker`,
+        `${base}/guides/signal-forms`,
+        `${base}/guides/material`,
+      ],
+    },
+    {
+      label: 'Reference',
+      items: [
+        `${base}/phone-input`,
+        `${base}/phone-field`,
+        `${base}/region-picker`,
+        `${base}/flag`,
+        `${base}/provide-telixon`,
+      ],
+    },
+  ];
+}
+
 export const PACKAGES: readonly DocsPackage[] = [
   {
     base: 'core',
@@ -224,29 +253,12 @@ export const PACKAGES: readonly DocsPackage[] = [
     name: '@telixon/angular',
     label: 'Angular',
     logo: 'angular',
-    lines: { latest: 22, archived: [angularLine(21), angularLine(20)] },
-    sidebar: [
-      'angular',
-      {
-        label: 'Guides',
-        items: [
-          'angular/guides/phone-field',
-          'angular/guides/region-picker',
-          'angular/guides/signal-forms',
-          'angular/guides/material',
-        ],
-      },
-      {
-        label: 'Reference',
-        items: [
-          'angular/phone-input',
-          'angular/phone-field',
-          'angular/region-picker',
-          'angular/flag',
-          'angular/provide-telixon',
-        ],
-      },
-    ],
+    lines: {
+      latest: 22,
+      next: { major: 23, base: 'angular/next', sidebar: angularSidebar('angular/next') },
+      archived: [angularLine(21), angularLine(20)],
+    },
+    sidebar: angularSidebar('angular'),
   },
 ];
 
@@ -266,10 +278,15 @@ export function packageForPath(path: string): DocsPackage {
   return owner ?? PACKAGES[0]!;
 }
 
-/** The archived line a docs URL path sits in, or `null` on the latest line. */
-export function archivedLineForPath(lines: DocsLines, path: string): DocsLine | null {
+/** The lines with a docs tree of their own, the pre-release first, then the earlier lines. */
+export function linesWithOwnTree(lines: DocsLines): readonly DocsLine[] {
+  return lines.next === undefined ? lines.archived : [lines.next, ...lines.archived];
+}
+
+/** The line with its own tree a docs URL path sits in, or `null` on the latest line. */
+export function lineForPath(lines: DocsLines, path: string): DocsLine | null {
   const slug = trimSlashes(path);
-  return lines.archived.find((line) => startsUnder(slug, line.base)) ?? null;
+  return linesWithOwnTree(lines).find((line) => startsUnder(slug, line.base)) ?? null;
 }
 
 /** The sidebar group label of a line, which astro.config.mjs and PackageSidebar share. */

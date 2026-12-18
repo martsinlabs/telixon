@@ -6,11 +6,11 @@ sidebar:
 ---
 
 import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
-import AngularMaterialDemo from '../../../../components/AngularMaterialDemo.astro';
-import contact from '../../../../../../../examples/angular/material/src/contact.ts?raw';
-import styles from '../../../../../../../examples/angular/material/src/styles.scss?raw';
+import AngularMaterialDemo from '../../../../../components/AngularMaterialDemo.astro';
+import contact from '../../../../../../../../examples/angular/material/src/contact.ts?raw';
+import styles from '../../../../../../../../examples/angular/material/src/styles.scss?raw';
 
-[`TelixonPhoneInput`](/angular/phone-input/) shares one `<input>` with `matInput`. The picker goes
+[`TelixonPhoneInput`](/angular/next/phone-input/) shares one `<input>` with `matInput`. The picker goes
 into the form field as a text prefix. Material's floating label, outline notch, and error state
 follow the field.
 
@@ -26,7 +26,7 @@ while the control holds `+442071838750`. Leave the field after `2071` and Materi
 In the component, `matTextPrefix` places the picker on the text line of the form field.
 `anchor=".mdc-text-field"` names the box Material draws around the field, which the list lines up
 with. The `telixonPhone` check comes before the `required` check, for the reason
-[Phone field on Angular reactive forms](/angular/guides/phone-field/#show-the-errors) gives. The
+[Phone field on Angular reactive forms](/angular/next/guides/phone-field/#show-the-errors) gives. The
 stylesheet carries the Material theme, the flags, and one rule stripping the trigger's border and
 seating it on the text line inside the form field. The rule belongs in the global styles, because
 component styles do not reach the picker.

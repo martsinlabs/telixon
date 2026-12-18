@@ -1,19 +1,13 @@
 ---
 // Sidebar override with a compact package switcher on top, a version switcher where a package has
-// earlier lines, and only the active line's tree below.
+// more than one line, and only the active line's tree below.
 import Default from '@astrojs/starlight/components/Sidebar.astro';
-import {
-  PACKAGES,
-  archivedLineForPath,
-  groupLabel,
-  packageForPath,
-  pathOnLine,
-} from '../package-registry';
+import { PACKAGES, groupLabel, lineForPath, packageForPath, pathOnLine } from '../package-registry';
 import PackageMark from './PackageMark.astro';
 
 const active = packageForPath(Astro.url.pathname);
-const archivedLine = active.lines === undefined ? null : archivedLineForPath(active.lines, Astro.url.pathname);
-const label = groupLabel(active, archivedLine);
+const activeLine = active.lines === undefined ? null : lineForPath(active.lines, Astro.url.pathname);
+const label = groupLabel(active, activeLine);
 
 // The config defines one group per line, labeled through the registry. A missing group means the
 // registry and astro.config.mjs drifted apart, which must fail the build.
@@ -24,18 +18,20 @@ if (!activeGroup || activeGroup.type !== 'group') {
 }
 Astro.locals.starlightRoute.sidebar = activeGroup.entries;
 
-// Every line of the active package, latest first, each linking the same page where the line has it.
-const currentBase = archivedLine?.base ?? active.base;
-const currentMajor = archivedLine?.major ?? active.lines?.latest;
+// Every line of the active package, newest first, each linking the same page where the line has it.
+// The tag names the npm dist-tag a line installs from; earlier lines carry none.
+const currentBase = activeLine?.base ?? active.base;
+const currentMajor = activeLine?.major ?? active.lines?.latest;
 const lines =
   active.lines === undefined
     ? []
     : [
-        { major: active.lines.latest, base: active.base, sidebar: active.sidebar ?? [active.base], latest: true },
-        ...active.lines.archived.map((line) => ({ ...line, latest: false })),
+        ...(active.lines.next === undefined ? [] : [{ ...active.lines.next, tag: 'next' }]),
+        { major: active.lines.latest, base: active.base, sidebar: active.sidebar ?? [active.base], tag: 'latest' },
+        ...active.lines.archived.map((line) => ({ ...line, tag: null })),
       ].map((line) => ({
         major: line.major,
-        latest: line.latest,
+        tag: line.tag,
         href: pathOnLine(Astro.url.pathname, currentBase, line),
         current: line.major === currentMajor,
       }));
@@ -89,7 +85,7 @@ const lines =
           {lines.map((line) => (
             <a href={line.href} aria-current={line.current ? 'true' : undefined}>
               <span class="pkg-name">v{line.major}</span>
-              {line.latest && <span class="ver-tag">latest</span>}
+              {line.tag !== null && <span class="ver-tag">{line.tag}</span>}
             </a>
           ))}
         </nav>

@@ -6,7 +6,7 @@ description: The phone field for Signal Forms, bound through formField, with the
 The directive with the selector `input[telixonPhoneField]`, exported as `telixonPhoneField`. It is
 a `FormValueControl` for [Signal Forms](https://angular.dev/guide/forms/signals/overview), bound
 with `[formField]`. It runs the same [`PhoneInput`](/web-sdk/phone-input/) as
-[`TelixonPhoneInput`](/angular/phone-input/), the field for reactive and template-driven forms.
+[`TelixonPhoneInput`](/angular/next/phone-input/), the field for reactive and template-driven forms.
 Until the field is live, in the browser and on the server alike, the element is a plain input.
 
 ```angular-html
@@ -16,7 +16,7 @@ Until the field is live, in the browser and on the server alike, the element is 
 ## Options
 
 `[telixonPhoneField]` takes a `TelixonPhoneInputOptions`, the
-[options](/angular/phone-input/#options) of `TelixonPhoneInput`. The bare `telixonPhoneField`
+[options](/angular/next/phone-input/#options) of `TelixonPhoneInput`. The bare `telixonPhoneField`
 attribute means `{ mode: 'international' }`. Changing the options has the same effect as on
 `TelixonPhoneInput`.
 
@@ -24,14 +24,14 @@ attribute means `{ mode: 'international' }`. Changing the options has the same e
 
 The field holds the number in E.164 while the number is valid and `null` at any other time. Values
 the form writes appear formatted in the input and leave the field pristine, as
-[`TelixonPhoneInput`](/angular/phone-input/#form-value) describes.
+[`TelixonPhoneInput`](/angular/next/phone-input/#form-value) describes.
 Invalid written values stay in the model while their fault reaches `errors()`. Signal Forms marks a
 field dirty when its value changes. Partial numbers keep the value at `null`, which leaves the field
 pristine until the number becomes valid, while `TelixonPhoneInput` turns dirty on the first edit.
 
 Without a form, `[(value)]` binds the same E.164 value two-way. The directive throws when the input
 also carries `[formControl]`, `formControlName`, or `ngModel`, which belong on
-[`TelixonPhoneInput`](/angular/phone-input/).
+[`TelixonPhoneInput`](/angular/next/phone-input/).
 
 ## Errors
 
@@ -170,7 +170,7 @@ it.
 
 ## The input element
 
-The advice under [TelixonPhoneInput](/angular/phone-input/#the-input-element) applies here
+The advice under [TelixonPhoneInput](/angular/next/phone-input/#the-input-element) applies here
 unchanged. Inside `mat-form-field` the directive shares the input with `matInput`, which reads the
 field's state through Signal Forms and sets `aria-required`, `aria-invalid`, and the `mat-error`
 link on its own.
@@ -178,5 +178,5 @@ link on its own.
 ## Regions
 
 The field needs the calling code of its number installed, which
-[`provideTelixon`](/angular/provide-telixon/) does when the application starts. Until then the field
+[`provideTelixon`](/angular/next/provide-telixon/) does when the application starts. Until then the field
 keeps the digits as typed, with the value and the error `null`.

@@ -6,9 +6,9 @@ sidebar:
 ---
 
 import { Code } from '@astrojs/starlight/components';
-import contact from '../../../../../../../examples/angular/kitchen-sink/src/app/docs/signal-forms.ts?raw';
+import contact from '../../../../../../../../examples/angular/kitchen-sink/src/app/docs/signal-forms.ts?raw';
 
-[`TelixonPhoneField`](/angular/phone-field/) is the phone field for
+[`TelixonPhoneField`](/angular/next/phone-field/) is the phone field for
 [Signal Forms](https://angular.dev/guide/forms/signals/overview). `[formField]` binds it the way it
 binds any custom control. The user types into the input and sees a formatted number. The field
 holds the same number in E.164 while the number is valid and `null` at any other time.
@@ -19,7 +19,7 @@ holds the same number in E.164 while the number is valid and `null` at any other
 
 The input shows the placeholder `201-555-0123`. After typing `4155550132` the input shows
 `415-555-0132` while the model holds `+14155550132`. The picker links to the field through `[for]`,
-as [Region picker for an Angular phone field](/angular/guides/region-picker/) shows for
+as [Region picker for an Angular phone field](/angular/next/guides/region-picker/) shows for
 `TelixonPhoneInput`.
 
 ## Show the errors
@@ -34,14 +34,14 @@ message.
 
 The schema's `disabled`, `readonly`, and `required` rules are set on the input element. Form resets
 discard partial text, show the field's value again, and clear the undo history. The
-[reference](/angular/phone-field/) lists every member.
+[reference](/angular/next/phone-field/) lists every member.
 
 ## Inside Angular Material
 
 The directive sits on the same `<input>` as `matInput`, as [Phone field for Angular
-Material](/angular/guides/material/) shows for `TelixonPhoneInput`. Material reads the field's state
-through Signal Forms, which gives the field the floating label, the required marker, `aria-invalid`,
-and `mat-error`:
+Material](/angular/next/guides/material/) shows for `TelixonPhoneInput`. Material reads the field's
+state through Signal Forms, which gives the field the floating label, the required marker,
+`aria-invalid`, and `mat-error`:
 
 ```angular-html
 <mat-form-field appearance="outline">

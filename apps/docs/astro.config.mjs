@@ -2,7 +2,7 @@
 import starlight from '@astrojs/starlight';
 import { defineConfig } from 'astro/config';
 import starlightLlmsTxt from 'starlight-llms-txt';
-import { PACKAGES, groupLabel } from './src/package-registry';
+import { PACKAGES, groupLabel, linesWithOwnTree } from './src/package-registry';
 
 /** Starlight sidebar items for a registry sidebar. */
 function toItems(sidebar) {
@@ -63,7 +63,10 @@ export default defineConfig({
       // matches on that label. The pages inside a group come from the registry's sidebar fields.
       sidebar: PACKAGES.flatMap((pkg) => [
         { label: groupLabel(pkg, null), items: toItems(pkg.sidebar ?? [pkg.base]) },
-        ...(pkg.lines?.archived ?? []).map((line) => ({ label: groupLabel(pkg, line), items: toItems(line.sidebar) })),
+        ...(pkg.lines === undefined ? [] : linesWithOwnTree(pkg.lines)).map((line) => ({
+          label: groupLabel(pkg, line),
+          items: toItems(line.sidebar),
+        })),
       ]),
       components: {
         Banner: './src/components/LineBanner.astro',
