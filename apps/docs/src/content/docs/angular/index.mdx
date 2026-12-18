@@ -16,7 +16,8 @@ an `<input>`. The user sees a formatted number while the form control holds it i
 to the input, while [`TelixonFlag`](/angular/flag/) shows the flag of a region on its own. All four
 are built on [`@telixon/web-sdk`](/web-sdk/), render on the server, and hydrate.
 
-The major version follows Angular's.
+The major version follows Angular's. The next line, built on `@telixon/core` 2, ships as a
+pre-release under the npm tag `next` and is documented at [v23](/angular/next/).
 
 ## Install
 
@@ -85,10 +86,10 @@ The phone field and the region picker below are linked through `[for]`:
 <Code lang="ts" code={contact} title="contact.ts" />
 
 The same field runs on StackBlitz,
-[on its own](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start),
-[inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-material),
-[on a Signal Form](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-signal-forms),
-or [on a Signal Form inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/main/examples/angular/quick-start-signal-forms-material).
+[on its own](https://stackblitz.com/github/martsinlabs/telixon/tree/angular@v22.0.1/examples/angular/quick-start),
+[inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/angular@v22.0.1/examples/angular/quick-start-material),
+[on a Signal Form](https://stackblitz.com/github/martsinlabs/telixon/tree/angular@v22.0.1/examples/angular/quick-start-signal-forms),
+or [on a Signal Form inside Angular Material](https://stackblitz.com/github/martsinlabs/telixon/tree/angular@v22.0.1/examples/angular/quick-start-signal-forms-material).
 
 At first the picker shows the United States flag and the field shows the placeholder
 `201-555-0123`. After typing `4155550132` the field shows `415-555-0132` while the control holds

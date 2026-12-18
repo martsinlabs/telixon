@@ -32,12 +32,14 @@ Do not file a public issue. Do not post details on social media or blogs before 
 
 ## Supported versions
 
-| Version                            | Supported |
-| ---------------------------------- | --------- |
-| The latest release of each package | Yes       |
-| Earlier releases                   | No        |
+| Version                                         | Supported |
+| ----------------------------------------------- | --------- |
+| The latest release of each package              | Yes       |
+| The latest pre-release under the npm tag `next` | Yes       |
+| Earlier releases                                | No        |
 
-Security fixes land in the latest release of each package.
+Security fixes land in the latest release of each package and in a new pre-release where a line
+ships under `next`.
 
 ## Response timeline
 

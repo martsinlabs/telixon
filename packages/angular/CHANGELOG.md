@@ -2,9 +2,12 @@
 
 All notable changes to `@telixon/angular` are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The major version follows Angular's, one
-line per Angular major, with minor and patch versions for the package's own changes.
+line per Angular major, with minor and patch versions for the package's own changes. A pre-release
+of the next line ships under the npm tag `next` ahead of its Angular major.
 
 ## [Unreleased]
+
+## [23.0.0-next.1] - 2026-12-18
 
 ### Added
 
@@ -93,7 +96,8 @@ line per Angular major, with minor and patch versions for the package's own chan
 - `ng add @telixon/angular` puts the flags stylesheet in the application's styles and provides
   `provideTelixon` in its root providers, with the engine preload unless `--preload-engine=false`.
 
-[Unreleased]: https://github.com/martsinlabs/telixon/compare/angular@v22.0.1...HEAD
+[Unreleased]: https://github.com/martsinlabs/telixon/compare/angular@v23.0.0-next.1...HEAD
+[23.0.0-next.1]: https://github.com/martsinlabs/telixon/compare/angular@v22.0.1...angular@v23.0.0-next.1
 [22.0.1]: https://github.com/martsinlabs/telixon/compare/angular@v22.0.0...angular@v22.0.1
 [22.0.0]: https://github.com/martsinlabs/telixon/compare/angular@v21.0.0...angular@v22.0.0
 [21.0.0]: https://github.com/martsinlabs/telixon/compare/angular@v20.0.0...angular@v21.0.0

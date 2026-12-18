@@ -5,7 +5,7 @@ sidebar:
   label: Add a region picker
 ---
 
-[`TelixonRegionPicker`](/angular/region-picker/) is a button showing the flag of the current region
+[`TelixonRegionPicker`](/angular/next/region-picker/) is a button showing the flag of the current region
 and opening a searchable list of regions when pressed. The picker links to a phone field through
 `[for]`.
 
@@ -62,15 +62,15 @@ trigger and the selected row:
 }
 ```
 
-The [reference](/angular/region-picker/#styles) lists every class and the custom properties the
+The [reference](/angular/next/region-picker/#styles) lists every class and the custom properties the
 parts share.
 
 ## Replace the trigger and the rows
 
 Two templates replace the content of the trigger and the content of every row. Their directives,
 `TelixonRegionTriggerTemplate` and `TelixonRegionOptionTemplate`, go into the component's `imports`
-beside `TelixonRegionPicker`. So does [`TelixonFlag`](/angular/flag/), which draws the flag inside
-either one:
+beside `TelixonRegionPicker`. So does [`TelixonFlag`](/angular/next/flag/), which draws the flag
+inside either one:
 
 ```angular-html
 <telixon-region-picker [for]="phone">
@@ -85,7 +85,8 @@ either one:
 </telixon-region-picker>
 ```
 
-The [reference](/angular/region-picker/#templates) describes the context each template receives.
+The [reference](/angular/next/region-picker/#templates) describes the context each template
+receives.
 
 ## Place the list
 
@@ -101,5 +102,5 @@ gives the list its width. Here the anchor is the whole field:
 
 `popupOffset` moves the list away from its anchor by a number of pixels.
 
-[Phone field for Angular Material](/angular/guides/material/) puts the picker inside
+[Phone field for Angular Material](/angular/next/guides/material/) puts the picker inside
 `mat-form-field`, where the anchor is given as a selector.

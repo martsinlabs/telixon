@@ -74,6 +74,11 @@ request.
      the release date. Add or retarget the comparison links at the bottom of the file.
    - For `@telixon/angular` the major version follows Angular's. The 22.x line targets Angular 22
      alone, while a new Angular major starts a new line. The changelog decides the minor and patch.
+   - A pre-release of the next Angular line ships ahead of its Angular major as
+     `<major>.0.0-next.N`. The workflow publishes a version with a pre-release identifier under the
+     npm tag `next` and every other version under `latest`. The GitHub release carries the
+     pre-release mark. The docs of the line live under `/angular/next/` until the stable release
+     moves them to the package root.
    - The changelog decides the bump. Entries under `Removed`, or breaking entries under `Changed`,
      make it major, while `Added` makes it minor and `Fixed` alone makes it patch.
    - Set `version` in `packages/<package>/package.json` and refresh the lockfile with
