@@ -18,9 +18,9 @@ real behavioral difference.
 The gate's full corpus compares the thirteen methods on 20,586 inputs each, across all 245 regions
 and the nine non-geographical calling codes, extension spellings included, while case coverage
 compares one number from every distinct case the automaton distinguishes. With the prefix sweep and
-both `isValidForRegion` sweeps counted in, the gate stands at 316,166 comparisons with zero
+both `isValidForRegion` sweeps counted in, the gate stands at 315,893 comparisons with zero
 divergences.
-`isValidForRegion` is set-compared per case, with 155,380 region checks in the case-coverage sweep
+`isValidForRegion` is set-compared per case, with 153,980 region checks in the case-coverage sweep
 alone. Alongside them, a sweep of 9,114 deterministic pairs grades
 [`matchPhoneNumbers`](/core/reference/match-phone-numbers/) against Google's `isNumberMatch`. The
 allowlist of accepted divergences is empty. The input controllers answer to the same gate, which
@@ -29,7 +29,7 @@ types 100,000 enumerated inputs of 5 to 14 digits into a controller character by
 
 On top of the gate, every push runs a one-million-input parity sample. Weekly, the
 [airtight proof](https://github.com/martsinlabs/telixon/actions/workflows/fuzz.yml) enumerates the
-complete input domain of 1,766,548,200 inputs, split across ten shards.
+complete input domain of 1,766,914,815 inputs, split across ten shards.
 
 ```sh
 pnpm conformance
