@@ -30,7 +30,7 @@
 <table>
   <tr><td><b>Parity</b></td><td>100% with Google libphonenumber on every query method, 245 regions and 9 non-geographical calling codes, checked on every push and re-proved weekly over 1.7 billion inputs. <a href="https://proof.telixon.dev/parity.html">Dashboard</a></td></tr>
   <tr><td><b>Speed</b></td><td>Parsing an order of magnitude faster than Google libphonenumber's JavaScript port, measured in CI. <a href="https://proof.telixon.dev/benchmark.html">Benchmark</a></td></tr>
-  <tr><td><b>Size</b></td><td>21 kB brotli, plus the regions you install. US 3.4 kB, GB 1.8 kB, DE 1.4 kB, all 215 calling codes 45 kB</td></tr>
+  <tr><td><b>Size</b></td><td>21 kB brotli, plus the regions you install. US 3.4 kB, GB 1.7 kB, DE 1.4 kB, all 215 calling codes 45 kB</td></tr>
   <tr><td><b>Input</b></td><td>Full input controller with formatting on every keystroke, caret tracking, undo and redo</td></tr>
   <tr><td><b>Layers</b></td><td>Headless DOM widgets in @telixon/web-sdk, with @telixon/angular and @telixon/web-components built on them</td></tr>
   <tr><td><b>Runtimes</b></td><td>Node.js, browsers, Deno, Bun, edge. One build, closed TypeScript unions for regions and number types</td></tr>

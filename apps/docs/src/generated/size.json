@@ -1,7 +1,7 @@
 {
   "core": {
     "artifact": "@telixon/core",
-    "measured": "21.22 kB brotli",
+    "measured": "21.23 kB brotli",
     "budget": "22 kB"
   },
   "webSdk": {
