@@ -1,11 +1,12 @@
 ---
-// The input playground: a live phone field assembled from the configuration panel, with the
-// controller state, the resolved number, and the matching code rendered per keystroke. The field
-// is the classic composition, a region picker beside the input, both driven by the headless
-// widgets. The configuration round-trips through the URL query so any state is shareable.
+// The input playground mounts one live phone field per technology, assembled from the technology's own
+// configuration panel, with the controller state read on every keystroke and the setup rendered as
+// the files a project would hold. The configuration round-trips through the URL query, which makes
+// any state shareable.
 import BrandLogo from '../../components/BrandLogo.astro';
 import '../../styles/tokens.css';
 import '@telixon/web-sdk/flags/flags.css';
+import '@telixon/web-components/flags/flags.css';
 ---
 
 <html lang="en">
@@ -15,7 +16,7 @@ import '@telixon/web-sdk/flags/flags.css';
     <title>Input Playground</title>
     <meta
       name="description"
-      content="Assemble a live Telixon phone field. Pick the mode, region, and display options, then watch the value, caret, validation verdict, and E.164 update on every keystroke."
+      content="Assemble a live Telixon phone field with the core, the Web SDK, the web components, or Angular. Pick the options, then watch the value, caret, validation verdict, and E.164 update on every keystroke, with the setup as ready-to-paste files."
     />
     <link rel="canonical" href="https://telixon.dev/playground/input/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -24,7 +25,7 @@ import '@telixon/web-sdk/flags/flags.css';
     <meta property="og:title" content="Input Playground" />
     <meta
       property="og:description"
-      content="Assemble a live Telixon phone field and watch its state update on every keystroke."
+      content="Assemble a live Telixon phone field in any of the four technologies and watch its state update on every keystroke."
     />
     <meta property="og:image" content="https://telixon.dev/og.png" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -70,90 +71,26 @@ import '@telixon/web-sdk/flags/flags.css';
     <main class="shell">
       <h1>Input playground</h1>
       <p class="lede">
-        Assemble a phone field, then type into it. The state on the right is the controller's own,
-        read on every keystroke.
+        Pick a technology and assemble its phone field, then type into it. The state panel reads the
+        controller on every keystroke. The files below are the setup behind the field, ready to paste.
       </p>
+
+      <div id="technology-tabs" class="technology-tabs" role="tablist" aria-label="Technology"></div>
 
       <div class="grid">
         <section class="panel" aria-labelledby="config-title">
           <h2 id="config-title">Configuration</h2>
-
-          <fieldset>
-            <legend>Mode</legend>
-            <label class="choice"><input type="radio" name="mode" value="national" /> national</label>
-            <label class="choice"
-              ><input type="radio" name="mode" value="international" checked /> international</label
-            >
-          </fieldset>
-
-          <fieldset id="display-group">
-            <legend>Display</legend>
-            <label class="choice"><input type="checkbox" id="cc-in-input" checked /> calling code in input</label>
-            <div id="plus-group" class="sub-group" role="radiogroup" aria-label="Plus prefix">
-              <label class="choice"><input type="radio" name="plus" value="none" checked /> plus none</label>
-              <label class="choice"><input type="radio" name="plus" value="fixed" /> plus fixed</label>
-              <label class="choice"><input type="radio" name="plus" value="erasable" /> plus erasable</label>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>Filters</legend>
-            <label class="filter-label" for="region-filter">regions</label>
-            <input
-              id="region-filter"
-              class="filter-input"
-              type="text"
-              placeholder="US, CA"
-              autocomplete="off"
-              autocapitalize="characters"
-              spellcheck="false"
-            />
-            <span id="type-grid-label" class="filter-label">number types</span>
-            <div id="type-grid" class="type-grid" role="group" aria-labelledby="type-grid-label"></div>
-          </fieldset>
-
+          <div id="config-panel"></div>
           <div class="panel-actions">
             <button id="reset" type="button" class="ghost-btn">Reset</button>
             <button id="share" type="button" class="ghost-btn">Copy link</button>
           </div>
         </section>
 
-        <section class="panel" aria-labelledby="field-title">
+        <section class="panel field-panel" aria-labelledby="field-title">
           <h2 id="field-title">The field</h2>
-          <div class="field-root" id="field-root">
-            <div class="input-shell" id="input-shell">
-              <button
-                id="region-trigger"
-                class="region-trigger"
-                type="button"
-                aria-haspopup="listbox"
-                aria-expanded="false"
-                aria-controls="region-listbox"
-                aria-label="Select region"
-              >
-                <span class="tlx-flag" aria-hidden="true"><span id="flag" class="tlx-flag__image"></span></span>
-                <span id="trigger-code" class="trigger-code"></span>
-                <svg class="chevron" viewBox="0 0 10 6" aria-hidden="true">
-                  <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"></path>
-                </svg>
-              </button>
-              <input id="phone" type="tel" autocomplete="tel" spellcheck="false" aria-label="Phone number" />
-            </div>
-            <div class="region-menu" id="region-menu" hidden>
-              <input
-                id="region-search"
-                class="region-search"
-                type="text"
-                role="combobox"
-                aria-expanded="true"
-                aria-controls="region-listbox"
-                aria-autocomplete="list"
-                aria-label="Search regions"
-                placeholder="Search regions"
-              />
-              <ul id="region-listbox" role="listbox" aria-label="Regions"></ul>
-            </div>
-          </div>
+          <div id="preview" class="preview"></div>
+          <p id="preview-note" class="preview-note" hidden></p>
           <div class="history-row">
             <button id="undo" type="button" class="ghost-btn" disabled>Undo</button>
             <button id="redo" type="button" class="ghost-btn" disabled>Redo</button>
@@ -169,6 +106,7 @@ import '@telixon/web-sdk/flags/flags.css';
             <div class="row"><dt>national</dt><dd id="st-national" class="mono empty"></dd></div>
             <div class="row"><dt>international</dt><dd id="st-international" class="mono empty"></dd></div>
             <div class="row"><dt>number type</dt><dd id="st-type" class="mono empty"></dd></div>
+            <div class="row" id="row-form" hidden><dt>form value</dt><dd id="st-form" class="mono empty"></dd></div>
           </dl>
         </section>
       </div>
@@ -176,9 +114,14 @@ import '@telixon/web-sdk/flags/flags.css';
       <section class="panel code-panel" aria-labelledby="code-title">
         <div class="code-head">
           <h2 id="code-title">The code</h2>
+          <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Files"></div>
+          <div id="script-toggle" class="script-toggle" role="group" aria-label="Script language">
+            <button type="button" data-script="typescript" aria-pressed="true">TS</button>
+            <button type="button" data-script="javascript" aria-pressed="false">JS</button>
+          </div>
           <button id="copy-code" type="button" class="ghost-btn">Copy</button>
         </div>
-        <pre><code id="code"></code></pre>
+        <div id="code" class="code"></div>
       </section>
     </main>
 
@@ -187,509 +130,9 @@ import '@telixon/web-sdk/flags/flags.css';
     </footer>
 
     <script>
-      import type { NumberType, ValidationError } from '@telixon/core';
-      import { NUMBER_TYPES, REGION_CODES, getCallingCodeForRegion } from '@telixon/core';
-      import { installAllRegions } from '@telixon/core/all';
-      import type { PhoneInput } from '@telixon/web-sdk';
-      import { createPhoneInput, createRegionList } from '@telixon/web-sdk';
-      import { flagTransform } from '@telixon/web-sdk/flags';
+      import { startPlayground } from '../../playground';
 
-      type RegionCode = (typeof REGION_CODES)[number];
-      type PlusPrefix = 'none' | 'fixed' | 'erasable';
-      // The concrete types worth filtering by; the umbrella and fallback entries stay out of the panel.
-      const FILTERABLE_NUMBER_TYPES: readonly NumberType[] = NUMBER_TYPES.filter(
-        (type) => type !== 'FIXED_LINE_OR_MOBILE' && type !== 'UNKNOWN',
-      );
-
-      interface PlaygroundConfig {
-        mode: 'international' | 'national';
-        region: RegionCode;
-        callingCodeInInput: boolean;
-        plusPrefix: PlusPrefix;
-        regionFilter: RegionCode[] | null;
-        numberTypes: NumberType[] | null;
-      }
-
-      const DEFAULT_CONFIG: PlaygroundConfig = {
-        mode: 'international',
-        region: 'US',
-        callingCodeInInput: true,
-        plusPrefix: 'none',
-        regionFilter: null,
-        numberTypes: null,
-      };
-
-      const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
-
-      // The configuration panel.
-      const modeRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="mode"]'));
-      const plusRadios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="plus"]'));
-      const callingCodeBox = byId<HTMLInputElement>('cc-in-input');
-      const displayGroup = byId<HTMLFieldSetElement>('display-group');
-      const plusGroup = byId<HTMLDivElement>('plus-group');
-      const regionFilterInput = byId<HTMLInputElement>('region-filter');
-      const typeGrid = byId<HTMLDivElement>('type-grid');
-
-      // The field with its region picker.
-      const fieldRoot = byId<HTMLDivElement>('field-root');
-      const inputShell = byId<HTMLDivElement>('input-shell');
-      const input = byId<HTMLInputElement>('phone');
-      const trigger = byId<HTMLButtonElement>('region-trigger');
-      const flag = byId<HTMLSpanElement>('flag');
-      const triggerCode = byId<HTMLSpanElement>('trigger-code');
-      const menu = byId<HTMLDivElement>('region-menu');
-      const search = byId<HTMLInputElement>('region-search');
-      const list = byId<HTMLUListElement>('region-listbox');
-
-      // History, verdict, and the snippet.
-      const undoButton = byId<HTMLButtonElement>('undo');
-      const redoButton = byId<HTMLButtonElement>('redo');
-      const validPill = byId<HTMLSpanElement>('valid-pill');
-      const snippetNode = byId<HTMLElement>('code');
-
-      // One checkbox per number type, generated from the canonical list the filter accepts.
-      const typeBoxes = new Map<NumberType, HTMLInputElement>(
-        FILTERABLE_NUMBER_TYPES.map((type) => {
-          const box = document.createElement('input');
-          box.type = 'checkbox';
-          const label = document.createElement('label');
-          label.className = 'choice type-choice';
-          label.append(box, ` ${type.toLowerCase().replace(/_/g, ' ')}`);
-          typeGrid.append(label);
-          return [type, box];
-        }),
-      );
-
-      const parseRegionFilter = (raw: string): RegionCode[] | null => {
-        const codes = raw
-          .toUpperCase()
-          .split(/[^A-Z]+/)
-          .filter((code): code is RegionCode => REGION_CODES.includes(code as RegionCode));
-        const unique = [...new Set(codes)];
-        return unique.length > 0 ? unique : null;
-      };
-
-      const parseNumberTypes = (raw: string): NumberType[] | null => {
-        const types = raw
-          .toUpperCase()
-          .split(',')
-          .filter((type): type is NumberType => FILTERABLE_NUMBER_TYPES.includes(type as NumberType));
-        const unique = [...new Set(types)];
-        return unique.length > 0 ? unique : null;
-      };
-
-      // A region outside an active filter cannot seed the field; the first filtered region takes over.
-      const snapRegionToFilter = (config: PlaygroundConfig): PlaygroundConfig =>
-        config.regionFilter !== null && !config.regionFilter.includes(config.region)
-          ? { ...config, region: config.regionFilter[0] }
-          : config;
-
-      const readConfigFromUrl = (): PlaygroundConfig => {
-        const params = new URLSearchParams(location.search);
-        const mode = params.get('mode') === 'national' ? 'national' : 'international';
-        const region = REGION_CODES.includes(params.get('region') as RegionCode)
-          ? (params.get('region') as RegionCode)
-          : 'US';
-        const plus = params.get('plus');
-        return snapRegionToFilter({
-          mode,
-          region,
-          callingCodeInInput: params.get('cc') !== 'false',
-          plusPrefix: plus === 'fixed' || plus === 'erasable' ? plus : 'none',
-          regionFilter: parseRegionFilter(params.get('regions') ?? ''),
-          numberTypes: parseNumberTypes(params.get('types') ?? ''),
-        });
-      };
-
-      const writeConfigToUrl = (config: PlaygroundConfig): void => {
-        const params = new URLSearchParams();
-        params.set('mode', config.mode);
-        params.set('region', config.region);
-        if (config.mode === 'international') {
-          params.set('cc', String(config.callingCodeInInput));
-          if (config.callingCodeInInput) params.set('plus', config.plusPrefix);
-        }
-        if (config.regionFilter !== null) params.set('regions', config.regionFilter.join(','));
-        if (config.numberTypes !== null) params.set('types', config.numberTypes.join(','));
-        history.replaceState(null, '', `${location.pathname}?${params.toString()}`);
-      };
-
-      const readConfigFromControls = (region: RegionCode): PlaygroundConfig => {
-        const numberTypes: NumberType[] = FILTERABLE_NUMBER_TYPES.filter(
-          (type) => typeBoxes.get(type)?.checked === true,
-        );
-        return snapRegionToFilter({
-          mode: (modeRadios.find((radio) => radio.checked)?.value ?? 'international') as PlaygroundConfig['mode'],
-          region,
-          callingCodeInInput: callingCodeBox.checked,
-          plusPrefix: (plusRadios.find((radio) => radio.checked)?.value ?? 'none') as PlusPrefix,
-          regionFilter: parseRegionFilter(regionFilterInput.value),
-          numberTypes: numberTypes.length > 0 ? numberTypes : null,
-        });
-      };
-
-      const applyConfigToControls = (config: PlaygroundConfig): void => {
-        for (const radio of modeRadios) radio.checked = radio.value === config.mode;
-        callingCodeBox.checked = config.callingCodeInInput;
-        for (const radio of plusRadios) radio.checked = radio.value === config.plusPrefix;
-        regionFilterInput.value = config.regionFilter?.join(', ') ?? '';
-        for (const [type, box] of typeBoxes) box.checked = config.numberTypes?.includes(type) ?? false;
-      };
-
-      const syncControlAvailability = (config: PlaygroundConfig): void => {
-        displayGroup.classList.toggle('inactive', config.mode !== 'international');
-        for (const control of displayGroup.querySelectorAll('input')) {
-          (control as HTMLInputElement).disabled = config.mode !== 'international';
-        }
-        plusGroup.classList.toggle('inactive', config.mode !== 'international' || !config.callingCodeInInput);
-        for (const radio of plusRadios) {
-          radio.disabled = config.mode !== 'international' || !config.callingCodeInInput;
-        }
-      };
-
-      const buildSnippet = (config: PlaygroundConfig): string => {
-        const lines: string[] = [];
-        lines.push(`import { installAllRegions } from '@telixon/core/all';`);
-        lines.push(`import { createPhoneInput, createRegionList } from '@telixon/web-sdk';`);
-        lines.push('');
-        lines.push('installAllRegions();');
-        lines.push('');
-        lines.push('const phone = createPhoneInput({');
-        lines.push(`  mode: '${config.mode}',`);
-        lines.push(`  defaultRegion: '${config.region}',`);
-        if (config.mode === 'international') {
-          if (config.callingCodeInInput) {
-            lines.push(`  display: { callingCodeInInput: true, plusPrefix: '${config.plusPrefix}' },`);
-          } else {
-            lines.push('  display: { callingCodeInInput: false },');
-          }
-        }
-        if (config.regionFilter !== null) {
-          lines.push(`  regionFilter: [${config.regionFilter.map((code) => `'${code}'`).join(', ')}],`);
-        }
-        if (config.numberTypes !== null) {
-          lines.push(`  numberTypeFilter: [${config.numberTypes.map((type) => `'${type}'`).join(', ')}],`);
-        }
-        lines.push(`  input: document.querySelector('input'),`);
-        lines.push('});');
-        lines.push('');
-        lines.push('const regions = createRegionList();');
-        lines.push('regions.subscribe((state) => renderYourListbox(state.options));');
-        lines.push(`regions.search('fra'); // drives the popup search`);
-        lines.push('');
-        lines.push('phone.subscribe((state) => console.log(state.value, state.validationError));');
-        return lines.join('\n');
-      };
-
-      // The colors mirror the docs code theme; the snippet's own shapes are the whole grammar.
-      const SNIPPET_TOKEN = /('[^']*')|(\/\/.*$)|\b(import|from|await|const|true|false)\b|([A-Za-z_$][\w$]*)(?=\()/gm;
-
-      const highlightSnippet = (source: string): string =>
-        source
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(SNIPPET_TOKEN, (match, str, comment, keyword) => {
-            if (str) return `<span class="tok-str">${str}</span>`;
-            if (comment) return `<span class="tok-cm">${comment}</span>`;
-            if (keyword) return `<span class="tok-kw">${keyword}</span>`;
-            return `<span class="tok-fn">${match}</span>`;
-          });
-
-      const renderSnippet = (config: PlaygroundConfig): void => {
-        snippetNode.innerHTML = highlightSnippet(buildSnippet(config));
-      };
-
-      const setStat = (id: string, text: string | null): void => {
-        const node = byId<HTMLElement>(id);
-        node.textContent = text ?? '';
-        node.classList.toggle('empty', !text);
-      };
-
-      const describeVerdict = (error: ValidationError): string => {
-        switch (error.kind) {
-          case 'TOO_SHORT':
-            return `TOO_SHORT, min ${error.minLength} digits`;
-          case 'TOO_LONG':
-            return `TOO_LONG, max ${error.maxLength} digits`;
-          case 'INVALID_LENGTH':
-            return `INVALID_LENGTH, expected ${error.possibleLengths.join(' or ')} digits`;
-          case 'NATIONAL_PREFIX_MISSING':
-            return `NATIONAL_PREFIX_MISSING, expected ${error.expectedPrefix}`;
-          default:
-            return error.kind;
-        }
-      };
-
-      // The playground offers every region, which one install covers.
-      installAllRegions();
-
-      let phone: PhoneInput | null = null;
-      let config: PlaygroundConfig = readConfigFromUrl();
-      // The region shown on the trigger; follows typing where the digits own the region.
-      let triggerRegion: RegionCode = config.region;
-
-      const regions = createRegionList();
-
-      const renderTrigger = (): void => {
-        flag.style.transform = flagTransform(triggerRegion);
-        // With the code typed in the field the button stays flag-only; elsewhere it owns the code.
-        const showCode = !(config.mode === 'international' && config.callingCodeInInput);
-        triggerCode.textContent = showCode ? `+${getCallingCodeForRegion(triggerRegion)}` : '';
-      };
-
-      const markSelected = (region: RegionCode): void => {
-        const previous = list.querySelector('[aria-selected="true"]');
-        previous?.setAttribute('aria-selected', 'false');
-        list.querySelector(`[data-region="${region}"]`)?.setAttribute('aria-selected', 'true');
-      };
-
-      let activeRegion: RegionCode | null = null;
-      const setActive = (region: RegionCode | null): void => {
-        list.querySelector('[data-active="true"]')?.removeAttribute('data-active');
-        search.removeAttribute('aria-activedescendant');
-        activeRegion = null;
-        if (region === null) return;
-        const row = list.querySelector<HTMLLIElement>(`[data-region="${region}"]`);
-        if (!row) return;
-        activeRegion = region;
-        row.setAttribute('data-active', 'true');
-        search.setAttribute('aria-activedescendant', row.id);
-        const rowRect = row.getBoundingClientRect();
-        const listRect = list.getBoundingClientRect();
-        if (rowRect.top < listRect.top) list.scrollTop += rowRect.top - listRect.top;
-        else if (rowRect.bottom > listRect.bottom) list.scrollTop += rowRect.bottom - listRect.bottom;
-      };
-
-      const moveActive = (step: number): void => {
-        const rows = Array.from(list.children) as HTMLLIElement[];
-        if (rows.length === 0) return;
-        const index = rows.findIndex((row) => row.dataset.region === activeRegion);
-        const nextIndex = index === -1 ? (step > 0 ? 0 : rows.length - 1) : (index + step + rows.length) % rows.length;
-        setActive(rows[nextIndex].dataset.region as RegionCode);
-      };
-
-      const emptyRow = document.createElement('li');
-      emptyRow.className = 'region-empty';
-      emptyRow.textContent = 'No matches';
-
-      const renderList = (state: ReturnType<typeof regions.getState>): void => {
-        if (state.options.length === 0) {
-          list.replaceChildren(emptyRow);
-          return;
-        }
-        list.replaceChildren(
-          ...state.options.map((option) => {
-            const row = document.createElement('li');
-            row.id = `region-option-${option.region}`;
-            row.dataset.region = option.region;
-            row.setAttribute('role', 'option');
-            row.setAttribute('aria-selected', String(option.region === triggerRegion));
-            const rowFlag = document.createElement('span');
-            rowFlag.className = 'tlx-flag region-option-flag';
-            rowFlag.setAttribute('aria-hidden', 'true');
-            const rowFlagImage = document.createElement('span');
-            rowFlagImage.className = 'tlx-flag__image';
-            rowFlagImage.style.transform = flagTransform(option.region);
-            rowFlag.append(rowFlagImage);
-            const rowName = document.createElement('span');
-            rowName.className = 'region-option-name';
-            rowName.textContent = option.displayName;
-            const rowCode = document.createElement('span');
-            rowCode.className = 'region-option-code';
-            rowCode.textContent = `+${option.callingCode}`;
-            row.append(rowFlag, rowName, rowCode);
-            return row;
-          }),
-        );
-      };
-
-      const closeMenu = (): void => {
-        menu.hidden = true;
-        trigger.setAttribute('aria-expanded', 'false');
-        setActive(null);
-      };
-
-      const openMenu = (): void => {
-        menu.hidden = false;
-        trigger.setAttribute('aria-expanded', 'true');
-        search.value = '';
-        regions.search('');
-        list.scrollTop = 0;
-        setActive(triggerRegion);
-        search.focus({ preventScroll: true });
-      };
-
-      // The bridge from the picker to the phone, shaped by the composition. Selecting a region
-      // is a configuration act, which also moves defaultRegion in the snippet and the URL.
-      const select = (region: RegionCode): void => {
-        triggerRegion = region;
-        config = { ...config, region };
-        writeConfigToUrl(config);
-        renderSnippet(config);
-        renderTrigger();
-        markSelected(region);
-        if (!phone) return;
-        if (config.mode === 'international' && config.callingCodeInInput) {
-          // The code lives in the field; selecting a region repins the controller's default
-          // region, then rewrites the code and keeps the digits.
-          phone.setRegion(region);
-          const national = phone.getPhoneNumber().getNationalNumber() ?? '';
-          const plus = config.plusPrefix === 'none' ? '' : '+';
-          phone.setValue(`${plus}${getCallingCodeForRegion(region)}${national}`);
-        } else {
-          phone.setRegion(region);
-        }
-        closeMenu();
-        input.focus();
-      };
-
-      const followResolvedRegion = (region: string | null): void => {
-        if (region === null || region === triggerRegion) return;
-        if (!REGION_CODES.includes(region as RegionCode)) return;
-        triggerRegion = region as RegionCode;
-        // The resolved region is part of the shown setup: the URL and the snippet follow the typing.
-        config = { ...config, region: triggerRegion };
-        writeConfigToUrl(config);
-        renderSnippet(config);
-        renderTrigger();
-        markSelected(triggerRegion);
-      };
-
-      const render = (): void => {
-        if (!phone) return;
-        const state = phone.getState();
-        const number = phone.getPhoneNumber();
-        const valid = number.isValid();
-
-        followResolvedRegion(state.region);
-        setStat('st-value', state.value === '' ? null : JSON.stringify(state.value));
-        setStat('st-caret', `${state.selectionStart}, ${state.selectionEnd}`);
-        setStat('st-region', state.region);
-        const error = state.validationError;
-        setStat('st-verdict', error ? describeVerdict(error) : 'valid');
-        byId<HTMLElement>('st-verdict').dataset.tone = error ? 'error' : 'valid';
-        setStat('st-e164', number.isPossible() ? number.formatE164() : null);
-        setStat('st-national', valid ? number.formatNational() : null);
-        setStat('st-international', valid ? number.formatInternational() : null);
-        setStat('st-type', valid ? number.getNumberType() : null);
-
-        undoButton.disabled = !phone.canUndo();
-        redoButton.disabled = !phone.canRedo();
-        validPill.classList.toggle('on', valid);
-        inputShell.classList.toggle('valid', valid);
-        input.placeholder = state.placeholder ?? '';
-      };
-
-      const rebuild = (): void => {
-        config = readConfigFromControls(config.region);
-        syncControlAvailability(config);
-        regionFilterInput.value = config.regionFilter?.join(', ') ?? '';
-        writeConfigToUrl(config);
-        renderSnippet(config);
-        triggerRegion = config.region;
-        closeMenu();
-        renderTrigger();
-
-        phone?.destroy();
-        input.value = '';
-
-        // The same filters narrow the field and the picker list.
-        regions.setRegionFilter(config.regionFilter);
-        regions.setNumberTypeFilter(config.numberTypes);
-
-        const { region, regionFilter, numberTypes: numberTypeFilter } = config;
-        if (config.mode === 'national') {
-          phone = createPhoneInput({ mode: 'national', defaultRegion: region, regionFilter, numberTypeFilter, input });
-        } else if (config.callingCodeInInput) {
-          const display = { callingCodeInInput: true, plusPrefix: config.plusPrefix } as const;
-          phone = createPhoneInput({
-            mode: 'international',
-            defaultRegion: region,
-            display,
-            regionFilter,
-            numberTypeFilter,
-            input,
-          });
-        } else {
-          const display = { callingCodeInInput: false } as const;
-          phone = createPhoneInput({
-            mode: 'international',
-            defaultRegion: region,
-            display,
-            regionFilter,
-            numberTypeFilter,
-            input,
-          });
-        }
-
-        phone.subscribe(render);
-        render();
-      };
-
-      applyConfigToControls(config);
-      rebuild();
-
-      // The text filter fires change on commit (blur or Enter), never mid-typing of a code.
-      for (const control of [...modeRadios, ...plusRadios, callingCodeBox, regionFilterInput, ...typeBoxes.values()]) {
-        control.addEventListener('change', rebuild);
-      }
-
-      regions.subscribe((state) => {
-        renderList(state);
-        setActive(state.options.length > 0 ? (state.options[0].region as RegionCode) : null);
-      });
-      renderList(regions.getState());
-
-      trigger.addEventListener('click', () => (menu.hidden ? openMenu() : closeMenu()));
-      search.addEventListener('input', () => regions.search(search.value));
-      search.addEventListener('keydown', (event) => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault();
-          moveActive(event.key === 'ArrowDown' ? 1 : -1);
-          return;
-        }
-        if (event.key === 'Enter' && activeRegion !== null) {
-          event.preventDefault();
-          select(activeRegion);
-        }
-      });
-      list.addEventListener('click', (event) => {
-        const row = (event.target as HTMLElement).closest('li');
-        if (row?.dataset.region) select(row.dataset.region as RegionCode);
-      });
-      fieldRoot.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !menu.hidden) {
-          closeMenu();
-          trigger.focus();
-        }
-      });
-      document.addEventListener('pointerdown', (event) => {
-        if (!menu.hidden && !fieldRoot.contains(event.target as Node)) closeMenu();
-      });
-
-      undoButton.addEventListener('click', () => phone?.undo());
-      redoButton.addEventListener('click', () => phone?.redo());
-
-      byId<HTMLButtonElement>('reset').addEventListener('click', () => {
-        config = { ...DEFAULT_CONFIG };
-        applyConfigToControls(config);
-        rebuild();
-        input.focus();
-      });
-
-      const wireCopy = (button: HTMLButtonElement, getText: () => string): void => {
-        const idleLabel = button.textContent ?? '';
-        let timer = 0;
-        button.addEventListener('click', () => {
-          void navigator.clipboard.writeText(getText());
-          button.textContent = 'Copied';
-          window.clearTimeout(timer);
-          timer = window.setTimeout(() => (button.textContent = idleLabel), 1300);
-        });
-      };
-      wireCopy(byId<HTMLButtonElement>('share'), () => location.href);
-      wireCopy(byId<HTMLButtonElement>('copy-code'), () => snippetNode.textContent ?? '');
+      startPlayground();
     </script>
 
     <style is:global>
@@ -717,12 +160,8 @@ import '@telixon/web-sdk/flags/flags.css';
         --surface-shadow:
           inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5),
           0 20px 40px -24px rgba(0, 0, 0, 0.8);
-        --menu-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-        --code-bg: #0c100f;
-        --code-kw: #8ab4ff;
-        --code-fn: #c9a8ff;
-        --code-str: #3ddba9;
-        --code-cm: #7f8a86;
+        --code-bg: #0b0d0e;
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398a39f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       }
       [data-theme='light'] {
         color-scheme: light;
@@ -742,12 +181,8 @@ import '@telixon/web-sdk/flags/flags.css';
         --surface: #ffffff;
         --surface-border: rgba(0, 0, 0, 0.1);
         --surface-shadow: 0 10px 22px -14px rgba(20, 45, 32, 0.2), 0 2px 5px -3px rgba(20, 45, 32, 0.1);
-        --menu-shadow: 0 24px 48px -24px rgba(20, 45, 32, 0.35);
-        --code-bg: #f0f2f1;
-        --code-kw: #0964d0;
-        --code-fn: #7a4bd1;
-        --code-str: #1d755d;
-        --code-cm: #63696f;
+        --code-bg: #ffffff;
+        --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%234c5257' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
       }
       * {
         box-sizing: border-box;
@@ -844,12 +279,47 @@ import '@telixon/web-sdk/flags/flags.css';
       .lede {
         color: var(--muted);
         font-size: 16px;
-        max-width: 56ch;
-        margin: 0 0 34px;
+        max-width: 62ch;
+        margin: 0 0 28px;
+      }
+      .technology-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 18px;
+        padding: 4px;
+        width: fit-content;
+        max-width: 100%;
+        border: 1px solid var(--surface-border);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .technology-tab {
+        font-family: var(--font-sans);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 9px;
+        padding: 8px 16px;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+          color 0.15s ease,
+          background 0.15s ease;
+      }
+      .technology-tab:hover {
+        color: var(--text);
+      }
+      .technology-tab[aria-selected='true'] {
+        color: var(--text);
+        background: var(--green-dim);
+        box-shadow: inset 0 0 0 1px rgb(var(--brand) / 0.45);
       }
       .grid {
         display: grid;
-        grid-template-columns: 300px minmax(0, 1fr);
+        grid-template-columns: 320px minmax(0, 1fr);
         gap: 18px;
         align-items: start;
       }
@@ -873,9 +343,6 @@ import '@telixon/web-sdk/flags/flags.css';
         padding: 0;
         margin: 0 0 18px;
       }
-      fieldset:last-of-type {
-        margin-bottom: 20px;
-      }
       legend {
         font-size: 13px;
         font-weight: 650;
@@ -883,13 +350,22 @@ import '@telixon/web-sdk/flags/flags.css';
         padding: 0;
         margin-bottom: 7px;
       }
+      .control + .control {
+        margin-top: 6px;
+      }
+      .control-label {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
       .choice {
         display: flex;
         align-items: center;
         gap: 9px;
         font-size: 14px;
         color: var(--text);
-        padding: 4px 0;
+        padding: 3px 0;
         cursor: pointer;
       }
       .choice input {
@@ -899,38 +375,35 @@ import '@telixon/web-sdk/flags/flags.css';
         margin: 0;
         cursor: pointer;
       }
-      .sub-group {
-        margin-top: 5px;
-        padding-left: 24px;
-        border-left: 2px solid var(--border);
-      }
-      .filter-label {
-        display: block;
-        font-size: 13px;
-        color: var(--muted);
-        margin-bottom: 5px;
-      }
-      .filter-input {
+      .control-input {
         width: 100%;
-        font-family: var(--font-mono);
-        font-size: 13px;
-        text-transform: uppercase;
+        font-family: var(--font-sans);
+        font-size: 13.5px;
         color: var(--text);
         background: var(--field-bg);
         border: 1px solid var(--border-strong);
         border-radius: 8px;
         padding: 7px 10px;
-        margin-bottom: 12px;
         transition:
           border-color 0.15s ease,
           box-shadow 0.15s ease;
       }
-      .filter-input::placeholder {
+      .control-input.mono {
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      /* The selects draw their own chevron, which keeps them alike across platforms. */
+      select.control-input {
+        appearance: none;
+        padding-right: 30px;
+        background: var(--field-bg) var(--chevron) no-repeat right 10px center / 10px auto;
+        cursor: pointer;
+      }
+      .control-input::placeholder {
         color: var(--muted);
         opacity: 0.8;
-        text-transform: none;
       }
-      .filter-input:focus-visible {
+      .control-input:focus-visible {
         outline: none;
         border-color: var(--green);
         box-shadow: 0 0 0 1px var(--green);
@@ -951,12 +424,14 @@ import '@telixon/web-sdk/flags/flags.css';
       .inactive {
         opacity: 0.4;
       }
-      .inactive .choice {
+      .inactive .choice,
+      .inactive .control-input {
         cursor: default;
       }
       .panel-actions {
         display: flex;
         gap: 9px;
+        margin-top: 2px;
       }
       .panel-actions #share {
         flex: 1;
@@ -986,174 +461,57 @@ import '@telixon/web-sdk/flags/flags.css';
         opacity: 0.35;
         cursor: default;
       }
-      .field-root {
+      /* The preview holds the generated markup and stylesheet as they are. Only the box around them is the page's. */
+      .preview {
         position: relative;
+        min-height: 80px;
+        font-size: 16px;
       }
-      .input-shell {
-        display: flex;
-        align-items: stretch;
-        background: var(--field-bg);
-        border: 1px solid var(--border-strong);
-        border-radius: 10px;
-        transition:
-          border-color 0.15s ease,
-          box-shadow 0.15s ease;
+      /* Each technology keeps a stage of its own. A stage off show keeps its layout, which keeps the Angular frame warm. */
+      .stage[hidden] {
+        display: block;
+        visibility: hidden;
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        pointer-events: none;
       }
-      .input-shell:focus-within {
-        border-color: var(--green);
-        box-shadow: 0 0 0 1px var(--green);
-      }
-      .region-trigger {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0 12px;
-        font-family: var(--font-sans);
-        font-size: 15px;
-        color: var(--text);
-        background: transparent;
-        border: 0;
-        border-right: 1px solid var(--border-strong);
-        border-radius: 10px 0 0 10px;
-        cursor: pointer;
-        transition: background 0.15s ease;
-      }
-      .region-trigger:hover {
-        background: var(--green-dim);
-      }
-      .region-trigger:focus-visible {
-        outline: 2px solid var(--green);
-        outline-offset: -2px;
-      }
-      .trigger-code {
-        font-family: var(--font-mono);
-        font-size: 14px;
-        font-variant-numeric: tabular-nums;
-        color: var(--muted);
-      }
-      .trigger-code:empty {
-        display: none;
-      }
-      .chevron {
-        width: 10px;
-        height: 6px;
-        color: var(--muted);
-      }
-      @media (prefers-reduced-motion: no-preference) {
-        .chevron {
-          transition: transform 150ms ease;
+      /* The state stays in view while the configuration scrolls, where the viewport holds the panel. */
+      @media (min-width: 761px) and (min-height: 680px) {
+        .field-panel {
+          position: sticky;
+          top: 18px;
         }
       }
-      .region-trigger[aria-expanded='true'] .chevron {
-        transform: rotate(180deg);
+      /* The Angular demo renders in a frame of its own. The wrapper holds the field's height in the flow while the frame reaches over the page as far as the open picker. */
+      .demo-frame {
+        position: relative;
       }
-      #phone {
-        flex: 1;
-        min-width: 0;
-        padding: 12px 14px;
-        font-family: var(--font-mono);
-        font-size: 17px;
-        letter-spacing: 0.01em;
-        color: var(--text);
-        background: none;
-        border: 0;
-        outline: 0;
-      }
-      #phone::placeholder {
-        color: var(--muted);
-        opacity: 0.55;
-      }
-      .region-menu {
+      .demo-frame__window {
         position: absolute;
-        z-index: 10;
-        top: calc(100% + 6px);
-        left: 0;
-        width: min(24rem, 100%);
-        padding: 8px;
-        background: var(--surface);
-        border: 1px solid var(--surface-border);
-        border-radius: 10px;
-        box-shadow: var(--menu-shadow);
-      }
-      .region-search {
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        /* Above the panel's translucent buttons and dashes, which otherwise paint over the open popup. */
+        z-index: 1;
+        display: block;
         width: 100%;
-        box-sizing: border-box;
-        padding: 8px 12px;
-        font-family: var(--font-sans);
-        font-size: 14px;
-        color: var(--text);
-        background: var(--field-bg);
-        border: 1px solid var(--border-strong);
-        border-radius: 8px;
-        transition:
-          border-color 0.15s ease,
-          box-shadow 0.15s ease;
+        height: 0;
+        border: 0;
+        background: transparent;
       }
-      .region-search:focus-visible {
-        outline: none;
-        border-color: var(--green);
-        box-shadow: 0 0 0 1px var(--green);
-      }
-      #region-listbox {
-        list-style: none;
-        margin: 8px 0 0;
-        padding: 0;
-        max-height: 15rem;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-      }
-      #region-listbox li {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 8px 12px;
-        border-radius: 6px;
-        font-size: 14px;
-        line-height: 1.35;
-        cursor: pointer;
-      }
-      #region-listbox li:hover,
-      #region-listbox li[data-active='true'] {
-        background: var(--green-dim);
-      }
-      #region-listbox li[aria-selected='true'] {
-        background: rgb(var(--brand) / 0.2);
-      }
-      .region-trigger .tlx-flag,
-      .region-option-flag {
-        flex: none;
-        width: 20px;
-        border-radius: 2px;
-      }
-      .region-option-name {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .region-option-code {
-        flex: none;
-        margin-left: auto;
-        font-family: var(--font-mono);
-        font-size: 12.5px;
-        font-variant-numeric: tabular-nums;
+      .preview-note {
+        margin: 0;
+        padding: 10px 12px;
+        border: 1px dashed var(--border-strong);
+        border-radius: 10px;
         color: var(--muted);
-      }
-      .region-empty {
-        justify-content: center;
-        color: var(--muted);
-        padding: 8px 12px;
-        font-size: 14px;
-        cursor: default;
-        pointer-events: none;
+        font-size: 13.5px;
       }
       .history-row {
         display: flex;
         align-items: center;
         gap: 9px;
-        margin: 14px 0 18px;
+        margin: 18px 0;
       }
       .valid-pill {
         margin-left: auto;
@@ -1190,6 +548,9 @@ import '@telixon/web-sdk/flags/flags.css';
         padding: 8px 0;
         border-top: 1px solid var(--border);
       }
+      .state .row[hidden] {
+        display: none;
+      }
       .state dt {
         color: var(--muted);
         font-size: 13.5px;
@@ -1205,7 +566,7 @@ import '@telixon/web-sdk/flags/flags.css';
         font-variant-numeric: tabular-nums;
       }
       .state dd.empty::before {
-        content: '—';
+        content: '\2014';
         color: var(--muted);
         opacity: 0.45;
       }
@@ -1221,37 +582,93 @@ import '@telixon/web-sdk/flags/flags.css';
       .code-head {
         display: flex;
         align-items: center;
-        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
         margin-bottom: 12px;
       }
       .code-head h2 {
         margin: 0;
       }
-      pre {
+      .file-tabs {
+        display: flex;
+        gap: 2px;
+        margin-left: auto;
+      }
+      .file-tab {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 500;
+        color: var(--muted);
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 6px 11px;
+        cursor: pointer;
+        transition:
+          color 0.15s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .file-tab:hover {
+        color: var(--text);
+      }
+      .file-tab[aria-selected='true'] {
+        color: var(--text);
+        background: var(--green-dim);
+        border-color: rgb(var(--brand) / 0.45);
+      }
+      .script-toggle {
+        display: flex;
+        border: 1px solid var(--border-strong);
+        border-radius: 9px;
+        overflow: hidden;
+      }
+      .script-toggle[hidden] {
+        display: none;
+      }
+      .script-toggle button {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        padding: 7px 11px;
+        cursor: pointer;
+        transition:
+          color 0.15s ease,
+          background 0.15s ease;
+      }
+      .script-toggle button + button {
+        border-left: 1px solid var(--border-strong);
+      }
+      .script-toggle button[aria-pressed='true'] {
+        color: var(--text);
+        background: var(--green-dim);
+      }
+      .code pre {
         background: var(--code-bg);
         border: 1px solid var(--border);
         border-radius: 12px;
         padding: 16px 18px;
         overflow-x: auto;
         margin: 0;
-      }
-      pre code {
         font-family: var(--font-mono);
         font-size: 13px;
         line-height: 1.7;
         color: var(--text);
+        tab-size: 2;
       }
-      .tok-kw {
-        color: var(--code-kw);
+      .code pre code {
+        font: inherit;
       }
-      .tok-fn {
-        color: var(--code-fn);
+      /* Each token carries both theme colors as custom properties set by the highlighter. */
+      .code pre.shiki span {
+        color: var(--shiki-dark);
       }
-      .tok-str {
-        color: var(--code-str);
-      }
-      .tok-cm {
-        color: var(--code-cm);
+      [data-theme='light'] .code pre.shiki span {
+        color: var(--shiki-light);
       }
       .site-footer {
         border-top: 1px solid var(--border);
@@ -1268,11 +685,37 @@ import '@telixon/web-sdk/flags/flags.css';
         outline-offset: 2px;
       }
       @media (max-width: 760px) {
+        .shell {
+          padding: 0 16px;
+        }
+        main.shell {
+          padding-top: 32px;
+        }
+        .technology-tabs {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          width: 100%;
+        }
+        .technology-tab {
+          padding-inline: 8px;
+        }
         .grid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .panel {
+          padding: 18px 16px;
+        }
+        .state .row {
+          grid-template-columns: 104px minmax(0, 1fr);
+          gap: 10px;
         }
         .nav-links {
           gap: 18px;
+        }
+        .file-tabs {
+          margin-left: 0;
+          width: 100%;
+          overflow-x: auto;
         }
       }
       @media (prefers-reduced-motion: reduce) {
