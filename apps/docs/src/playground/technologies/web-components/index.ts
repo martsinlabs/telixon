@@ -29,6 +29,10 @@ import { mountWebComponentsField } from './mount';
 export const webComponentsTechnology: TechnologyModule = {
   id: 'web-components',
   label: 'Web Components',
+  install: {
+    command: 'npm install @telixon/web-components @telixon/web-sdk @telixon/core',
+    docsPath: '/web-components/#install',
+  },
   keys: [
     'mode',
     'defaultRegion',

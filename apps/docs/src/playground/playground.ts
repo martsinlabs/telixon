@@ -1,5 +1,5 @@
 import { installAllRegions } from '@telixon/core/all';
-import { highlight } from './code';
+import { highlight, installCommandWords, type InstallCommandWord } from './code';
 import { readConfig, writeConfig } from './config';
 import { DEFAULT_CONFIG } from './constants';
 import type {
@@ -18,6 +18,9 @@ import { requireElement } from './technologies/shared';
 
 const SCRIPT_PARAM = 'script';
 const JAVASCRIPT_PARAM_VALUE = 'js';
+const INSTALL_PROMPT = '$ ';
+const INSTALL_WORD_CLASS = 'install-word';
+const INSTALL_PROMPT_CLASS = 'install-prompt';
 
 /** The elements the page provides. The playground renders into them and never looks them up again. */
 interface PlaygroundDom {
@@ -33,6 +36,9 @@ interface PlaygroundDom {
   readonly scriptToggle: HTMLElement;
   readonly code: HTMLElement;
   readonly copyCode: HTMLButtonElement;
+  readonly installCommand: HTMLElement;
+  readonly copyInstall: HTMLButtonElement;
+  readonly installDocs: HTMLAnchorElement;
   readonly reset: HTMLButtonElement;
   readonly share: HTMLButtonElement;
 }
@@ -51,6 +57,9 @@ function collectDom(): PlaygroundDom {
     scriptToggle: requireElement(document, '#script-toggle', HTMLElement),
     code: requireElement(document, '#code', HTMLElement),
     copyCode: requireElement(document, '#copy-code', HTMLButtonElement),
+    installCommand: requireElement(document, '#install-command', HTMLElement),
+    copyInstall: requireElement(document, '#copy-install', HTMLButtonElement),
+    installDocs: requireElement(document, '#install-docs', HTMLAnchorElement),
     reset: requireElement(document, '#reset', HTMLButtonElement),
     share: requireElement(document, '#share', HTMLButtonElement),
   };
@@ -84,7 +93,7 @@ function wireCopy(button: HTMLButtonElement, text: () => string): void {
   let timer = 0;
   button.addEventListener('click', (): void => {
     void navigator.clipboard.writeText(text());
-    button.textContent = 'Copied';
+    button.textContent = 'Copied!';
     window.clearTimeout(timer);
     timer = window.setTimeout((): void => {
       button.textContent = idleLabel;
@@ -219,6 +228,26 @@ export function startPlayground(): void {
     );
   };
 
+  // The way into the technology, ahead of the files: the install command painted like the code, and the docs section it comes from.
+  const renderInstall = (): void => {
+    const prompt: HTMLSpanElement = document.createElement('span');
+    prompt.className = INSTALL_PROMPT_CLASS;
+    prompt.setAttribute('aria-hidden', 'true');
+    prompt.textContent = INSTALL_PROMPT;
+    const words: readonly Node[] = installCommandWords(technology.install.command).flatMap(
+      (word: InstallCommandWord, index: number): readonly Node[] => {
+        const span: HTMLSpanElement = document.createElement('span');
+        span.className = INSTALL_WORD_CLASS;
+        span.textContent = word.text;
+        span.style.setProperty('--shiki-light', word.light);
+        span.style.setProperty('--shiki-dark', word.dark);
+        return index === 0 ? [span] : [document.createTextNode(' '), span];
+      },
+    );
+    dom.installCommand.replaceChildren(prompt, ...words);
+    dom.installDocs.href = technology.install.docsPath;
+  };
+
   const showPreviewNote = (text: string | null): void => {
     dom.previewNote.hidden = text === null;
     dom.previewNote.textContent = text ?? '';
@@ -323,6 +352,7 @@ export function startPlayground(): void {
     mountPanel();
     writeUrl();
     renderCode();
+    renderInstall();
     void remount();
   };
 
@@ -363,10 +393,12 @@ export function startPlayground(): void {
   });
   wireCopy(dom.share, (): string => location.href);
   wireCopy(dom.copyCode, (): string => activeFile?.code ?? '');
+  wireCopy(dom.copyInstall, (): string => technology.install.command);
 
   renderTechnologyTabs();
   mountPanel();
   writeUrl();
   renderCode();
+  renderInstall();
   void remount();
 }

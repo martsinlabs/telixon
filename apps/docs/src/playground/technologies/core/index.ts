@@ -17,6 +17,7 @@ import { mountCoreField } from './mount';
 export const coreTechnology: TechnologyModule = {
   id: 'core',
   label: 'Core',
+  install: { command: 'npm install @telixon/core', docsPath: '/core/#install' },
   keys: [
     'mode',
     'defaultRegion',

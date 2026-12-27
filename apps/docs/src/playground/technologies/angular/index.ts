@@ -30,6 +30,7 @@ import { mountAngularField } from './mount';
 export const angularTechnology: TechnologyModule = {
   id: 'angular',
   label: 'Angular',
+  install: { command: 'ng add @telixon/angular', docsPath: '/angular/#install' },
   keys: [
     'formApi',
     'mode',

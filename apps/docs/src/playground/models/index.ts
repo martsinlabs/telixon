@@ -145,10 +145,18 @@ export interface PanelGroup {
   readonly controls: readonly PanelControl[];
 }
 
-/** One tab with its panel, its generated files, and its live field. */
+/** How a project gets the technology's packages: the command its docs lead with and the install section behind it. */
+export interface InstallGuide {
+  readonly command: string;
+  /** The path of the install section on the docs site, anchor included. */
+  readonly docsPath: string;
+}
+
+/** One tab with its panel, its generated files, its live field, and the way in. */
 export interface TechnologyModule {
   readonly id: Technology;
   readonly label: string;
+  readonly install: InstallGuide;
   /** The configuration keys the technology has an option for. The URL carries these alone. */
   readonly keys: readonly ConfigKey[];
   /** The script languages the files come in. Angular is TypeScript only. */

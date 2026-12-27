@@ -23,6 +23,7 @@ import { mountWebSdkField } from './mount';
 export const webSdkTechnology: TechnologyModule = {
   id: 'web-sdk',
   label: 'Web SDK',
+  install: { command: 'npm install @telixon/core @telixon/web-sdk', docsPath: '/web-sdk/#install' },
   keys: [
     'mode',
     'defaultRegion',
