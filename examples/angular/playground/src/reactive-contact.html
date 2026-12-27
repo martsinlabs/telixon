@@ -1,0 +1,27 @@
+<div class="phone-field">
+  <label class="phone-field__label" for="phone">Phone number</label>
+  <div class="phone-field__control">
+    @if (picker(); as picker) {
+      <telixon-region-picker
+        [for]="phone"
+        [prioritize]="picker.prioritize"
+        [sort]="picker.sort"
+        [locale]="picker.locale ?? localeId"
+        [triggerLabel]="picker.triggerLabel"
+        [searchLabel]="picker.searchLabel"
+        [emptyText]="picker.emptyText"
+        [autoFocus]="picker.autoFocus"
+      />
+    }
+    <input
+      id="phone"
+      class="phone-field__input"
+      type="tel"
+      autocomplete="tel"
+      #phone="telixonPhoneInput"
+      [telixonPhoneInput]="options()"
+      [formControl]="control"
+      [placeholder]="phone.state()?.placeholder ?? ''"
+    />
+  </div>
+</div>

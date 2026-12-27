@@ -5,6 +5,7 @@ on:
     paths:
       - 'apps/docs/**'
       - 'examples/angular/material/**'
+      - 'examples/angular/playground/**'
       - 'examples/angular/kitchen-sink/src/app/docs/**'
       - 'examples/web-components/kitchen-sink/**'
       - 'packages/angular/**'
@@ -17,6 +18,7 @@ on:
     paths:
       - 'apps/docs/**'
       - 'examples/angular/material/**'
+      - 'examples/angular/playground/**'
       - 'examples/angular/kitchen-sink/src/app/docs/**'
       - 'examples/web-components/kitchen-sink/**'
       - 'packages/angular/**'

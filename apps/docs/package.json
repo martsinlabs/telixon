@@ -6,13 +6,16 @@
   "scripts": {
     "build": "pnpm run demos && node ../../scripts/generate-size.mjs && astro build",
     "check:links": "node ../../scripts/check-links.mjs dist",
-    "demos": "pnpm --filter @telixon/example-angular-material build && node ../../scripts/sync-demos.mjs",
+    "demos": "pnpm --filter @telixon/example-angular-material --filter @telixon/example-angular-playground build && node ../../scripts/sync-demos.mjs",
     "dev": "astro dev",
     "preview": "astro preview",
     "typecheck": "astro check"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.42.6",
+    "@shikijs/core": "^4.6.1",
+    "@shikijs/engine-javascript": "^4.6.1",
+    "@shikijs/langs": "^4.6.1",
     "@telixon/core": "workspace:*",
     "@telixon/web-components": "workspace:*",
     "@telixon/web-sdk": "workspace:*",

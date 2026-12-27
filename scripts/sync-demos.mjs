@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-const demos = [{ from: 'examples/angular/material/dist/browser', to: 'apps/docs/public/demos/angular-material' }];
+const demos = [
+  { from: 'examples/angular/material/dist/browser', to: 'apps/docs/public/demos/angular-material' },
+  { from: 'examples/angular/playground/dist/browser', to: 'apps/docs/public/demos/angular-playground' },
+];
 
 for (const { from, to } of demos) {
   const source = join(repoRoot, from);

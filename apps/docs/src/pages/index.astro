@@ -160,6 +160,7 @@ const closedTypesCode = `controller.setRegion('USA')
 
         --field-bg: rgba(0, 0, 0, 0.45);
         --field-border: rgba(255, 255, 255, 0.4);
+        --field-focus: var(--green-text);
         --nav-bg: rgba(22, 22, 24, 0.86);
         --grid-dot: rgba(255, 255, 255, 0.05);
         --link-underline: rgba(31, 216, 164, 0.35);
@@ -195,7 +196,8 @@ const closedTypesCode = `controller.setRegion('USA')
         --green-dim: rgb(var(--brand) / 0.12);
         --card-shadow: 0 24px 60px -32px rgba(20, 45, 32, 0.2);
         --field-bg: #ffffff;
-        --field-border: rgba(0, 0, 0, 0.45);
+        --field-border: rgba(0, 0, 0, 0.6);
+        --field-focus: var(--green);
         --nav-bg: rgba(255, 255, 255, 0.88);
         --grid-dot: rgba(0, 0, 0, 0.06);
         --link-underline: rgba(27, 115, 89, 0.35);
@@ -532,6 +534,7 @@ const closedTypesCode = `controller.setRegion('USA')
         opacity: 1;
         visibility: visible;
       }
+      /* A plain dark edge at rest. Focus turns it green, which is the one state the border reports. */
       .demo-input {
         display: flex;
         align-items: center;
@@ -541,19 +544,11 @@ const closedTypesCode = `controller.setRegion('USA')
         padding: 0 14px;
         width: 100%;
         height: 52px;
-        transition:
-          border-color 0.3s ease,
-          box-shadow 0.3s ease;
       }
-      .demo-input.valid {
-        border-color: var(--green);
-        box-shadow: 0 0 0 3px var(--green-dim);
-      }
-      /* Must follow .valid at equal specificity, since the seeded number is valid. */
-      .demo-input:focus-within,
-      .demo-input.valid:focus-within {
-        border-color: var(--green-text);
-        box-shadow: 0 0 0 3px var(--green-glow);
+      /* The ring is the border color one pixel wider, which thickens the edge without moving the layout. */
+      .demo-input:focus-within {
+        border-color: var(--field-focus);
+        box-shadow: 0 0 0 1px var(--field-focus);
       }
       .demo-input .flag {
         flex: none;
@@ -1811,7 +1806,6 @@ const closedTypesCode = `controller.setRegion('USA')
       installAllRegions();
 
       const input = document.getElementById('hero-input') as HTMLInputElement | null;
-      const shell = document.getElementById('hero-shell');
       const flag = document.getElementById('hero-flag');
       const region = document.getElementById('hero-region');
       const type = document.getElementById('hero-type');
@@ -1821,7 +1815,7 @@ const closedTypesCode = `controller.setRegion('USA')
       const errorKindEl = document.getElementById('hero-error-kind');
       const errorNoteEl = document.getElementById('hero-error-note');
 
-      if (input && shell && flag && region && type && e164 && pill && errorEl && errorKindEl && errorNoteEl) {
+      if (input && flag && region && type && e164 && pill && errorEl && errorKindEl && errorNoteEl) {
         const phoneInput = createPhoneInput({
           mode: 'international',
           input,
@@ -1868,7 +1862,6 @@ const closedTypesCode = `controller.setRegion('USA')
           errorEl.classList.toggle('empty', !activeError);
           errorEl.classList.toggle('has-error', !!activeError);
           pill.classList.toggle('on', valid);
-          shell.classList.toggle('valid', valid);
           input.placeholder = state.placeholder ?? '+1 415-555-0132';
         };
 
