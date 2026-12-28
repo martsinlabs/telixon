@@ -21,6 +21,10 @@ const JAVASCRIPT_PARAM_VALUE = 'js';
 const INSTALL_PROMPT = '$ ';
 const INSTALL_WORD_CLASS = 'install-word';
 const INSTALL_PROMPT_CLASS = 'install-prompt';
+const ARIA_LABEL = 'aria-label';
+const COPIED_LABEL = 'Copied!';
+const COPIED_ATTRIBUTE = 'data-copied';
+const COPIED_MS = 1300;
 
 /** The elements the page provides. The playground renders into them and never looks them up again. */
 interface PlaygroundDom {
@@ -88,16 +92,27 @@ function wireTablist(tablist: HTMLElement): void {
   });
 }
 
+/** A copy button keeps its name where it was given: in aria-label for an icon button, in its text otherwise. */
+function labelCopyButton(button: HTMLButtonElement, label: string): void {
+  if (button.hasAttribute(ARIA_LABEL)) {
+    button.setAttribute(ARIA_LABEL, label);
+    return;
+  }
+  button.textContent = label;
+}
+
 function wireCopy(button: HTMLButtonElement, text: () => string): void {
-  const idleLabel: string = button.textContent ?? '';
+  const idleLabel: string = button.getAttribute(ARIA_LABEL) ?? button.textContent ?? '';
   let timer = 0;
   button.addEventListener('click', (): void => {
     void navigator.clipboard.writeText(text());
-    button.textContent = 'Copied!';
+    labelCopyButton(button, COPIED_LABEL);
+    button.setAttribute(COPIED_ATTRIBUTE, '');
     window.clearTimeout(timer);
     timer = window.setTimeout((): void => {
-      button.textContent = idleLabel;
-    }, 1300);
+      labelCopyButton(button, idleLabel);
+      button.removeAttribute(COPIED_ATTRIBUTE);
+    }, COPIED_MS);
   });
 }
 
@@ -177,7 +192,7 @@ export function startPlayground(): void {
     const buttons: HTMLButtonElement[] = Array.from(dom.fileTabs.querySelectorAll('button[role="tab"]'));
     if (buttons.length !== files.length) {
       dom.fileTabs.replaceChildren(
-        ...files.map((file: CodeFile, index: number): HTMLButtonElement => {
+        ...Array.from(files.keys(), (index: number): HTMLButtonElement => {
           const button: HTMLButtonElement = document.createElement('button');
           button.type = 'button';
           button.setAttribute('role', 'tab');

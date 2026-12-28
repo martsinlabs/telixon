@@ -113,24 +113,37 @@ import '@telixon/web-components/flags/flags.css';
         </section>
       </div>
 
-      <section class="panel code-panel" aria-labelledby="code-title">
-        <div class="code-head">
-          <h2 id="code-title">The code</h2>
-          <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Files"></div>
-          <div id="script-toggle" class="script-toggle" role="group" aria-label="Script language">
-            <button type="button" data-script="typescript" aria-pressed="true">TS</button>
-            <button type="button" data-script="javascript" aria-pressed="false">JS</button>
+      <div class="panel code-panel">
+        <section class="install-row" aria-labelledby="install-title">
+          <h2 id="install-title">Install</h2>
+          <div class="install-field">
+            <code id="install-command" class="install-command"></code>
+            <button id="copy-install" type="button" class="install-copy" aria-label="Copy">
+              <svg class="install-copy__idle" viewBox="0 0 24 24" aria-hidden="true"
+                ><rect x="9" y="9" width="11" height="11" rx="2"></rect><path
+                  d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"
+                ></path></svg
+              >
+              <svg class="install-copy__done" viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M5 12.5 10 17.5 19 7"></path></svg
+              >
+            </button>
           </div>
-          <button id="copy-code" type="button" class="ghost-btn">Copy</button>
-        </div>
-        <div class="install-row">
-          <span class="install-label">Install</span>
-          <code id="install-command" class="install-command"></code>
-          <button id="copy-install" type="button" class="ghost-btn">Copy</button>
           <a id="install-docs" class="install-docs" href="/core/">Setup guide</a>
-        </div>
-        <div id="code" class="code"></div>
-      </section>
+        </section>
+        <section aria-labelledby="code-title">
+          <div class="code-head">
+            <h2 id="code-title">The code</h2>
+            <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Files"></div>
+            <div id="script-toggle" class="script-toggle" role="group" aria-label="Script language">
+              <button type="button" data-script="typescript" aria-pressed="true">TS</button>
+              <button type="button" data-script="javascript" aria-pressed="false">JS</button>
+            </div>
+            <button id="copy-code" type="button" class="ghost-btn">Copy</button>
+          </div>
+          <div id="code" class="code"></div>
+        </section>
+      </div>
     </main>
 
     <footer class="shell site-footer">
@@ -332,11 +345,13 @@ import '@telixon/web-components/flags/flags.css';
         align-items: start;
       }
       .panel {
+        --panel-pad-x: 22px;
+        --panel-pad-top: 20px;
         background: var(--surface);
         border: 1px solid var(--surface-border);
         border-radius: var(--radius);
         box-shadow: var(--surface-shadow);
-        padding: 20px 22px 22px;
+        padding: var(--panel-pad-top) var(--panel-pad-x) 22px;
       }
       .panel h2 {
         font-size: 11.5px;
@@ -678,36 +693,77 @@ import '@telixon/web-components/flags/flags.css';
       [data-theme='light'] .code pre.shiki span {
         color: var(--shiki-light);
       }
-      /* The way into the technology comes before the files: the install command the docs lead with and the section behind it. */
+      /* The way into the technology opens the panel as a band of its own: the install command the docs lead with and the section behind it. A rule from edge to edge closes the step before the files begin. */
       .install-row {
         display: flex;
         align-items: center;
         gap: 12px;
         flex-wrap: wrap;
-        margin-bottom: 12px;
+        margin: calc(-1 * var(--panel-pad-top)) calc(-1 * var(--panel-pad-x)) 16px;
+        padding: 16px var(--panel-pad-x);
+        border-bottom: 1px solid var(--border);
       }
-      .install-label {
-        font-size: 11.5px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        font-weight: 700;
-        color: var(--muted);
+      .install-row h2 {
+        margin: 0;
       }
-      /* One line of code in the panel's code style, as tall as the buttons beside it. */
-      .install-command {
-        display: inline-block;
+      /* The command and its Copy share one frame, the way the TS and JS buttons do, so the button belongs to the command beside it. */
+      .install-field {
+        display: flex;
         min-width: 0;
         height: 38px;
+        border: 1px solid var(--border-strong);
+        border-radius: 9px;
+      }
+      .install-command {
+        flex: 1 1 auto;
+        min-width: 0;
         line-height: 36px;
         font-family: var(--font-mono);
         font-size: 13px;
         color: var(--text);
         background: var(--code-bg);
-        border: 1px solid var(--border);
-        border-radius: 9px;
+        border-radius: 8px 0 0 8px;
         padding: 0 14px;
         white-space: nowrap;
         overflow-x: auto;
+      }
+      /* A square icon button at the end of the command. The check replaces the clipboard while the copy is fresh. */
+      .install-copy {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-left: 1px solid var(--border-strong);
+        border-radius: 0 8px 8px 0;
+        padding: 0;
+        cursor: pointer;
+        transition:
+          color 0.15s ease,
+          background 0.15s ease;
+      }
+      .install-copy:hover,
+      .install-copy:focus-visible {
+        color: var(--text);
+        background: var(--green-dim);
+      }
+      .install-copy svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .install-copy__done,
+      .install-copy[data-copied] .install-copy__idle {
+        display: none;
+      }
+      .install-copy[data-copied] .install-copy__done {
+        display: block;
+        color: var(--green-text);
       }
       .install-prompt {
         color: var(--muted);
@@ -763,7 +819,9 @@ import '@telixon/web-components/flags/flags.css';
           grid-template-columns: minmax(0, 1fr);
         }
         .panel {
-          padding: 18px 16px;
+          --panel-pad-x: 16px;
+          --panel-pad-top: 18px;
+          padding: var(--panel-pad-top) var(--panel-pad-x);
         }
         .state .row {
           grid-template-columns: 104px minmax(0, 1fr);
@@ -777,7 +835,7 @@ import '@telixon/web-components/flags/flags.css';
           width: 100%;
           overflow-x: auto;
         }
-        .install-command {
+        .install-field {
           flex: 1 1 100%;
         }
         .install-docs {
