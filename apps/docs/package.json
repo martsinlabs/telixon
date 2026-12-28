@@ -12,15 +12,15 @@
     "typecheck": "astro check"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.6",
-    "@shikijs/core": "^4.6.1",
-    "@shikijs/engine-javascript": "^4.6.1",
-    "@shikijs/langs": "^4.6.1",
+    "@astrojs/starlight": "^0.43.4",
+    "@shikijs/core": "^4.8.2",
+    "@shikijs/engine-javascript": "^4.8.2",
+    "@shikijs/langs": "^4.8.2",
     "@telixon/core": "workspace:*",
     "@telixon/web-components": "workspace:*",
     "@telixon/web-sdk": "workspace:*",
-    "astro": "^7.5.1",
-    "sharp": "^0.35.5",
+    "astro": "^7.5.3",
+    "sharp": "^0.35.6",
     "starlight-llms-txt": "^0.12.0"
   },
   "devDependencies": {
